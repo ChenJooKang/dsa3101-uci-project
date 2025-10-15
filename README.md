@@ -19,9 +19,22 @@ docker compose up -d --build
 ```
 
 2. Import cleaned data into MySQL
-- Once the container is running, run this command in the same directory to create tables and load CSVs
+- Once the container is running, access MySQL Container:
 ```
-docker exec -i uci-db mysql -u root -ppassword uci < import_cleaned_data.sql
+docker exec -it uci-db bash
+```
+- Log in to MySQL:
+```
+mysql -u root -p
+```
+- Key in `password`
+- Select Database:
+```
+USE uci;
+```
+- Run import script:
+```
+SOURCE /var/lib/mysql-files/import_cleaned_data.sql;
 ```
 - Creates two tables: `time_off_records` and `earned_claim_status`
 - Loaded cleaned CSV data from `exports/`
@@ -32,7 +45,7 @@ docker exec -i uci-db mysql -u root -ppassword uci < import_cleaned_data.sql
 - Configure the connection as follows:
   - Connection Name: UCI Time Off DB
   - Hostname: `localhost`
-  - Port: `5002`
+  - Port: `5003`
   - Username: `root`
   - Password: `password`
 - Click Test Connection --> it should say *"Successfully made the MySQL connection"*
