@@ -1,5 +1,5 @@
 # Use official MySQL image as base
-FROM mysql:8.0-debian
+FROM mysql:8.0
 
 # Set environment variables for MySQL root password and default database
 #ENV MYSQL_ROOT_PASSWORD=password
