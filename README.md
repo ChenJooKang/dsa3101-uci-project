@@ -5,20 +5,38 @@
 - If it turns out we need to use both MySQL and python together, docker compose file (see the docker file with long name) will set up both the MySQL and python containers and then connect them
 
 
-### How to run MySQL container
-- Run docker desktop
-- Target `MySQL container` directory using your terminal
-```
-docker compose up -d
+### How to set up and view MySQL Database
 
-docker exec -it uci-db bash
-
-mysql -u root -p
+1. Start the MySQL container
+- Run **Docker Desktop**
+- Open terminal and navigate to MySQL container directory
 ```
-- Type the password and hit Enter (you can find the password in the .env file)
-- Launch MySQL Workbench
-- Click the `+` button beside 'MySQL connections'
-  - Set 'port' to the one defined in the .yml file (should be 5002)
+cd backend/'MySQL container'
+```
+- Build and start container
+```
+docker compose up -d --build
+```
+
+2. Import cleaned data into MySQL
+- Once the container is running, run this command in the same directory to create tables and load CSVs
+```
+docker exec -i uci-db mysql -u root -ppassword uci < import_cleaned_data.sql
+```
+- Creates two tables: `time_off_records` and `earned_claim_status`
+- Loaded cleaned CSV data from `exports/`
+
+3. Connect using MySQL Workbench
+- Open MySQL Workbench
+- Click the `+` icon next to *MySQL Connections*
+- Configure the connection as follows:
+  - Connection Name: UCI Time Off DB
+  - Hostname: `localhost`
+  - Port: `5002`
+  - Username: `root`
+  - Password: `password`
+- Click Test Connection --> it should say *"Successfully made the MySQL connection"*
+- Click **OK** to save the connection and then open it
  
 ## Data Cleaning and Feature Engineering
 
