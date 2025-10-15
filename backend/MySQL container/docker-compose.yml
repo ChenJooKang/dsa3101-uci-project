@@ -4,7 +4,7 @@ services:
     #platform: linux/amd64
     container_name: uci-db
     ports:
-      - "5002:3306"
+      - "5003:3306"
     env_file:
       - ./.env
     volumes:
