@@ -8,9 +8,9 @@ FROM mysql:8.0
 COPY my.cnf /etc/mysql/my.cnf
 
 #Create directories for UCI dataset
-RUN apt update 
-RUN mkdir /uci 
-RUN cd /uci
+#RUN apt update 
+#RUN mkdir /uci 
+#RUN cd /uci
 
 #Might need to do this? idk
 #RUN cat sakila-db/sakila-schema.sql sakila-db/sakila-data.sql > /docker-entrypoint-initdb.d/01-sakila.sql
