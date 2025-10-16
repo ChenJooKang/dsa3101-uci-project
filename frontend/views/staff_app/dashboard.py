@@ -80,13 +80,14 @@ def show_dashboard_tab(staff_id: int):
     if not earned_df.empty or not claims_df.empty:
         df = pd.concat([earned_df, claims_df], ignore_index=True)
         df["Date"] = pd.to_datetime(df["Date"])
-        df["Month"] = df["Date"].dt.to_period("M")
+        df["Month"] = df["Date"].dt.to_period("M").astype(str)
         monthly_summary = df.groupby(["Month", "Type"])["Hours"].sum().unstack(fill_value=0)
         st.bar_chart(monthly_summary)
     else:
         st.info("No approved records yet to show monthly summary.")
 
     st.divider()
+
 
     # ---- Expiring Credits in the next 14 days ----
     st.subheader("⏳ Hours Expiring Soon (Next 14 Days)")
