@@ -1,7 +1,7 @@
 import streamlit as st
-from views.staff_app.ui import show_staff_view
+from views.staff_app.main import show_main #to import from a new folder
 
-st.set_page_config(page_title="UCI Time-Off", layout="wide")
+st.set_page_config(page_title="UCI Time-Off", layout="wide") #to set the name of the tab
 
 # to replace with real backend auth (Flask/FastAPI) later
 USERS = {
@@ -34,7 +34,7 @@ def login_page():
 if not st.session_state.get("authenticated"):
     login_page()
 else:
-    show_staff_view()
+    show_main()
 
 # # login.py
 # import streamlit as st
