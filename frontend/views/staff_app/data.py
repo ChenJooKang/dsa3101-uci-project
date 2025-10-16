@@ -5,8 +5,9 @@ from datetime import date
 import pandas as pd
 from .helpers import (
     DATE_FMT, today, parse_date, add_months, days_until,
-    status_color, STATUS_MAP, COLOR_PALETTE
+    status_color, STATUS_MAP, COLOR_PALETTE, today
 )
+from datetime import timedelta
 
 # holds all the mock database logic (to be replaced by API calls later)
 def ensure_db():
@@ -30,12 +31,20 @@ def seed_data(staff_id: int):
         return
     d1 = today().replace(day=2)
     d2 = today().replace(day=min(10, 28))
+    # Hardcoded dates
+    work_date = today() - timedelta(days=7)         # 1 week ago
+    approval_date = today() - timedelta(days=6)     # 6 days ago
+    expiry_date = approval_date + timedelta(days=90)
+
     db["earned"].append({
-        "id": _new_id(), "staff_id": staff_id, "date": d1, "hours": 3.0,
-        "status": "Approved", "expiry_date": add_months(d1, 3),
+        "id": _new_id(), "staff_id": staff_id, "date": work_date, "hours": 3.0,
+        "status": "Approved",
+        "approval_date": approval_date,
+        "expiry_date": expiry_date,
         "supervisor": "Jane Doe", "description": "Event duty",
-        "start_time": "18:00", "end_time": "20:00"
-    })
+        "start_time": "18:00", "end_time": "20:00" }
+    )
+    
     db["earned"].append({
         "id": _new_id(), "staff_id": staff_id, "date": d2, "hours": 2.5,
         "status": "Pending", "expiry_date": add_months(d2, 3),
@@ -49,7 +58,25 @@ def seed_data(staff_id: int):
         "start_time": "18:00", "end_time": "20:00"
     })
 
-# to replace with GET /balance 
+# # to replace with GET /balance 
+# def get_balance(staff_id: int):
+#     db = DB()
+#     earned = sum(e["hours"] for e in db["earned"] if e["staff_id"]==staff_id and e["status"]=="Approved")
+#     used   = sum(c["duration_hours"] for c in db["claims"] if c["staff_id"]==staff_id and c["status"]=="Approved")
+#     remaining = max(0.0, earned - used)
+#     expiring = []
+#     for e in db["earned"]:
+#         if e["staff_id"]==staff_id and e["status"] in {"Approved","Pending"}:
+#             dl = days_until(e["expiry_date"])
+#             if 0 <= dl <= 14:
+#                 expiring.append({"hours": e["hours"], "date": e["expiry_date"].strftime(DATE_FMT),
+#                                  "days_left": dl, "status": e["status"]})
+#     return {"earned": round(earned,2), "used": round(used,2),
+#             "remaining": round(remaining,2), "expiring_soon": expiring}
+def compute_expiry(e):
+    approval_base = e.get("approval_date", e["date"])
+    return approval_base + timedelta(days=90)
+
 def get_balance(staff_id: int):
     db = DB()
     earned = sum(e["hours"] for e in db["earned"] if e["staff_id"]==staff_id and e["status"]=="Approved")
@@ -57,13 +84,24 @@ def get_balance(staff_id: int):
     remaining = max(0.0, earned - used)
     expiring = []
     for e in db["earned"]:
-        if e["staff_id"]==staff_id and e["status"] in {"Approved","Pending"}:
-            dl = days_until(e["expiry_date"])
-            if 0 <= dl <= 14:
-                expiring.append({"hours": e["hours"], "date": e["expiry_date"].strftime(DATE_FMT),
-                                 "days_left": dl, "status": e["status"]})
-    return {"earned": round(earned,2), "used": round(used,2),
-            "remaining": round(remaining,2), "expiring_soon": expiring}
+        if e["staff_id"] == staff_id and e["status"] in {"Approved", "Pending"}:
+            expiry_base = e.get("approval_date", e["date"])
+            expiry_date = expiry_base + timedelta(days=90)
+            dl = days_until(expiry_date)
+            if 0 <= dl <= 90:
+                expiring.append({
+                    "hours": e["hours"],
+                    "date": expiry_date.strftime(DATE_FMT),
+                    "days_left": dl,
+                    "status": e["status"]
+                })
+
+    return {
+    "earned": round(earned, 2),
+    "used": round(used, 2),
+    "remaining": round(remaining, 2),
+    "expiring_soon": expiring
+}
 
 # ---- Capacity limit for time-off ----
 DAILY_TIMEOFF_LIMIT = 2
@@ -176,3 +214,14 @@ def create_timeoff(payload: dict):
     }
     db["claims"].append(rec)
     return {"ok": True, "claim_id": rec["id"], "status": "Pending"}
+
+# replace w ith POST /approve_extra_work to approve an extra work record
+def approve_extra_work(record_id: int):
+    db = DB()
+    for rec in db["earned"]:
+        if rec["id"] == record_id:
+            rec["status"] = "Approved"
+            rec["approval_date"] = today()  # or any date
+            rec["expiry_date"] = add_months(today(), 3)
+            return {"ok": True}
+    return {"ok": False, "error": "Not found"}
