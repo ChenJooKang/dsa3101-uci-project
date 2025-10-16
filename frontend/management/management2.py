@@ -13,26 +13,92 @@ st.set_page_config(page_title="UCI Time-Off Manager Dashboard", layout="wide")
 st.title("👔 UCI Time-Off Management Dashboard")
 st.write("Monitor, approve, and analyze time-off usage across all staff teams.")
 
+# ---- SESSION STATE ----
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+
+
+# ---- LOGIN PAGE ----
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+
+def login_page():
+    st.title("🔐 Manager Login")
+    st.write("Please log in to access the Time-Off Management Dashboard.")
+
+    username = st.text_input("Username")
+    password = st.text_input("Password", type="password")
+
+    if st.button("Login"):
+        if username == "manager" and password == "uci123":
+            st.session_state.logged_in = True
+            st.success("Login successful! Redirecting to dashboard...")
+            st.rerun()  # ✅ modern replacement for experimental_rerun
+        else:
+            st.error("Invalid username or password. Please try again.")
+
+if not st.session_state.logged_in:
+    login_page()
+    st.stop()
+
+def logout_button():
+    with st.sidebar:
+        st.markdown("### 👤 Logged in as: **Manager**")
+        if st.button("Logout"):
+            st.session_state.logged_in = False
+            st.success("You have logged out.")
+            st.rerun()
+
+# ---- LOGIN CHECK ----
+if not st.session_state.logged_in:
+    login_page()
+    st.stop()  # stops further code execution until logged in
+
+# ---- SHOW LOGOUT BUTTON (AFTER LOGIN) ----
+logout_button()
 
 # LOAD DATA
-
 @st.cache_data
 def load_data():
     df = pd.read_csv("cleaned_time_off_data.csv")
+
+    # Standardize columns
     df.columns = df.columns.str.lower().str.strip().str.replace(" ", "_")
+
+    # Parse dates
     date_cols = ["date_earned", "start_date", "end_date", "expiry_date", "created_date"]
     for col in date_cols:
         if col in df.columns:
             df[col] = pd.to_datetime(df[col], errors="coerce", dayfirst=True)
-    df["approval_status"] = df.get("approval_status", "Pending").fillna("Pending")
-    df["approval_flag"] = pd.to_numeric(df.get("approval_flag", 2), errors="coerce").fillna(2)
-    df["hours_earned"] = pd.to_numeric(df.get("hours_earned", 0), errors="coerce").fillna(0)
-    df["staff_name"] = df.get("staff_name", "").astype(str)
-    df["supervisor_name"] = df.get("supervisor_name", "").astype(str)
-    df["month"] = df["date_earned"].dt.to_period("M")
+
+    # Normalize request_type
+    df["request_type"] = df.get("request_type", "").astype(str)\
+        .str.lower().str.replace("-", " ").str.strip()
+
+    # Fill basics
+    df["approval_status"]   = df.get("approval_status", "Pending").fillna("Pending")
+    df["approval_flag"]     = pd.to_numeric(df.get("approval_flag", 2), errors="coerce").fillna(2)
+    df["hours_earned"]      = pd.to_numeric(df.get("hours_earned", 0), errors="coerce").fillna(0)
+    df["hours_to_clear_num"]= pd.to_numeric(df.get("hours_to_clear_num", 0), errors="coerce").fillna(0)
+    df["staff_name"]        = df.get("staff_name", "").astype(str)
+    df["supervisor_name"]   = df.get("supervisor_name", "").astype(str)
+
+    # Month helper (may be NaT if date_earned missing)
+    if "date_earned" in df.columns:
+        df["month"] = df["date_earned"].dt.to_period("M")
+    else:
+        df["month"] = pd.PeriodIndex([], freq="M")
+
+    # Compute expiry for accruals globally so it appears in all tabs
+    is_accrual = df["request_type"].str.contains("record time off", na=False)
+    df.loc[is_accrual, "expiry_date"] = df.loc[is_accrual, "date_earned"] + pd.DateOffset(months=3)
+    df["expiry_date"] = pd.to_datetime(df["expiry_date"], errors="coerce")
 
     return df
+
+# ---- LOAD DATAFRAME ----
 df = load_data()
+
 
 # KPI SUMMARY
 
@@ -92,7 +158,18 @@ with tabs[1]:
     st.subheader("📅 Team Calendar (Simplified View)")
     st.write("This view helps supervisors see who’s on time off at a glance.")
 
-    calendar_df = filtered_df[filtered_df["approval_status"] == "Approved"][["staff_name", "start_date", "end_date", "hours_earned"]].dropna()
+    calendar_df = filtered_df[filtered_df["approval_status"] == "Approved"].copy()
+
+# Use correct column depending on request type
+    calendar_df["hours_display"] = np.where(
+        calendar_df["request_type"].str.contains("apply", case=False, na=False),
+        calendar_df.get("hours_to_clear_num", 0).abs(),
+        calendar_df.get("hours_earned", 0)
+)
+
+    calendar_df = calendar_df[["staff_name", "start_date", "end_date", "hours_display"]].dropna(subset=["start_date", "end_date"])
+    calendar_df.rename(columns={"hours_display": "hours_taken"}, inplace=True)
+
     if not calendar_df.empty:
         st.dataframe(calendar_df, use_container_width=True)
         st.caption("🟢 Approved time-offs displayed by staff and date range.")
@@ -102,97 +179,132 @@ with tabs[1]:
 
 # TAB 3: TEAM BALANCES 
 
+# ============================================
+# TAB 3: TEAM BALANCES (Clean + All Staff + Accurate Expiry)
+# ============================================
+
 with tabs[2]:
-    st.subheader("💰 Staff Balances and Expiry Summary (Unused time off at risk)")
-    window_days = st.slider("Expiry window (days):", 7, 180, 90, help="Show unused earned hours that will expire within this many days.")
+    st.subheader("💰 Staff Balances and Expiry Summary (Detailed per earning batch)")
+
+    # --- Controls ---
+    window_days = st.slider(
+        "Expiry window (days):", 7, 180, 90,
+        help="Show unused earned hours that will expire within this many days."
+    )
+    expiry_months = st.number_input(
+        "Expiry period (months):", min_value=1, max_value=12, value=3,
+        help="Set how many months after earning the time-off expires."
+    )
     today = pd.Timestamp.today().normalize()
+
+    # --- Data cleaning ---
+    df["request_type"] = df["request_type"].astype(str).str.lower().str.replace("-", " ").str.strip()
     df["hours_earned"] = pd.to_numeric(df.get("hours_earned", 0), errors="coerce").fillna(0)
-    if "hours_to_clear_num" in df.columns:
-        df["hours_to_clear_num"] = pd.to_numeric(df["hours_to_clear_num"], errors="coerce").fillna(0)
-    else:
-        df["hours_to_clear_num"] = 0.0
-    is_accrual = df["request_type"].str.contains("record time off", case=False, na=False)
-    is_claim   = df["request_type"].str.contains("apply", case=False, na=False)
+    df["hours_to_clear_num"] = pd.to_numeric(df.get("hours_to_clear_num", 0), errors="coerce").fillna(0)
+
+    # --- Split accruals and claims ---
+    is_accrual = df["request_type"].str.contains("record time off", na=False)
+    is_claim   = df["request_type"].str.contains("apply", na=False)
 
     accruals = df[is_accrual & (df["approval_status"] == "Approved")].copy()
-    accruals["expiry_date"] = accruals["date_earned"] + pd.DateOffset(months=3)
-    claims = df[is_claim & (df["approval_status"] == "Approved")].copy()
-    claims["hours_claimed"] = claims["hours_to_clear_num"].abs()
+    claims   = df[is_claim & (df["approval_status"] == "Approved")].copy()
+
+    # Remove invalid accruals
+    accruals = accruals[accruals["date_earned"].notna()].copy()
+
+    # Assign expiry dates (variable)
+    accruals["expiry_date"] = accruals["date_earned"] + pd.DateOffset(months=int(expiry_months))
+
+    # --- Compute totals per staff ---
     earned_by_staff = accruals.groupby("staff_name", as_index=False).agg(total_earned=("hours_earned", "sum"))
-    used_by_staff = claims.groupby("staff_name", as_index=False).agg(hours_used=("hours_claimed", "sum"))
-    balances = pd.merge(earned_by_staff, used_by_staff, on="staff_name", how="left").fillna({"hours_used": 0})
+    used_by_staff   = claims.groupby("staff_name", as_index=False).agg(hours_used=("hours_to_clear_num", "sum"))
+    used_by_staff["hours_used"] = used_by_staff["hours_used"].abs()
+
+    balances = earned_by_staff.merge(used_by_staff, on="staff_name", how="outer").fillna(0)
     balances["remaining_balance"] = (balances["total_earned"] - balances["hours_used"]).clip(lower=0)
 
-    st.markdown("#### 🧾 Staff Balances")
+    # Include all staff (even if no balance)
+    all_staff = pd.DataFrame({"staff_name": df["staff_name"].dropna().unique()})
+    balances = all_staff.merge(balances, on="staff_name", how="left").fillna(0)
+
+    # --- Summary by Staff ---
+    st.markdown("#### 🧾 Summary by Staff")
     st.dataframe(
-        balances.sort_values(["remaining_balance","total_earned"], ascending=[False, False]).reset_index(drop=True),
-        use_container_width=True
+        balances.sort_values(["remaining_balance", "total_earned"], ascending=[False, False]).reset_index(drop=True),
+        width="stretch"
     )
 
+    # ==============================
+    # Per-lot (FIFO) breakdown
+    # ==============================
+    st.markdown("#### 📅 Detailed Per-Lot Breakdown (Active, Non-Expired Lots Only)")
 
     rows = []
-    # Prepare claims total per staff
-    total_claimed_by_staff = claims.groupby("staff_name")["hours_claimed"].sum().to_dict()
+    total_claimed_by_staff = claims.groupby("staff_name")["hours_to_clear_num"].sum().abs().to_dict()
 
-    # Process lots in FIFO by date_earned
     for staff, lots in accruals.sort_values(["staff_name", "date_earned"]).groupby("staff_name"):
         claimed_left = float(total_claimed_by_staff.get(staff, 0.0))
-        # Create mutable list of lots with hours_left to allocate
-        fifo_lots = []
         for _, r in lots.iterrows():
-            hours_left = float(r["hours_earned"])
-            # allocate claims against this lot
-            if claimed_left > 0 and hours_left > 0:
-                use = min(hours_left, claimed_left)
-                hours_left -= use
-                claimed_left -= use
-            # keep remaining portion of this lot
-            fifo_lots.append({
+            earned = float(r["hours_earned"])
+            expiry = r["expiry_date"]
+            date_earned = r["date_earned"]
+
+            # FIFO consume
+            used_here = 0.0
+            if claimed_left > 0 and earned > 0:
+                used_here = min(earned, claimed_left)
+                claimed_left -= used_here
+
+            remaining = max(earned - used_here, 0.0)
+            days_to_expiry = (expiry - today).days if pd.notna(expiry) else np.nan
+
+            # Skip expired or zero-remaining lots
+            if remaining <= 0:
+                continue
+            if pd.notna(expiry) and expiry < today:
+                continue
+
+            rows.append({
                 "staff_name": staff,
-                "date_earned": r["date_earned"],
-                "expiry_date": r["expiry_date"],
-                "leave_description": r.get("leave_description", ""),
-                "hours_left": max(hours_left, 0.0)
+                "date_earned": date_earned,
+                "hours_earned": earned,
+                "hours_used": used_here,
+                "hours_remaining": remaining,
+                "expiry_date": expiry,
+                "days_to_expiry": days_to_expiry
             })
 
-        # collect expiring soon lots (unused portion only)
-        for lot in fifo_lots:
-            if pd.notna(lot["expiry_date"]) and lot["hours_left"] > 0:
-                days = (lot["expiry_date"].normalize() - today).days
-                if 0 <= days <= window_days:
-                    rows.append({
-                        **lot,
-                        "days_to_expiry": days
-                    })
+    per_lot_df = pd.DataFrame(rows)
 
-    expiring_soon_lots = pd.DataFrame(rows)
-
-    st.markdown("#### ⏳ Unused time-off expiring soon (FIFO lots)")
-    if expiring_soon_lots.empty:
-        st.success("No unused earned time-off expiring within the selected window.")
-    else:
-        # nice ordering: nearest expiry first, then largest remaining
-        expiring_soon_lots = expiring_soon_lots.sort_values(
-            ["days_to_expiry", "hours_left"], ascending=[True, False]
-        )
+    # --- Display filtered per-lot breakdown ---
+    if not per_lot_df.empty:
         st.dataframe(
-            expiring_soon_lots[[
-                "staff_name", "hours_left", "expiry_date", "days_to_expiry", "date_earned", "leave_description"
-            ]].reset_index(drop=True),
-            use_container_width=True
+            per_lot_df.sort_values(["staff_name", "expiry_date"]),
+            width="stretch"
         )
-        st.write(f"⚠️ {len(expiring_soon_lots)} accrual lot(s) are at risk of expiring within {window_days} days.")
 
-    # Quick KPI: how many staff have any at-risk unused hours
-    at_risk_staff = expiring_soon_lots["staff_name"].nunique() if not expiring_soon_lots.empty else 0
-    st.caption(f"🔎 Staff with at-risk unused hours: **{at_risk_staff}**")
+        # --- Identify soon-to-expire lots ---
+        expiring_soon = per_lot_df.query("0 <= days_to_expiry <= @window_days and hours_remaining > 0")
 
+        st.markdown("#### ⏳ Lots Expiring Soon")
+        if expiring_soon.empty:
+            st.success("No unused earned time-off expiring within the selected window.")
+        else:
+            st.dataframe(
+                expiring_soon.sort_values(["days_to_expiry", "hours_remaining"]),
+                width="stretch"
+            )
+            at_risk_count = expiring_soon["staff_name"].nunique()
+            st.write(f"⚠️ {len(expiring_soon)} accrual lot(s) are at risk of expiring within {window_days} days.")
+            st.caption(f"🔎 Staff with at-risk unused hours: **{at_risk_count}**")
+    else:
+        st.success("✅ All earned time-off hours have either been used or expired. No active lots remain.")
 
 
 # TAB 4: MANAGEMENT ANALYTICS
-
 with tabs[3]:
-    st.subheader("📊 Management Dashboard — Utilisation & Trends") 
+    st.subheader("📊 Management Dashboard — Utilisation & Trends")
+
     df["staff_name"] = df["staff_name"].astype(str).str.strip()
     is_accrual = df["request_type"].str.contains("record time off", case=False, na=False)
     is_claim   = df["request_type"].str.contains("apply",           case=False, na=False)
@@ -200,9 +312,10 @@ with tabs[3]:
     accruals = df[is_accrual & (df["approval_status"] == "Approved")].copy()
     claims   = df[is_claim   & (df["approval_status"] == "Approved")].copy()
 
-    claims["hours_claimed"] = pd.to_numeric(claims.get("hours_to_clear_num", 0), errors="coerce").abs().fillna(0)
+    claims["hours_claimed"]  = pd.to_numeric(claims.get("hours_to_clear_num", 0), errors="coerce").abs().fillna(0)
     accruals["hours_earned"] = pd.to_numeric(accruals.get("hours_earned", 0), errors="coerce").fillna(0)
 
+    # --- Utilisation by staff ---
     earned_by_staff = (
         accruals.groupby("staff_name", as_index=False)
         .agg(total_earned=("hours_earned", "sum"))
@@ -213,9 +326,8 @@ with tabs[3]:
     )
 
     usage = earned_by_staff.merge(used_by_staff, on="staff_name", how="left").fillna({"hours_taken": 0})
-    usage = usage[usage["total_earned"] > 0].copy()  # avoid div-by-zero
+    usage = usage[usage["total_earned"] > 0].copy()
     usage["utilisation_rate"] = ((usage["hours_taken"] / usage["total_earned"]) * 100).clip(lower=0, upper=100)
-
     usage = usage.sort_values("utilisation_rate", ascending=False)
 
     chart1 = (
@@ -230,12 +342,9 @@ with tabs[3]:
     )
     st.altair_chart(chart1, use_container_width=True)
 
-
+    # --- Monthly trend of usage ---
     claims["month"] = claims["start_date"].dt.to_period("M")
-    monthly_usage = (
-        claims.groupby("month", as_index=False)
-        .agg(total_hours=("hours_claimed", "sum"))
-    )
+    monthly_usage = claims.groupby("month", as_index=False).agg(total_hours=("hours_claimed", "sum"))
     monthly_usage["month"] = monthly_usage["month"].dt.to_timestamp()
 
     chart2 = (
@@ -249,9 +358,7 @@ with tabs[3]:
     )
     st.altair_chart(chart2, use_container_width=True)
 
-
-
-
+    # --- Approval breakdown ---
     approval_stats = df["approval_status"].value_counts().reset_index()
     approval_stats.columns = ["status", "count"]
 
@@ -266,10 +373,21 @@ with tabs[3]:
     )
     st.altair_chart(chart3, use_container_width=True)
 
+    # --- KPI Metrics ---
+    total_requests  = len(df)
+    approved_count  = (df["approval_status"] == "Approved").sum()
+    rejected_count  = (df["approval_status"] == "Rejected").sum()
+    pending_count   = (df["approval_status"] == "Pending").sum()
 
-    col1, col2, col3 = st.columns(3)
+    # Option A: approval rate among processed requests
+    approval_rate = approved_count / (approved_count + rejected_count) * 100 if (approved_count + rejected_count) > 0 else 0
+    # Option B (if you prefer overall): use this instead
+    # approval_rate = approved_count / total_requests * 100 if total_requests > 0 else 0
+
+    col1, col2, col3, col4 = st.columns(4)
     col1.metric("Avg Utilisation", f"{usage['utilisation_rate'].mean():.1f}%")
     col2.metric("Total Hours Taken", f"{usage['hours_taken'].sum():.1f} h")
-    col3.metric("Pending Requests", len(df[df["approval_status"] == "Pending"]))
+    col3.metric("Pending Requests", pending_count)
+    col4.metric("Approval Rate", f"{approval_rate:.1f}%")
 
 st.caption("🔹 Auto-expiry rule: 3 months after earned date. Pending >7 days → auto-reject.")

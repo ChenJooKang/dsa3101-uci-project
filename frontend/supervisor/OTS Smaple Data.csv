@@ -1,0 +1,1127 @@
+﻿Title,Request Type,Number of Hours to clear,Date when Off is earn,Number of Hours Earn,Leave Description,Staff_Name_Any,Responder_email_Any,Start of Off,End of Off,Off Approved/Rejected,Supervisor_Any,Supervisor_Any,Expiry Date,Created
+8/7/2024 3:29,Record time off,,7/8/2024,53.5,time off- migration 53.5hrs,Staff 1,Staff 1@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/8/2025,8/6/2024 20:29
+8/7/2024 3:30,Record time off,,7/8/2024,196.5,time off - migration 196.5,Staff 2,Staff 2@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/8/2025,8/6/2024 20:30
+8/8/2024 0:30,Record time off,,2/8/2024,15,Annual Shut down and Fire Cert inspection by QP,Staff 3,Staff 3@nus.edu.sg,,,Rejected,Staff 5,Staff 5@nus.edu.sg,,8/8/2024 1:55
+8/8/2024 9:28,Record time off,,8/8/2024,53.5,OT exceeded claim limit(actual hours 53.5),Staff 4,Staff 4@nus.edu.sg,,,Pending,Staff 5,Staff 5@nus.edu.sg,,8/8/2024 2:28
+8/8/2024 9:56,Record time off,,2/8/2024,10,SFAH cluster shutdown and BIZ2 COM2 HSSML fire certification 8pm to 6am,Staff 5,Staff 5@nus.edu.sg,,,Pending,#N/A,#N/A,,8/8/2024 2:56
+8/12/2024 4:13,Record time off,,17/4/2024,4,Clearing Outstanding FMS,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,,8/11/2024 21:13
+8/12/2024 4:14,Record time off,,20/4/2024,9,"CELC, SDE-2 & SDE-3 Pre Fire Cert Testing",Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,,8/11/2024 21:14
+8/12/2024 4:16,Record time off,,3/5/2024,4,1) Urgent site meeting with E7 Dr Lili on Level 5 power provision. 2) EA waterseepages list to consultant,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,,8/11/2024 21:16
+8/12/2024 4:17,Record time off,,18/5/2024,9,"CELC, SED-2 & SDE-3 Fire Cert Renewal",Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,,8/11/2024 21:17
+8/12/2024 4:18,Record time off,,13/6/2024,1,E6-02-03 RH logger deployment & monitoring (Mr Melvin),Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,,8/11/2024 21:18
+8/12/2024 4:19,Record time off,,3/8/2024,10,E6 Electrical Annual Shutdown,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,,8/11/2024 21:19
+8/8/2024 0:30,Record time off,,2/8/2024,15,Annual Shut down and Fire Cert inspection by QP,Staff 3,Staff 3@nus.edu.sg,,,Rejected,Staff 5,Staff 5@nus.edu.sg,2/15/2025,8/11/2024 22:24
+8/12/2024 4:19,Record time off,,3/8/2024,10,E6 Electrical Annual Shutdown,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,2/13/2025,8/11/2024 22:24
+8/12/2024 4:18,Record time off,,13/6/2024,1,E6-02-03 RH logger deployment & monitoring (Mr Melvin),Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,2/13/2025,8/11/2024 22:24
+8/12/2024 4:17,Record time off,,18/5/2024,9,"CELC, SED-2 & SDE-3 Fire Cert Renewal",Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,2/13/2025,8/11/2024 22:25
+8/12/2024 4:16,Record time off,,3/5/2024,4,1) Urgent site meeting with E7 Dr Lili on Level 5 power provision. 2) EA waterseepages list to consultant,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,2/13/2025,8/11/2024 22:25
+8/12/2024 4:14,Record time off,,20/4/2024,9,"CELC, SDE-2 & SDE-3 Pre Fire Cert Testing",Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,2/13/2025,8/11/2024 22:25
+8/12/2024 4:13,Record time off,,17/4/2024,4,Clearing Outstanding FMS,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,2/13/2025,8/11/2024 22:25
+8/8/2024 9:56,Record time off,,2/8/2024,10,SFAH cluster shutdown and BIZ2 COM2 HSSML fire certification 8pm to 6am,Staff 5,Staff 5@nus.edu.sg,,,Approved,#N/A,#N/A,2/12/2025,8/11/2024 22:25
+8/8/2024 9:28,Record time off,,8/8/2024,53.5,OT exceeded claim limit(actual hours 53.5),Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/15/2025,8/11/2024 22:25
+8/12/2024 6:59,Record time off,,12/8/2024,99.5,migration- time off total hrs - 99.5,Staff 7,Staff 7@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/15/2025,8/11/2024 23:59
+8/12/2024 9:19,Record time off,,3/8/2024,8,E6 Power Shutdown,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,2/13/2025,8/12/2024 2:19
+8/12/2024 9:20,Record time off,,10/8/2024,5,UHall Weekend Works,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,2/13/2025,8/12/2024 2:20
+8/12/2024 9:25,Record time off,,13/7/2024,8,EA 07-26 & 06-16 Dean Office wall water seepage repair works,Staff 9,Staff 9@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,2/13/2025,8/12/2024 2:25
+8/12/2024 9:26,Record time off,,3/8/2024,8,E6 Power Shut Down,Staff 9,Staff 9@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,2/13/2025,8/12/2024 2:26
+8/14/2024 5:46:16 AM,Record time off,,14/8/2024,25,S9 Pre-FC & FC,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/15/2025,8/13/2024 10:46 PM
+8/14/2024 5:48:37 AM,Record time off,,25/8/2024,31,"First Migration, Total time off earned : 31 hours",Staff 11,Staff 11@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/14/2025,8/13/2024 10:48 PM
+8/14/2024 8:56:11 AM,Record time off,,2/8/2024,10,FC Cert and Shutdown support (8pm to 9am-3/8/2024),Staff 3,Staff 3@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/15/2025,8/14/2024 1:56 AM
+8/14/2024 9:14:35 AM,Record time off,,4/8/2024,10,"MD1 Pre-FC Testing, 0830 - 1830 ",Staff 12,Staff 12@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/14/2025,8/14/2024 2:14 AM
+8/14/2024 8:46:33 PM,Record time off,,15/8/2024,10,MD1 Pre-FC Test,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/15/2025,8/14/2024 1:46 PM
+8/15/2024 1:06:10 AM,Applying for time off,PM,,,,Staff 3,Staff 3@nus.edu.sg,8/8/2024,8/8/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,8/14/2024 6:06 PM
+8/15/2024 1:13:29 AM,Record time off,,3/8/2024,8,NUS E6 preventive maintenance shutdown on 3 Aug 2024. ,Staff 13,Staff 13@nus.edu.sg,,,Approved,#N/A,#N/A,2/15/2025,8/14/2024 6:13 PM
+8/15/2024 1:34:42 AM,Record time off,,15/8/2024,10,FC and Shutdown ,Staff 14,Staff 14@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/15/2025,8/14/2024 6:34 PM
+8/15/2024 1:34:59 AM,Record time off,,15/8/2024,4,FC and Shutdown,Staff 14,Staff 14@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/15/2025,8/14/2024 6:35 PM
+8/15/2024 2:03:54 AM,Applying for time off,Full Day,,,,Staff 9,Staff 9@nus.edu.sg,26/8/2024,26/8/2024,Approved,Staff 31,Staff 31@nus.edu.sg,,8/14/2024 7:03 PM
+8/15/2024 3:35:12 AM,Record time off,,15/8/2024,50,Time off Earned ,Staff 15,Staff 15@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/15/2025,8/14/2024 8:35 PM
+8/15/2024 3:35:38 AM,Record time off,,15/8/2024,35,Time off earned ,Staff 15,Staff 15@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/15/2025,8/14/2024 8:35 PM
+8/15/2024 6:55:48 AM,Record time off,,15/8/2024,50,Time Off Earned,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/16/2025,8/14/2024 11:55 PM
+8/15/2024 6:56:10 AM,Record time off,,15/8/2024,50,Time Off Earned,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/16/2025,8/14/2024 11:56 PM
+8/15/2024 6:56:28 AM,Record time off,,15/8/2024,50,Time Off Earned,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/16/2025,8/14/2024 11:56 PM
+8/15/2024 6:56:49 AM,Record time off,,15/8/2024,50,Time Off Earned,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/16/2025,8/14/2024 11:56 PM
+8/15/2024 6:57:08 AM,Record time off,,15/8/2024,50,Time Off Earned,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/16/2025,8/14/2024 11:57 PM
+8/15/2024 6:59:41 AM,Record time off,,15/8/2024,50,Time Off Earned,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/16/2025,8/14/2024 11:59 PM
+8/15/2024 7:02:49 AM,Record time off,,2/2/2024,2,Monitoring BMS on site due to Chilled water Loss for Zone 3,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/15/2025,8/15/2024 12:02 AM
+8/15/2024 7:03:47 AM,Record time off,,27/7/2024,5,MD1 FPS faults rectification & S9 FC renewal,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/15/2025,8/15/2024 12:03 AM
+8/15/2024 7:04:40 AM,Record time off,,4/8/2024,2,MD1 Pre Test,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/15/2025,8/15/2024 12:04 AM
+8/16/2024 6:54:27 AM,Applying for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,14/8/2024,14/8/2024,Approved,Staff 31,Staff 31@nus.edu.sg,,8/15/2024 11:54 PM
+8/16/2024 8:05:36 AM,Record time off,,2/8/2024,6,"SFAH electrical power shutdown / COM2, BIZ2 and HSSML fire certification test",Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/26/2025,8/16/2024 1:05 AM
+8/16/2024 8:06:32 AM,Record time off,,3/8/2024,8,"SFAH electrical power shutdown / COM2, BIZ2 and HSSML fire certification test",Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/26/2025,8/16/2024 1:06 AM
+8/19/2024 12:55:04 AM,Record time off,,16/8/2024,8,Pre FC test,Staff 14,Staff 14@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/19/2025,8/18/2024 5:55 PM
+8/19/2024 1:32:22 AM,Applying for time off,Full Day,,,,Staff 12,Staff 12@nus.edu.sg,22/8/2024,22/8/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,8/18/2024 6:32 PM
+8/19/2024 2:34:46 AM,Record time off,,19/8/2024,65.5,"First Migration, Total time off earned: 65.5 Hrs",Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/19/2025,8/18/2024 7:34 PM
+8/19/2024 2:39:42 AM,Applying for time off,PM,,,,Staff 5,Staff 5@nus.edu.sg,19/8/2024,19/8/2024,Approved,#N/A,#N/A,,8/18/2024 7:39 PM
+8/19/2024 11:33:10 PM,Applying for time off,AM,,,,Staff 10,Staff 10@nus.edu.sg,16/8/2024,16/8/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,8/19/2024 4:33 PM
+8/19/2024 11:34:03 PM,Record time off,,16/8/2024,8,MD1 2nd Pre-test,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/26/2025,8/19/2024 4:34 PM
+8/20/2024 3:56:11 AM,Applying for time off,Full Day,,,,Staff 20,Staff 20@nus.edu.sg,23/9/2024,24/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,8/19/2024 8:56 PM
+8/20/2024 6:25:24 AM,Record time off,,20/8/2024,30,"First Migration, Total time off: 31hrs",Staff 21,Staff 21@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,2/22/2025,8/19/2024 11:25 PM
+8/21/2024 12:35:04 PM,Record time off,,17/8/2024,6,USC pre-testing for Fire Certification,Staff 22,Staff 22@nus.edu.sg,,,Approved,#N/A,#N/A,2/21/2025,8/21/2024 5:35 AM
+8/22/2024 12:48:38 AM,Applying for time off,PM,,,,Staff 20,Staff 20@nus.edu.sg,23/8/2024,23/8/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,8/21/2024 5:48 PM
+8/22/2024 12:48:46 AM,Record time off,,20/8/2024,3,MD1 autodoor issues,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/25/2025,8/21/2024 5:48 PM
+8/22/2024 9:12:21 AM,Record time off,,22/8/2024,14,"First Migration, Total time off earned: 14 hours",Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/25/2025,8/22/2024 2:12 AM
+8/23/2024 9:02:32 AM,Record time off,,22/8/2024,4,"Assist in mimic panel, Autodoor and LCD display for SAP.",Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/25/2025,8/23/2024 2:02 AM
+8/25/2024 11:58:00 PM,Record time off,,26/8/2024,20,MD1 shutdown and FC,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/26/2025,8/25/2024 4:58 PM
+8/26/2024 12:47:26 AM,Record time off,,26/8/2024,20,Migration 20 hrs,Staff 20,Staff 20@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/26/2025,8/25/2024 5:47 PM
+8/26/2024 12:47:47 AM,Record time off,,26/8/2024,3,Migration 3 hours,Staff 20,Staff 20@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/26/2025,8/25/2024 5:47 PM
+8/26/2024 12:51:17 AM,Record time off,,24/8/2024,8,"MD1 power shut down for maintenance service, fire certificate, and MSB 1 and MSB 2 main bus bar section phasing correction (L1 and L3 swap).",Staff 13,Staff 13@nus.edu.sg,,,Approved,#N/A,#N/A,2/26/2025,8/25/2024 5:51 PM
+8/26/2024 1:11:10 AM,Record time off,,23/8/2024,9,1800hrs-0300hrs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/26/2025,8/25/2024 6:11 PM
+8/26/2024 1:14:23 AM,Record time off,,24/8/2024,8,1330-2130hrs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/26/2025,8/25/2024 6:14 PM
+8/26/2024 2:13:06 AM,Applying for time off,PM,,,,Staff 5,Staff 5@nus.edu.sg,26/8/2024,26/8/2024,Approved,#N/A,#N/A,,8/25/2024 7:13 PM
+8/26/2024 3:49:30 AM,Record time off,,23/8/2024,8.5,S9 ATS change & MD1 FC and shutdown on 23 August 530pm to 24 August 2am. Time earned 8.5 hours.,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/27/2025,8/25/2024 8:49 PM
+8/26/2024 5:08:22 AM,Record time off,,24/8/2024,12,MD1 FC and shutdown from 23 August 6pm to 24 August 2AM (8hrs) and 24 August 9AM to 1PM (4hrs). Total time earned 12hrs. ,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/27/2025,8/25/2024 10:08 PM
+8/26/2024 6:54:41 AM,Record time off,,26/8/2024,85,"Migration of time off, total hours 85",Staff 24,Staff 24@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,2/26/2025,8/25/2024 11:54 PM
+8/27/2024 1:33:28 AM,Applying for time off,Full Day,,,,Staff 24,Staff 24@nus.edu.sg,2/9/2024,2/9/2024,Rejected,Staff 39,Staff 39@nus.edu.sg,,8/26/2024 6:33 PM
+8/28/2024 1:39:59 AM,Record time off,,23/8/2024,25,MD1 FC and Shutdown ,Staff 14,Staff 14@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/28/2025,8/27/2024 6:40 PM
+8/28/2024 1:40:21 AM,Applying for time off,Full Day,,,,Staff 14,Staff 14@nus.edu.sg,26/8/2024,26/8/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,8/27/2024 6:40 PM
+8/28/2024 1:43:48 AM,Record time off,,23/8/2024,8,Power Shut Down for Fire Certificate and Electrical Servicing Works,Staff 11,Staff 11@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/28/2025,8/27/2024 6:43 PM
+8/28/2024 10:40:51 AM,Apply for time off,2 Hours,,,,Staff 10,Staff 10@nus.edu.sg,30/8/2024,30/8/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,8/28/2024 3:40 AM
+8/28/2024 11:47:26 AM,Apply for time off,Full Day,,,,Staff 13,Staff 13@nus.edu.sg,29/8/2024,29/8/2024,Approved,#N/A,#N/A,,8/28/2024 4:47 AM
+8/28/2024 11:47:55 AM,Apply for time off,Full Day,,,,Staff 13,Staff 13@nus.edu.sg,2/9/2024,2/9/2024,Approved,#N/A,#N/A,,8/28/2024 4:47 AM
+8/29/2024 1:37:38 AM,Record time off,,26/8/2024,2,To activate DonJon for power trip 400A at MD1 LT switch room supplying power to Compressed air system and Vacuum System,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/28/2025,8/28/2024 6:37 PM
+8/29/2024 7:34:27 AM,Apply for time off,Full Day,,,To claim time off on 27 August 2024,Staff 23,Staff 23@nus.edu.sg,27/8/2024,27/8/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,8/29/2024 12:34 AM
+8/30/2024 1:09:32 AM,Apply for time off,Full Day,,,Nil - Tuesday 3 Sept only,Staff 24,Staff 24@nus.edu.sg,3/9/2024,3/9/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,8/29/2024 6:09 PM
+8/30/2024 1:25:57 AM,Apply for time off,Full Day,,,To clear 2-days of applied Annual leaves to 2-days Time Off earned,Staff 6,Staff 6@nus.edu.sg,2/9/2024,3/9/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,8/29/2024 6:25 PM
+8/30/2024 3:46:52 AM,Record time off,,13/1/2024,9,E4 Power Shutdown,Staff 25,Staff 25@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,3/3/2025,8/29/2024 8:46 PM
+8/30/2024 3:48:25 AM,Record time off,,24/2/2024,9,SDE4 BMS,Staff 25,Staff 25@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,3/3/2025,8/29/2024 8:48 PM
+8/30/2024 3:50:21 AM,Record time off,,20/4/2024,5,SDE1 to SDE4 and CELC Power Shutdown,Staff 25,Staff 25@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,3/3/2025,8/29/2024 8:50 PM
+8/31/2024 6:28:16 AM,Record time off,,17/8/2024,6,FC at USC,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/28/2025,8/30/2024 11:28 PM
+8/31/2024 7:20:54 AM,Record time off,,31/8/2024,25,Transfer and update time OFF record,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/28/2025,8/31/2024 12:20 AM
+9/2/2024 1:24,Record time off,,23/8/2024,7,MD1 Power shutdown 6pm to 1am ,Staff 12,Staff 12@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,3/4/2025,9/1/2024 18:24
+9/2/2024 1:26,Record time off,,24/8/2024,6,MD1 FC + Power Shutdown 1pm to 7pm ,Staff 12,Staff 12@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,3/9/2025,9/1/2024 18:26
+9/2/2024 3:24,Record time off,,2/6/2024,8,extended hours signage installation at ERC,Staff 28,Staff 28@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/2/2025,9/1/2024 20:24
+9/2/2024 4:07,Apply for time off,AM,,,,Staff 28,Staff 28@nus.edu.sg,3/9/2024,3/9/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/1/2024 21:07
+9/2/2024 6:35,Record time off,,31/8/2024,5,S17 Pre-FC testing from 9am to 2pm. ,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,3/4/2025,9/1/2024 23:35
+9/2/2024 6:36,Record time off,,31/8/2024,7,VIP Visit + Weekend Works at UHall,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,3/3/2025,9/1/2024 23:36
+9/2/2024 7:00,Apply for time off,Full Day,,,To claim Time off from 11 Sep to 13 Sep. ,Staff 19,Staff 19@nus.edu.sg,11/9/2024,13/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/2/2024 0:00
+9/2/2024 23:46,Record time off,,1/9/2024,6,S17 FC Pre-testing from 8am to 2pm,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,3/4/2025,9/2/2024 16:46
+9/3/2024 1:50,Record time off,,17/8/2024,4,FC pre-testing at USC & MPSH,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/3/2025,9/2/2024 18:50
+9/3/2024 1:56,Record time off,,30/8/2024,2,Standby for VVIP at Tcoms,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/3/2025,9/2/2024 18:56
+9/3/2024 6:51,Record time off,,19/8/2024,23,transfer time off hours from hardcopy format,Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,3/4/2025,9/2/2024 23:51
+9/3/2024 6:51,Record time off,,8/3/2024,35,Time off collated for FY23/24 (approved by RO),Staff 31,Staff 31@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,3/3/2025,9/2/2024 23:51
+9/3/2024 6:52,Record time off,,3/9/2024,2,Time off to add another 2 hours. collated from FY23/24 (Approved by RO),Staff 31,Staff 31@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,3/3/2025,9/2/2024 23:52
+9/3/2024 7:34,Record time off,,5/8/2023,9,"E1, E2 and C1 power shutdown",Staff 25,Staff 25@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,3/3/2025,9/3/2024 0:34
+9/3/2024 7:36,Record time off,,23/9/2023,9,E3 power shutdown ,Staff 25,Staff 25@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,3/14/2025,9/3/2024 0:36
+9/3/2024 13:02,Apply for time off,Full Day,,,Apply full day time off,Staff 26,Staff 26@nus.edu.sg,4/9/2024,4/9/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/3/2024 6:02
+9/4/2024 1:14,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,6/9/2024,6/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/3/2024 18:14
+9/4/2024 7:46,Apply for time off,2 Hours,,,,Staff 17,Staff 17@nus.edu.sg,4/9/2024,4/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/4/2024 0:46
+9/5/2024 6:43,Apply for time off,PM,,,,Staff 25,Staff 25@nus.edu.sg,6/9/2024,6/9/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/4/2024 23:43
+9/6/2024 6:15,Record time off,,17/8/2024,6,tree planting event,Staff 32,Staff 32@nus.edu.sg,,,Approved,#N/A,#N/A,3/6/2025,9/5/2024 23:15
+9/6/2024 6:15,Record time off,,29/6/2024,6,tree planting event,Staff 32,Staff 32@nus.edu.sg,,,Approved,#N/A,#N/A,3/6/2025,9/5/2024 23:15
+9/6/2024 6:16,Record time off,,20/4/2024,6,tree planting event,Staff 32,Staff 32@nus.edu.sg,,,Approved,#N/A,#N/A,3/6/2025,9/5/2024 23:16
+9/6/2024 6:21,Record time off,,26/3/2023,6,Tree planting,Staff 33,Staff 33@nus.edu.sg,,,Approved,#N/A,#N/A,3/6/2025,9/5/2024 23:21
+9/6/2024 6:22,Record time off,,4/11/2023,6,Tree planting,Staff 33,Staff 33@nus.edu.sg,,,Approved,#N/A,#N/A,3/6/2025,9/5/2024 23:22
+9/6/2024 6:25,Record time off,,27/1/2024,6,tree planting,Staff 33,Staff 33@nus.edu.sg,,,Approved,#N/A,#N/A,3/6/2025,9/5/2024 23:25
+9/6/2024 6:26,Record time off,,27/1/2024,6,tree planting,Staff 33,Staff 33@nus.edu.sg,,,Approved,#N/A,#N/A,3/6/2025,9/5/2024 23:26
+9/6/2024 6:27,Record time off,,21/4/2024,6,tree planting,Staff 33,Staff 33@nus.edu.sg,,,Approved,#N/A,#N/A,3/6/2025,9/5/2024 23:27
+9/6/2024 6:27,Record time off,,20/4/2024,6,tree planting,Staff 33,Staff 33@nus.edu.sg,,,Approved,#N/A,#N/A,3/6/2025,9/5/2024 23:27
+9/6/2024 6:27,Record time off,,17/8/2024,6,tree planting,Staff 33,Staff 33@nus.edu.sg,,,Approved,#N/A,#N/A,3/6/2025,9/5/2024 23:28
+9/6/2024 7:36,Apply for time off,Full Day,,,,Staff 14,Staff 14@nus.edu.sg,9/9/2024,9/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/6/2024 0:36
+9/6/2024 7:37,Apply for time off,Full Day,,,,Staff 14,Staff 14@nus.edu.sg,16/9/2024,16/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/6/2024 0:37
+9/6/2024 7:37,Apply for time off,2 Hours,,,,Staff 14,Staff 14@nus.edu.sg,20/9/2024,20/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/6/2024 0:37
+9/6/2024 7:38,Apply for time off,Full Day,,,,Staff 14,Staff 14@nus.edu.sg,23/9/2024,24/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/6/2024 0:38
+9/6/2024 7:38,Apply for time off,2 Hours,,,,Staff 14,Staff 14@nus.edu.sg,25/9/2024,25/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/6/2024 0:38
+9/6/2024 7:38,Apply for time off,2 Hours,,,,Staff 14,Staff 14@nus.edu.sg,26/9/2024,26/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/6/2024 0:38
+9/9/2024 2:22,Record time off,,7/9/2024,7,LED Project Tender Site Showround at UHall & Laying of fiber and wiring works by SPF for 12 Sept Event at T-Lab,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,3/9/2025,9/8/2024 19:22
+9/9/2024 3:43,Apply for time off,Full Day,,,1 day time off,Staff 25,Staff 25@nus.edu.sg,11/9/2024,11/9/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/8/2024 20:43
+9/10/2024 5:58,Apply for time off,2 Hours,,,,Staff 23,Staff 23@nus.edu.sg,10/9/2024,10/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/9/2024 22:58
+9/11/2024 9:33,Apply for time off,Full Day,,,Apply 1 day time off,Staff 26,Staff 26@nus.edu.sg,13/9/2024,13/9/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/11/2024 2:33
+9/11/2024 9:35,Apply for time off,Full Day,,,Apply 1 day time off,Staff 26,Staff 26@nus.edu.sg,16/9/2024,16/9/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/11/2024 2:35
+9/12/2024 9:25,Record time off,,31/8/2024,15,Total OT duty hrs time OFF ,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/13/2025,9/12/2024 2:25
+9/12/2024 9:27,Record time off,,31/8/2024,2,Total OT hrs time OFF.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/13/2025,9/12/2024 2:27
+9/12/2024 9:40,Record time off,,12/9/2024,4,UCC VVIP event ,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/13/2025,9/12/2024 2:40
+9/12/2024 9:51,Record time off,,12/9/2024,1,Attend to SPF's complain of aircon not cold,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,3/13/2025,9/12/2024 2:51
+9/12/2024 22:41,Record time off,,7/9/2024,7,LED project site briefing and site showround; 0800 to 1600hrs,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,3/13/2025,9/12/2024 15:41
+9/12/2024 22:47,Apply for time off,2 Hours,,,,Staff 10,Staff 10@nus.edu.sg,19/9/2024,19/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/12/2024 15:48
+9/12/2024 22:48,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,24/9/2024,24/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/12/2024 15:48
+9/12/2024 22:49,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,27/9/2024,27/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/12/2024 15:49
+9/13/2024 3:04:50 AM,Apply for time off,2 Hours,,,,Staff 23,Staff 23@nus.edu.sg,13/9/2024,13/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/12/2024 20:04
+9/13/2024 3:54:00 AM,Record time off,,7/9/2024,4,LED project - Site show round,Staff 24,Staff 24@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,3/13/2025,9/12/2024 20:54
+9/13/2024 3:56:16 AM,Record time off,,3/8/2024,8,E6 Power Shutdown & Servicing.,Staff 24,Staff 24@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,3/13/2025,9/12/2024 20:56
+9/13/2024 4:12:52 AM,Apply for time off,PM,,,,Staff 24,Staff 24@nus.edu.sg,20/9/2024,20/9/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/12/2024 21:12
+9/13/2024 6:07:02 AM,Record time off,,7/9/2024,9,"LED Tender Briefing, 8am to 5pm ",Staff 12,Staff 12@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,3/14/2025,9/12/2024 23:07
+9/13/2024 1:22:56 PM,Apply for time off,Full Day,,,Applying full day on Tuesday 17th September ,Staff 25,Staff 25@nus.edu.sg,17/9/2024,17/9/2024,Rejected,Staff 39,Staff 39@nus.edu.sg,,9/13/2024 6:23 AM
+9/13/2024 1:23:48 PM,Apply for time off,PM,,,Half Day PM on 18th September ,Staff 25,Staff 25@nus.edu.sg,18/9/2024,18/9/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/13/2024 6:23 AM
+9/15/2024 6:38:36 AM,Apply for time off,PM,,,PM off - 1/2 day,Staff 31,Staff 31@nus.edu.sg,17/9/2024,17/9/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/14/2024 11:38 PM
+9/16/2024 1:52:59 AM,Record time off,,11/9/2024,3,Extended hours with User at Swimming pool power point,Staff 15,Staff 15@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,12/16/2024,9/15/2024 6:53 PM
+9/16/2024 4:16:26 AM,Record time off,,14/9/2024,5,MD7 Level 3 Aircon Duct matters 9am to 2pm,Staff 34,Staff 34@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,12/18/2024,9/15/2024 9:16 PM
+9/18/2024 5:21:53 AM,Record time off,,6/9/2024,3,AS7-potable water pressurization system works,Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,12/18/2024,9/17/2024 10:21 PM
+9/18/2024 5:22:55 AM,Apply for time off,2 Hours,,,4pm-6pm time OFF,Staff 30,Staff 30@nus.edu.sg,18/9/2024,18/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/17/2024 10:22 PM
+9/18/2024 6:52:30 AM,Record time off,,14/9/2024,10,"MD7 L3 ducting cleaning, 9am to 8pm",Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,12/18/2024,9/17/2024 11:52 PM
+9/19/2024 4:19:18 AM,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,19/9/2024,19/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/18/2024 9:19 PM
+9/19/2024 10:08:56 AM,Apply for time off,AM,,,"AM , for Wife medical appointment",Staff 34,Staff 34@nus.edu.sg,19/9/2024,19/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/19/2024 3:09 AM
+9/20/2024 7:56:23 AM,Apply for time off,Full Day,,,full day ,Staff 12,Staff 12@nus.edu.sg,25/9/2024,25/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/20/2024 12:56 AM
+9/20/2024 7:59:24 AM,Apply for time off,Full Day,,,Full day ,Staff 12,Staff 12@nus.edu.sg,30/9/2024,30/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/20/2024 12:59 AM
+9/20/2024 9:39:37 AM,Apply for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,1/10/2024,1/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/20/2024 2:39 AM
+9/20/2024 2:53:35 PM,Apply for time off,PM,,,PM time off for dental appointment.,Staff 22,Staff 22@nus.edu.sg,11/10/2024,11/10/2024,Approved,#N/A,#N/A,,9/20/2024 7:53 AM
+9/23/2024 12:25:32 AM,Record time off,,21/9/2024,3,Support S17 FC PA system testing. ,Staff 34,Staff 34@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,,9/22/2024 5:25 PM
+9/23/2024 2:46:53 AM,Record time off,,21/9/2024,6,Tree planting at 5 Kent Ridge Road,Staff 35,Staff 35@nus.edu.sg,,,Approved,#N/A,#N/A,12/23/2024,9/22/2024 7:46 PM
+9/23/2024 7:26:44 AM,Apply for time off,Full Day,,,Clearing Time Off,Staff 16,Staff 16@nus.edu.sg,26/9/2024,27/9/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/23/2024 12:26 AM
+9/23/2024 7:27:54 AM,Apply for time off,Full Day,,,Clearing Time Off,Staff 16,Staff 16@nus.edu.sg,3/10/2024,4/10/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/23/2024 12:27 AM
+9/23/2024 7:28:47 AM,Apply for time off,Full Day,,,Clearing Time Off,Staff 16,Staff 16@nus.edu.sg,10/10/2024,11/10/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/23/2024 12:28 AM
+9/23/2024 7:29:32 AM,Apply for time off,Full Day,,,Clearing Time Off,Staff 16,Staff 16@nus.edu.sg,17/10/2024,18/10/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/23/2024 12:29 AM
+9/23/2024 7:30:13 AM,Apply for time off,Full Day,,,Clearing Time Off,Staff 16,Staff 16@nus.edu.sg,24/10/2024,25/10/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/23/2024 12:30 AM
+9/23/2024 7:58:56 AM,Record time off,,23/9/2024,15,UHall Rectification works,Staff 21,Staff 21@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,12/23/2024,9/23/2024 12:58 AM
+9/23/2024 8:20:30 AM,Apply for time off,Full Day,,,2 days time off,Staff 21,Staff 21@nus.edu.sg,28/10/2024,29/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/23/2024 1:20 AM
+9/23/2024 8:21:00 AM,Apply for time off,Full Day,,,personal,Staff 25,Staff 25@nus.edu.sg,26/9/2024,26/9/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/23/2024 1:21 AM
+9/23/2024 8:34:50 AM,Apply for time off,Full Day,,,Single day,Staff 31,Staff 31@nus.edu.sg,24/9/2024,24/9/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/23/2024 1:34 AM
+9/23/2024 9:40:09 AM,Apply for time off,Full Day,,,1 day off,Staff 21,Staff 21@nus.edu.sg,30/10/2024,30/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/23/2024 2:40 AM
+9/24/2024 1:22:51 AM,Record time off,,20/9/2024,8,FC pre Test HSSML/BIZ2/COM2 ,Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,12/24/2024,9/23/2024 6:22 PM
+9/24/2024 1:25:22 AM,Record time off,,20/9/2024,8,Pre FC test,Staff 36,Staff 36@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,12/24/2024,9/23/2024 6:25 PM
+9/24/2024 1:25:40 AM,Apply for time off,AM,,,,Staff 30,Staff 30@nus.edu.sg,23/9/2024,23/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/23/2024 6:25 PM
+9/24/2024 1:26:16 AM,Record time off,,20/9/2024,8,"FC Pre-test at HSSML, BIZ2 and COM2",Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,12/24/2024,9/23/2024 6:26 PM
+9/24/2024 1:38:43 AM,Record time off,,2/8/2024,6,COM2 power shutdown,Staff 36,Staff 36@nus.edu.sg,,,Pending,Staff 5,Staff 5@nus.edu.sg,,9/23/2024 6:38 PM
+9/24/2024 1:39:39 AM,Record time off,,3/8/2024,8,COM2 power shutdown,Staff 36,Staff 36@nus.edu.sg,,,Pending,Staff 5,Staff 5@nus.edu.sg,,9/23/2024 6:39 PM
+9/24/2024 5:08:43 AM,Apply for time off,PM,,,Mom Discharge from Hospital,Staff 15,Staff 15@nus.edu.sg,24/9/2024,24/9/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/23/2024 10:08 PM
+9/24/2024 5:08:54 AM,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,24/9/2024,24/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/23/2024 10:08 PM
+9/24/2024 10:34:21 AM,Record time off,,17/9/2024,2,Raffles Hall fire drill,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,12/24/2024,9/24/2024 3:34 AM
+9/24/2024 10:35:49 AM,Apply for time off,Full Day,,,Apply full day time off,Staff 26,Staff 26@nus.edu.sg,25/9/2024,25/9/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/24/2024 3:35 AM
+9/24/2024 10:36:36 AM,Apply for time off,PM,,,Apply afternoon time off,Staff 26,Staff 26@nus.edu.sg,26/9/2024,26/9/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/24/2024 3:36 AM
+9/25/2024 12:45:22 AM,Record time off,,23/9/2024,3,Support MD6 Lift and Fire System testing,Staff 34,Staff 34@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,,9/24/2024 5:45 PM
+9/25/2024 9:51:02 AM,Record time off,,10/8/2024,4,Claim hours exceeded claim limit.,Staff 4,Staff 4@nus.edu.sg,,,Pending,Staff 5,Staff 5@nus.edu.sg,,9/25/2024 2:51 AM
+9/26/2024 3:50:05 AM,Apply for time off,PM,,,,Staff 28,Staff 28@nus.edu.sg,18/10/2024,18/10/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,9/25/2024 8:50 PM
+9/26/2024 6:01:54 AM,Apply for time off,2 Hours,,,2 hrs time off - AM,Staff 24,Staff 24@nus.edu.sg,26/9/2024,26/9/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/25/2024 11:01 PM
+9/26/2024 11:39:27 AM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,25/9/2024,25/9/2024,Pending,Staff 5,Staff 5@nus.edu.sg,,9/26/2024 4:39 AM
+9/27/2024 12:40:57 AM,Record time off,,20/9/2024,5,"FC pre-test part 1 (HSSML, BIZ2 and COM2) ",Staff 3,Staff 3@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,12/30/2024,9/26/2024 5:41 PM
+9/27/2024 5:19:46 AM,Apply for time off,Full Day,,,take leave,Staff 32,Staff 32@nus.edu.sg,1/11/2024,1/11/2024,Approved,#N/A,#N/A,,9/26/2024 10:19 PM
+9/27/2024 8:03:31 AM,Record time off,,2/8/2024,5,Fire Certification pre-test.,Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,12/30/2024,9/27/2024 1:03 AM
+9/27/2024 8:04:28 AM,Record time off,,20/9/2024,4,Pre-test for FC on normal source with SMM.,Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,12/30/2024,9/27/2024 1:04 AM
+9/27/2024 8:07:38 AM,Apply for time off,PM,,,"Clear TO for 20th Aug, attend to personnel matter (send printer and car for repair)",Staff 37,Staff 37@nus.edu.sg,24/9/2024,24/9/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/27/2024 1:07 AM
+9/27/2024 9:01:21 AM,Record time off,,23/9/2024,4,MD6 Level 5 ALCNS Fire Alarm Testing,Staff 12,Staff 12@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,,9/27/2024 2:01 AM
+9/29/2024 1:46:01 AM,Apply for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,3/12/2024,3/12/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/28/2024 6:46 PM
+9/29/2024 11:58:23 AM,Record time off,,28/9/2024,10,S17 FC and HT/Transformer servicing,Staff 11,Staff 11@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,12/29/2024,9/29/2024 4:58 AM
+9/29/2024 12:00:55 PM,Record time off,,3/10/2024,10,S17 FC/SD: 7am to 6pm,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,12/30/2024,9/29/2024 5:00 AM
+9/29/2024 12:01:19 PM,Apply for time off,AM,,,,Staff 10,Staff 10@nus.edu.sg,3/10/2024,3/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/29/2024 5:01 AM
+9/29/2024 11:38:34 PM,Record time off,,28/9/2024,10,To attend S17 FC & SD from 6am to 4pm (claim 1) - 1st claim,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,12/29/2024,9/29/2024 4:38 PM
+9/29/2024 11:39:11 PM,Record time off,,28/9/2024,3,To attend S17 FC & SD from 4pm to 7pm (claim 2) - 2nd claim (final),Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,12/29/2024,9/29/2024 4:39 PM
+9/30/2024 1:25:23 AM,Record time off,,28/9/2024,4,Support S17 FC,Staff 34,Staff 34@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/1/2025,9/29/2024 6:25 PM
+9/30/2024 5:38:47 AM,Record time off,,28/9/2024,5,Pre Fire Certification for NUSIT & E1A,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,12/30/2024,9/29/2024 10:38 PM
+9/30/2024 5:43:53 AM,Record time off,,28/9/2024,5,Pre FC for NUS-IT & E1A,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/11/2025,9/29/2024 10:43 PM
+9/30/2024 5:44:50 AM,Record time off,,29/9/2024,9,Replacement of E8 Sprinkler Control Valve,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,12/30/2024,9/29/2024 10:44 PM
+9/30/2024 5:55:35 AM,Apply for time off,AM,,,Send sister overseas,Staff 17,Staff 17@nus.edu.sg,2/10/2024,2/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/29/2024 10:55 PM
+9/30/2024 6:17:53 AM,Record time off,,28/9/2024,5,Pre FC at NUS IT & E1A,Staff 9,Staff 9@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,12/30/2024,9/29/2024 11:17 PM
+9/30/2024 6:20:46 AM,Record time off,,20/9/2024,7,"Pre-FC PA troubleshooting and testing at S17, from 6PM to 1AM",Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/1/2025,9/29/2024 11:20 PM
+9/30/2024 6:23:16 AM,Record time off,,28/9/2024,15,S17 FC and SD exercise on 28 Sep from 6AM to 9PM,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/1/2025,9/29/2024 11:23 PM
+9/30/2024 6:24:37 AM,Apply for time off,PM,,,Wife appointment at SGH,Staff 34,Staff 34@nus.edu.sg,1/10/2024,1/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/29/2024 11:24 PM
+9/30/2024 7:02:16 AM,Apply for time off,Full Day,,,,Staff 6,Staff 6@nus.edu.sg,21/10/2024,21/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/30/2024 12:02 AM
+10/1/2024 0:53,Record time off,,28/9/2024,10,S17 FC/shutdown 11hrs total,Staff 38,Staff 38@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/1/2025,9/30/2024 5:53 PM
+10/1/2024 0:54,Apply for time off,Full Day,,,day off,Staff 38,Staff 38@nus.edu.sg,30/9/2024,30/9/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,9/30/2024 5:54 PM
+10/1/2024 1:00,Record time off,,30/9/2024,6,MD7 Water leak Tracing work with Er team and KYI,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/1/2025,9/30/2024 6:00 PM
+10/1/2024 2:23,Apply for time off,Full Day,,,Time Off to care for children off day from school,Staff 3,Staff 3@nus.edu.sg,3/10/2024,3/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,9/30/2024 7:23 PM
+10/1/2024 3:33,Apply for time off,Full Day,,,Personal Matter,Staff 25,Staff 25@nus.edu.sg,3/10/2024,3/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,9/30/2024 8:33 PM
+10/1/2024 9:16,Apply for time off,Full Day,,,Time off Family matter,Staff 15,Staff 15@nus.edu.sg,2/10/2024,2/10/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,10/1/2024 2:16
+10/1/2024 23:40,Record time off,,30/9/2024,6,"6pm to 11pm, identifying the source of MD7 water leaking",Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/2/2025,10/1/2024 16:40
+10/1/2024 23:41,Record time off,,1/10/2024,5,"6pm to 10pm, identifying MD7 water leaking",Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/2/2025,10/1/2024 16:41
+10/2/2024 1:04,Record time off,,27/9/2024,8,"Pre FC test at COM2, BIZ2 & HSSML",Staff 36,Staff 36@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/2/2025,10/1/2024 18:04
+10/2/2024 1:05,Apply for time off,PM,,,1/2 day PM,Staff 36,Staff 36@nus.edu.sg,2/10/2024,2/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/1/2024 18:05
+10/2/2024 1:07,Record time off,,1/10/2024,3,Support MD7 Water Leak,Staff 34,Staff 34@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/3/2025,10/1/2024 18:07
+10/2/2024 1:58,Apply for time off,PM,,,PM Leave - Urgent Matter,Staff 25,Staff 25@nus.edu.sg,2/10/2024,2/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,10/1/2024 18:58
+10/2/2024 3:01,Record time off,,27/9/2024,8,"To assist Zone 4 team to conduct FC pre-test at COM2, BIZ2 and HSSML",Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/3/2025,10/1/2024 20:02
+10/2/2024 6:13,Record time off,,28/9/2024,5,Pre FC full testing on 28 Sep 24 for NUS IT & E1A ,Staff 39,Staff 39@nus.edu.sg,,,Approved,#N/A,#N/A,1/2/2025,10/1/2024 23:13
+10/3/2024 0:21,Record time off,,30/9/2024,6,MD7 underground pipe burst 1800-0000hrs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/3/2025,10/2/2024 17:21
+10/3/2024 0:21,Record time off,,1/10/2024,5,MD7 underground pipe burst 1800-2300hrs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/3/2025,10/2/2024 17:21
+10/3/2024 0:57,Record time off,,28/9/2024,5,Pre FC @ NUSIT,Staff 24,Staff 24@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/3/2025,10/2/2024 17:57
+10/3/2024 0:59,Apply for time off,2 Hours,,,2 hrs pm - 3.30 - 5.30pm,Staff 24,Staff 24@nus.edu.sg,4/10/2024,4/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,10/2/2024 17:59
+10/3/2024 1:18,Apply for time off,Full Day,,,,Staff 23,Staff 23@nus.edu.sg,2/10/2024,2/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/2/2024 18:18
+10/3/2024 3:18,Apply for time off,PM,,,PM time off,Staff 36,Staff 36@nus.edu.sg,3/10/2024,3/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/2/2024 20:18
+10/3/2024 10:08,Record time off,,28/9/2024,5,"Pre FC - NUS IT, E1",Staff 31,Staff 31@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/3/2025,10/3/2024 3:08
+10/4/2024 5:33,Record time off,,2/10/2024,3,MD7 Underground Pipe Leak ,Staff 12,Staff 12@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/4/2025,10/3/2024 22:33
+10/4/2024 5:33,Record time off,,3/10/2024,3,MD7 Underground Pipe Leak ,Staff 12,Staff 12@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/4/2025,10/3/2024 22:33
+10/4/2024 5:35,Apply for time off,Full Day,,,Full day time off ,Staff 12,Staff 12@nus.edu.sg,7/10/2024,7/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/3/2024 22:35
+10/4/2024 8:20,Record time off,,3/10/2024,5,MD7 Underground pipe burst 1800-2300,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/4/2025,10/4/2024 1:20
+10/4/2024 11:29,Record time off,,2/10/2024,10,Pipe burst; 2 Oct 6pm to 3 Oct 6am,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/7/2025,10/4/2024 4:30
+10/4/2024 11:30,Record time off,,2/10/2024,2,"Pipe burst 2 Oct 6pm to 3 Oct 6am, claim balance 2 hours",Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/7/2025,10/4/2024 4:30
+10/5/2024 8:46,Apply for time off,2 Hours,,,2hrs time-off to attend faimily matters,Staff 29,Staff 29@nus.edu.sg,23/9/2024,23/9/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,10/5/2024 1:47
+10/5/2024 8:56,Record time off,,12/9/2024,2,UCC/VVIP visit,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,1/5/2025,10/5/2024 1:56
+10/6/2024 12:58,Apply for time off,Full Day,,,Appointment,Staff 17,Staff 17@nus.edu.sg,18/10/2024,18/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/6/2024 5:58
+10/6/2024 12:59,Apply for time off,PM,,,PM leave clear time off,Staff 17,Staff 17@nus.edu.sg,2/10/2024,2/10/2024,Approved,#N/A,#N/A,,10/6/2024 5:59
+10/7/2024 0:19,Record time off,,5/10/2024,6,MD7 water pipe burst; 4pm to 10pm,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/7/2025,10/6/2024 17:19
+10/7/2024 0:51,Record time off,,4/10/2024,8,"FC at COM2,BIz2 & HSSML",Staff 36,Staff 36@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/7/2025,10/6/2024 17:51
+10/7/2024 1:26,Apply for time off,PM,,,PM off,Staff 36,Staff 36@nus.edu.sg,7/10/2024,7/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/6/2024 18:26
+10/7/2024 1:50,Record time off,,4/10/2024,4,BIZ2 COM2 & HSSML FC 4 Oct 10am to 5 Oct 2am,Staff 5,Staff 5@nus.edu.sg,,,Approved,#N/A,#N/A,1/7/2025,10/6/2024 18:50
+10/7/2024 3:13,Record time off,,27/9/2024,9,"Pre-FC test_HSSML,BIZ2, COM2",Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/9/2025,10/6/2024 20:13
+10/7/2024 3:14,Record time off,,4/10/2024,8,"FC test_HSSML,BIZ2 & COM2",Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/9/2025,10/6/2024 20:14
+10/7/2024 7:04,Record time off,,30/9/2024,40,cumulate previous time off  ,Staff 40,Staff 40@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/11/2025,10/7/2024 0:05
+10/8/2024 1:41,Apply for time off,PM,,,PM off,Staff 36,Staff 36@nus.edu.sg,8/10/2024,8/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/7/2024 18:41
+10/8/2024 9:55,Record time off,,4/10/2024,3,Fire Cert on 4th Oct 2024,Staff 41,Staff 41@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/9/2025,10/8/2024 2:55
+10/9/2024 0:43,Record time off,,9/10/2024,10,Migration of Time off -9.5 hrs earn,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/11/2025,10/8/2024 17:43
+10/9/2024 0:45,Apply for time off,PM,,,PM Time Off,Staff 42,Staff 42@nus.edu.sg,10/10/2024,10/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,10/8/2024 17:45
+10/9/2024 4:45,Record time off,,9/10/2024,25,Migration of Time off - 25 hrs. earn,Staff 43,Staff 43@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/11/2025,10/8/2024 21:45
+10/9/2024 7:55,Record time off,,4/10/2024,4,"Support Fire Cert Testing For COM2, BIZ2 and HSSML",Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/9/2025,10/9/2024 0:56
+10/9/2024 11:27,Record time off,,5/10/2024,5,Pre FC & EA Bell inspection,Staff 25,Staff 25@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,,10/9/2024 4:28
+10/9/2024 14:37,Apply for time off,Full Day,,,Clear time-off for Pre-test (20th Sept - 4hrs) and Fire Cert (4th Oct - 4hrs),Staff 37,Staff 37@nus.edu.sg,25/10/2024,25/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/9/2024 7:37
+10/10/2024 3:41,Apply for time off,PM,,,PM TO,Staff 30,Staff 30@nus.edu.sg,10/10/2024,10/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/9/2024 20:41
+10/10/2024 22:32,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,11/10/2024,11/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/10/2024 15:32
+10/10/2024 22:32,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,14/10/2024,14/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/10/2024 15:32
+10/11/2024 3:04,Record time off,,15/8/2024,25,Migration o Time off 25 hrs,Staff 43,Staff 43@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/11/2025,10/10/2024 20:04
+10/11/2024 3:18,Apply for time off,2 Hours,,,4pm-6pm 30/10/2024,Staff 17,Staff 17@nus.edu.sg,30/10/2024,30/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/10/2024 20:18
+10/14/2024 2:26:15 AM,Record time off,,11/10/2024,10,1730-0400hrs due to S11 whole building Powertrip,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/16/2025,10/13/2024 7:26 PM
+10/14/2024 2:27:47 AM,Record time off,,11/10/2024,3,Support S11 and S13 Power issue,Staff 34,Staff 34@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/16/2025,10/13/2024 7:27 PM
+10/14/2024 2:29:54 AM,Apply for time off,2 Hours,,,Clear time off 1600-1800,Staff 17,Staff 17@nus.edu.sg,30/10/2024,30/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/13/2024 7:29 PM
+10/14/2024 2:30:15 AM,Record time off,,30/9/2024,5,MD7 Water Leak ,Staff 34,Staff 34@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/16/2025,10/13/2024 7:30 PM
+10/14/2024 4:10:14 AM,Record time off,,11/10/2024,10,[1st Claim] To attend power outage for S11 from 5.30pm to 3.30am,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/16/2025,10/13/2024 9:10 PM
+10/14/2024 4:10:56 AM,Record time off,,12/10/2024,2,[2nd Claim (Final)] To attend power outage for S11 from 3.30am to 5.30am,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/16/2025,10/13/2024 9:10 PM
+10/14/2024 5:31:30 AM,Record time off,,12/10/2024,6,Plant-it-Forward tree planting event,Staff 35,Staff 35@nus.edu.sg,,,Approved,#N/A,#N/A,1/22/2025,10/13/2024 10:31 PM
+10/14/2024 6:48:18 AM,Apply for time off,Full Day,,,Time off-in-lieu for after-office hour work on Friday 2 Aug 2024,Staff 18,Staff 18@nus.edu.sg,16/10/2024,16/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/13/2024 11:48 PM
+10/14/2024 9:25:17 AM,Record time off,,14/10/2024,5,balance 5.5 hours,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/15/2025,10/14/2024 2:25 AM
+10/14/2024 9:38:02 AM,Apply for time off,PM,,,Half Day PM for wife Gynae appointment,Staff 34,Staff 34@nus.edu.sg,18/10/2024,18/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/14/2024 2:38 AM
+10/15/2024 1:02:01 AM,Apply for time off,PM,,,,Staff 32,Staff 32@nus.edu.sg,15/10/2024,15/10/2024,Approved,#N/A,#N/A,,10/14/2024 6:02 PM
+10/15/2024 1:02:36 AM,Record time off,,12/10/2024,6,tree planting event,Staff 32,Staff 32@nus.edu.sg,,,Approved,#N/A,#N/A,1/15/2025,10/14/2024 6:02 PM
+10/15/2024 2:03:18 AM,Record time off,,11/10/2024,6,"S11 power trip rectification work with LEW, Er and contractors",Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/16/2025,10/14/2024 7:03 PM
+10/15/2024 3:34:56 AM,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,15/10/2024,15/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/14/2024 8:35 PM
+10/16/2024 1:24:03 AM,Apply for time off,Full Day,,,1 day,Staff 40,Staff 40@nus.edu.sg,23/10/2024,23/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,10/15/2024 6:24 PM
+10/16/2024 1:35:00 AM,Apply for time off,Full Day,,,,Staff 4,Staff 4@nus.edu.sg,17/10/2024,17/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/15/2024 6:35 PM
+10/16/2024 5:00:46 AM,Apply for time off,AM,,,AM time off - Please approve. Thank you.,Staff 24,Staff 24@nus.edu.sg,17/10/2024,17/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,10/15/2024 10:00 PM
+10/16/2024 1:17:25 PM,Apply for time off,2 Hours,,,Attended to family matters,Staff 29,Staff 29@nus.edu.sg,10/10/2024,10/10/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,10/16/2024 6:17 AM
+10/16/2024 11:16:18 PM,Record time off,,12/10/2024,3,S13 trip; 2am to 5am,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/17/2025,10/16/2024 4:16 PM
+10/16/2024 11:16:39 PM,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,16/10/2024,16/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/16/2024 4:16 PM
+10/17/2024 1:17:01 AM,Apply for time off,PM,,,PM half day,Staff 30,Staff 30@nus.edu.sg,17/10/2024,17/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/16/2024 6:17 PM
+10/17/2024 6:12:33 AM,Record time off,,5/10/2024,5,Attended SNRSI maintenance servicing,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,1/17/2025,10/16/2024 11:12 PM
+10/17/2024 11:34:40 AM,Apply for time off,AM,,,,Staff 10,Staff 10@nus.edu.sg,18/10/2024,18/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/17/2024 4:34 AM
+10/18/2024 1:10:51 AM,Record time off,,17/10/2024,2,"Checking of UHall's Nexus, BOT Office frequent lighting trip",Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/18/2025,10/17/2024 6:10 PM
+10/18/2024 8:11:59 AM,Apply for time off,Full Day,,,full day,Staff 12,Staff 12@nus.edu.sg,25/10/2024,25/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/18/2024 1:12 AM
+10/18/2024 8:21:44 AM,Apply for time off,Full Day,,,,Staff 9,Staff 9@nus.edu.sg,23/10/2024,23/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,10/18/2024 1:21 AM
+10/20/2024 3:44:26 AM,Record time off,,19/10/2024,7,Fire Cert (actual) testing with CES & QP for NUS IT & E1A (including power shutdown & servicing for E1A) from 8am to 3pm ,Staff 39,Staff 39@nus.edu.sg,,,Approved,#N/A,#N/A,1/20/2025,10/19/2024 8:44 PM
+10/21/2024 2:06:03 AM,Record time off,,19/10/2024,2,To attend S16 Pre-RI Inspection from 2 to 4pm.,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,1/21/2025,10/20/2024 7:06 PM
+10/21/2024 6:05:44 AM,Apply for time off,Full Day,,,,Staff 23,Staff 23@nus.edu.sg,25/10/2024,25/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/20/2024 11:05 PM
+10/22/2024 1:09:32 AM,Record time off,,4/10/2024,5,FC Final test with QP,Staff 3,Staff 3@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/28/2025,10/21/2024 6:09 PM
+10/22/2024 4:40:40 AM,Record time off,,19/10/2024,10,NUSIT(FC) & E1A (Annual Electrical Shut Down),Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/22/2025,10/21/2024 9:40 PM
+10/22/2024 4:41:23 AM,Record time off,,19/10/2024,1,NUSIT(FC) & E1A (Annual Electrical Shut Down),Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/22/2025,10/21/2024 9:41 PM
+10/22/2024 9:51:41 PM,Apply for time off,Full Day,,,Off,Staff 35,Staff 35@nus.edu.sg,23/10/2024,23/10/2024,Approved,#N/A,#N/A,,10/22/2024 2:51 PM
+10/22/2024 10:48:39 PM,Apply for time off,Full Day,,,full day,Staff 30,Staff 30@nus.edu.sg,24/10/2024,24/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/22/2024 3:48 PM
+10/23/2024 9:20:38 AM,Apply for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,27/1/2025,27/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,10/23/2024 2:20 AM
+10/23/2024 9:21:28 AM,Apply for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,31/1/2025,31/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,10/23/2024 2:21 AM
+10/24/2024 1:04:57 AM,Record time off,,19/10/2024,10,"NUS-IT FC, E1A FC, E1A Power Shutdown",Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/27/2025,10/23/2024 6:05 PM
+10/24/2024 1:05:11 AM,Record time off,,19/10/2024,1,"NUS-IT FC, E1A FC, E1A Power Shutdown",Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/27/2025,10/23/2024 6:05 PM
+10/24/2024 7:11:10 AM,Apply for time off,Full Day,,,,Staff 23,Staff 23@nus.edu.sg,6/11/2024,6/11/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/24/2024 12:11 AM
+10/25/2024 6:43:50 AM,Record time off,,16/10/2024,4,USC on standby on VVIP visit at L3,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,1/27/2025,10/24/2024 11:43 PM
+10/25/2024 6:56:19 AM,Apply for time off,Full Day,,,,Staff 11,Staff 11@nus.edu.sg,18/12/2024,18/12/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/24/2024 11:56 PM
+10/27/2024 10:25:53 AM,Apply for time off,PM,,,Pm time off,Staff 24,Staff 24@nus.edu.sg,28/10/2024,28/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,10/27/2024 3:25 AM
+10/28/2024 12:24:18 AM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,29/10/2024,29/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/27/2024 5:24 PM
+10/28/2024 2:12:44 AM,Apply for time off,2 Hours,,,Taking TO in the afternoon,Staff 19,Staff 19@nus.edu.sg,29/10/2024,29/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/27/2024 7:12 PM
+10/28/2024 2:27:57 AM,Record time off,,26/10/2024,9,Ventus Building shutdown ,Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,1/28/2025,10/27/2024 7:28 PM
+10/28/2024 3:33:33 AM,Record time off,,19/10/2024,10,E1A & NUS IT FC & Shut Down,Staff 9,Staff 9@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/28/2025,10/27/2024 8:33 PM
+10/28/2024 3:58:00 AM,Record time off,,19/10/2024,10,NUS IT FC & E1A shutdown,Staff 31,Staff 31@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,1/28/2025,10/27/2024 8:58 PM
+10/28/2024 4:00:24 AM,Apply for time off,2 Hours,,,Request for 2 hours time off.,Staff 31,Staff 31@nus.edu.sg,29/10/2024,29/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,10/27/2024 9:00 PM
+10/28/2024 6:14:05 AM,Apply for time off,2 Hours,,,,Staff 17,Staff 17@nus.edu.sg,28/10/2024,28/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/27/2024 11:14 PM
+10/28/2024 6:57:06 AM,Apply for time off,2 Hours,,,2 hours off,Staff 41,Staff 41@nus.edu.sg,28/10/2024,28/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,10/27/2024 11:57 PM
+10/28/2024 8:25:55 AM,Apply for time off,PM,,,,Staff 8,Staff 8@nus.edu.sg,6/11/2024,6/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,10/28/2024 1:26 AM
+10/28/2024 11:09:56 AM,Apply for time off,Full Day,,,Apply time full day time off.,Staff 26,Staff 26@nus.edu.sg,29/10/2024,29/10/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,10/28/2024 4:10 AM
+10/29/2024 9:55:46 AM,Record time off,,19/10/2024,3,Attended to follow-up action on air con leaking from L3 to L2 at Tcoms,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,1/29/2025,10/29/2024 2:55 AM
+10/29/2024 9:58:46 AM,Apply for time off,Full Day,,,Resting on 30 Oct 2024,Staff 29,Staff 29@nus.edu.sg,30/10/2024,30/10/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,10/29/2024 2:58 AM
+10/30/2024 2:18:33 AM,Apply for time off,Full Day,,,Wife Gynae appointment,Staff 34,Staff 34@nus.edu.sg,30/10/2024,30/10/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,10/29/2024 7:18 PM
+11/1/2024 6:11,Apply for time off,PM,,,Off-In-Lieu,Staff 43,Staff 43@nus.edu.sg,4/11/2024,4/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,10/31/2024 11:11 PM
+11/3/2024 1:17,Apply for time off,AM,,,,Staff 43,Staff 43@nus.edu.sg,4/11/2024,4/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/2/2024 18:17
+11/3/2024 4:11,Apply for time off,AM,,,,Staff 40,Staff 40@nus.edu.sg,4/11/2024,4/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/2/2024 21:11
+11/3/2024 10:45,Record time off,,26/10/2024,6,Ventus Power Shutdown,Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/4/2025,11/3/2024 2:45
+11/3/2024 10:46,Record time off,,27/10/2024,3,EM Lock Recovery Work for L02-02 to L03-03 with STE Engineer.,Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/4/2025,11/3/2024 2:46
+11/3/2024 23:16,Record time off,,2/11/2024,5,Reprinting of Clean n Green Singapore tree planting tags.,Staff 35,Staff 35@nus.edu.sg,,,Approved,#N/A,#N/A,2/5/2025,11/3/2024 15:16
+11/3/2024 23:18,Record time off,,3/11/2024,6,Clean and Green Singapore tree planting day.,Staff 35,Staff 35@nus.edu.sg,,,Approved,#N/A,#N/A,2/7/2025,11/3/2024 15:18
+11/4/2024 1:01,Record time off,,2/11/2024,5,MD6 Transformer Leak repair and MD1 CT replacement,Staff 34,Staff 34@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/5/2025,11/3/2024 17:01
+11/4/2024 1:07,Record time off,,2/11/2024,4,Cels Pretest 0900-1300hrs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/5/2025,11/3/2024 17:07
+11/4/2024 1:10,Record time off,,24/2/2024,9,Standby Power shutdown at SDE3 and CELC,Staff 40,Staff 40@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,2/4/2025,11/3/2024 17:10
+11/4/2024 2:15,Record time off,,26/10/2024,8,Ventus power shutdown,Staff 36,Staff 36@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/4/2025,11/3/2024 18:15
+11/4/2024 4:13,Record time off,,2/11/2024,4,Transformer 2 repair at MD6 - Chiller plant coordination work 6pm to 10pm,Staff 5,Staff 5@nus.edu.sg,,,Approved,#N/A,#N/A,2/4/2025,11/3/2024 20:13
+11/4/2024 5:28,Apply for time off,Full Day,,,NIL,Staff 18,Staff 18@nus.edu.sg,27/11/2024,27/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/3/2024 21:28
+11/4/2024 6:00,Record time off,,26/10/2024,7,Electrical Power Shutdown for Maintenance at Ventus,Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/5/2025,11/3/2024 22:00
+11/4/2024 6:35,Apply for time off,Full Day,,,One day time off. Jayni is covering duty.,Staff 36,Staff 36@nus.edu.sg,5/11/2024,5/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/3/2024 22:35
+11/4/2024 9:39,Record time off,,3/10/2024,15,Preparing for Clean and Green Singapore,Staff 33,Staff 33@nus.edu.sg,,,Rejected,#N/A,#N/A,,11/4/2024 1:39
+11/4/2024 9:40,Record time off,,1/11/2024,10,Preparing for Clean and Green Singapore,Staff 33,Staff 33@nus.edu.sg,,,Approved,#N/A,#N/A,2/5/2025,11/4/2024 1:40
+11/4/2024 9:40,Record time off,,2/11/2024,15,Preparing for Clean and Green Singapore,Staff 33,Staff 33@nus.edu.sg,,,Approved,#N/A,#N/A,2/5/2025,11/4/2024 1:40
+11/4/2024 9:40,Record time off,,3/11/2024,8,Preparing for Clean and Green Singapore,Staff 33,Staff 33@nus.edu.sg,,,Approved,#N/A,#N/A,2/5/2025,11/4/2024 1:40
+11/5/2024 1:58,Record time off,,3/11/2024,6,Clean & Green Singapore tree planting day,Staff 32,Staff 32@nus.edu.sg,,,Approved,#N/A,#N/A,2/5/2025,11/4/2024 17:58
+11/5/2024 2:33,Apply for time off,PM,,,PM - Time Off (attend to family matter),Staff 37,Staff 37@nus.edu.sg,7/11/2024,7/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/4/2024 18:33
+11/5/2024 4:11,Record time off,,7/11/2024,8,Time off,Staff 35,Staff 35@nus.edu.sg,,,Rejected,#N/A,#N/A,,11/4/2024 20:11
+11/5/2024 6:01,Apply for time off,Full Day,,,,Staff 30,Staff 30@nus.edu.sg,6/11/2024,6/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/4/2024 22:01
+11/5/2024 7:01,Apply for time off,Full Day,,,personal matter,Staff 44,Staff 44@nus.edu.sg,7/11/2024,8/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/4/2024 23:01
+11/5/2024 22:10,Record time off,,2/11/2024,9,"AM: 9am to 1pm (4hours, CeLS fire protection conditional check) and PM: 7pm to 12midnight (5hours, MD6 Transformer & MD1 CT replacement)",Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,2/6/2025,11/5/2024 14:10
+11/5/2024 22:10,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,8/11/2024,8/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/5/2024 14:10
+11/6/2024 0:43,Apply for time off,Full Day,,,,Staff 23,Staff 23@nus.edu.sg,7/11/2024,7/11/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,11/5/2024 16:43
+11/6/2024 1:16,Apply for time off,Full Day,,,N.A,Staff 6,Staff 6@nus.edu.sg,7/11/2024,7/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/5/2024 17:16
+11/6/2024 2:42,Apply for time off,PM,,,pm off,Staff 31,Staff 31@nus.edu.sg,30/10/2024,30/10/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/5/2024 18:42
+11/6/2024 2:50,Apply for time off,Full Day,,,Time off clearance,Staff 31,Staff 31@nus.edu.sg,6/11/2024,6/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/5/2024 18:50
+11/6/2024 3:30,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,11/11/2024,11/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/5/2024 19:30
+11/6/2024 4:48,Apply for time off,PM,,,Not feeling well. ,Staff 5,Staff 5@nus.edu.sg,6/11/2024,6/11/2024,Approved,#N/A,#N/A,,11/5/2024 20:48
+11/7/2024 1:13,Apply for time off,PM,,,,Staff 43,Staff 43@nus.edu.sg,7/11/2024,7/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/6/2024 17:13
+11/7/2024 1:30,Record time off,,2/11/2024,4,S17 Post-FC fire alarm bell rectification work,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/7/2025,11/6/2024 17:30
+11/7/2024 1:32,Apply for time off,2 Hours,,,Personal Errands,Staff 19,Staff 19@nus.edu.sg,7/11/2024,7/11/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,11/6/2024 17:32
+11/7/2024 5:15,Apply for time off,2 Hours,,,Time off ,Staff 9,Staff 9@nus.edu.sg,7/11/2024,7/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/6/2024 21:15
+11/7/2024 5:18,Apply for time off,PM,,,,Staff 8,Staff 8@nus.edu.sg,4/11/2024,4/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/6/2024 21:18
+11/7/2024 5:20,Record time off,,4/11/2024,4,UHall - VIP visit & TCT L4 AHU Issue,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,2/7/2025,11/6/2024 21:20
+11/7/2024 7:46,Apply for time off,AM,,,AM,Staff 4,Staff 4@nus.edu.sg,11/11/2024,11/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/6/2024 23:46
+11/7/2024 7:47,Apply for time off,AM,,,AM,Staff 4,Staff 4@nus.edu.sg,12/11/2024,12/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/6/2024 23:47
+11/7/2024 7:47,Apply for time off,AM,,,AM,Staff 4,Staff 4@nus.edu.sg,20/11/2024,20/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/6/2024 23:47
+11/7/2024 9:17,Apply for time off,Full Day,,,Apply full day time off,Staff 26,Staff 26@nus.edu.sg,19/11/2024,19/11/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,11/7/2024 1:18
+11/8/2024 1:26,Apply for time off,Full Day,,,Accumulate time off,Staff 35,Staff 35@nus.edu.sg,7/11/2024,7/11/2024,Approved,#N/A,#N/A,,11/7/2024 17:26
+11/8/2024 3:43,Apply for time off,2 Hours,,,From 8.30am to 10.30am,Staff 23,Staff 23@nus.edu.sg,8/11/2024,8/11/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,11/7/2024 19:43
+11/9/2024 4:09,Record time off,,9/11/2024,3,Lighting Initiative for S12 & S16 from 9am to 12pm.,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/19/2025,11/8/2024 20:09
+11/11/2024 0:48,Apply for time off,PM,,,PM leave. Jayni will cover duties,Staff 36,Staff 36@nus.edu.sg,11/11/2024,11/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/10/2024 16:48
+11/11/2024 1:06,Record time off,,9/11/2024,8,MD1 Health Minister visit for 20th Singapore Human Population Studies Seminar and Event. ,Staff 34,Staff 34@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/13/2025,11/10/2024 17:06
+11/11/2024 1:54,Record time off,,19/10/2024,10,FC at IT and E1A include shutdown,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,2/11/2025,11/10/2024 17:54
+11/11/2024 2:49,Apply for time off,Full Day,,,NIL,Staff 18,Staff 18@nus.edu.sg,15/11/2024,15/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/10/2024 18:49
+11/11/2024 5:03,Record time off,,2/11/2024,4,MD6 TF2 repair & MD1 CT replacement ,Staff 12,Staff 12@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/12/2025,11/10/2024 21:03
+11/11/2024 7:27,Apply for time off,Full Day,,,1 day off,Staff 21,Staff 21@nus.edu.sg,19/11/2024,11/11/2024,Rejected,Staff 39,Staff 39@nus.edu.sg,,11/10/2024 23:27
+11/11/2024 7:28,Apply for time off,PM,,,PM time off,Staff 21,Staff 21@nus.edu.sg,21/11/2024,21/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/10/2024 23:28
+11/11/2024 7:32,Apply for time off,Full Day,,,N.A,Staff 6,Staff 6@nus.edu.sg,14/11/2024,14/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/10/2024 23:32
+11/11/2024 7:49,Apply for time off,Full Day,,,Full day off,Staff 21,Staff 21@nus.edu.sg,19/11/2024,19/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/10/2024 23:49
+11/12/2024 0:55,Apply for time off,Full Day,,,Jayni will cover duties,Staff 36,Staff 36@nus.edu.sg,13/11/2024,13/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/11/2024 16:55
+11/12/2024 6:01,Record time off,,25/10/2024,3,Tcoms night lighting inspection ,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/12/2025,11/11/2024 22:01
+11/12/2024 6:03,Apply for time off,2 Hours,,,2hrs of time-off ,Staff 29,Staff 29@nus.edu.sg,7/11/2024,7/11/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,11/11/2024 22:03
+11/12/2024 12:10,Apply for time off,Full Day,,,,Staff 11,Staff 11@nus.edu.sg,20/11/2024,20/11/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,11/12/2024 4:10
+11/12/2024 15:52,Apply for time off,PM,,,,Staff 37,Staff 37@nus.edu.sg,28/11/2024,28/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/12/2024 7:52
+11/13/2024 1:47:01 AM,Record time off,,12/11/2024,8,Wife Gynae appointment,Staff 34,Staff 34@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,2/13/2025,11/12/2024 17:47
+11/14/2024 1:07:30 AM,Apply for time off,PM,,,PM,Staff 19,Staff 19@nus.edu.sg,15/11/2024,15/11/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,11/13/2024 5:07 PM
+11/14/2024 1:48:16 AM,Record time off,,19/10/2024,10,FC & Shut Down - NUSIT / E1A,Staff 24,Staff 24@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,2/14/2025,11/13/2024 5:48 PM
+11/14/2024 1:48:58 AM,Apply for time off,2 Hours,,,,Staff 24,Staff 24@nus.edu.sg,15/11/2024,15/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/13/2024 5:49 PM
+11/14/2024 2:25:23 AM,Record time off,,13/11/2024,2,T-Lab Fire Exit Door Lock Issue,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,2/14/2025,11/13/2024 6:25 PM
+11/14/2024 5:01:54 AM,Apply for time off,PM,,,PM time off,Staff 12,Staff 12@nus.edu.sg,15/11/2024,15/11/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,11/13/2024 9:01 PM
+11/14/2024 7:49:41 AM,Apply for time off,Full Day,,,Multi Days,Staff 19,Staff 19@nus.edu.sg,8/1/2025,10/1/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,11/13/2024 11:49 PM
+11/14/2024 8:37:28 AM,Apply for time off,2 Hours,,,from 4pm-6pm,Staff 30,Staff 30@nus.edu.sg,14/11/2024,14/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/14/2024 12:37 AM
+11/15/2024 8:13:40 AM,Apply for time off,2 Hours,,,Family matter,Staff 5,Staff 5@nus.edu.sg,15/11/2024,15/11/2024,Approved,#N/A,#N/A,,11/15/2024 12:13 AM
+11/17/2024 2:29:20 PM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,15/11/2024,15/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/17/2024 6:29 AM
+11/17/2024 2:29:39 PM,Apply for time off,AM,,,,Staff 10,Staff 10@nus.edu.sg,20/11/2024,20/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/17/2024 6:29 AM
+11/18/2024 3:55:31 AM,Apply for time off,PM,,,PM - Medical Appt,Staff 37,Staff 37@nus.edu.sg,18/11/2024,18/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/17/2024 7:55 PM
+11/18/2024 8:17:36 AM,Apply for time off,PM,,,Errands ,Staff 15,Staff 15@nus.edu.sg,27/11/2024,27/11/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,11/18/2024 12:17 AM
+11/18/2024 11:23:13 PM,Apply for time off,PM,,,Time off.,Staff 35,Staff 35@nus.edu.sg,19/11/2024,19/11/2024,Approved,#N/A,#N/A,,11/18/2024 3:23 PM
+11/19/2024 1:22:19 AM,Apply for time off,Full Day,,,Gynae appointment and Malaysia trip with family. ,Staff 34,Staff 34@nus.edu.sg,22/11/2024,22/11/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,11/18/2024 5:22 PM
+11/19/2024 4:18:10 AM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,19/11/2024,19/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/18/2024 8:18 PM
+11/20/2024 1:53:51 AM,Apply for time off,2 Hours,,,Doctor's appointment,Staff 29,Staff 29@nus.edu.sg,18/11/2024,18/11/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,11/19/2024 5:53 PM
+11/21/2024 6:06:58 AM,Record time off,,16/11/2024,6,tree planting event,Staff 32,Staff 32@nus.edu.sg,,,Approved,#N/A,#N/A,2/22/2025,11/20/2024 10:07 PM
+11/21/2024 6:07:23 AM,Apply for time off,2 Hours,,,,Staff 32,Staff 32@nus.edu.sg,21/11/2024,21/11/2024,Approved,#N/A,#N/A,,11/20/2024 10:07 PM
+11/21/2024 12:17:09 PM,Apply for time off,Full Day,,,,Staff 11,Staff 11@nus.edu.sg,22/11/2024,22/11/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,11/21/2024 4:17 AM
+11/25/2024 12:33:07 AM,Apply for time off,PM,,,Time off.,Staff 35,Staff 35@nus.edu.sg,2/12/2024,2/12/2024,Approved,#N/A,#N/A,,11/24/2024 4:33 PM
+11/25/2024 5:50:47 AM,Apply for time off,Full Day,,,,Staff 43,Staff 43@nus.edu.sg,27/11/2024,27/11/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/24/2024 9:50 PM
+11/26/2024 9:53:00 AM,Record time off,,22/11/2024,10,YSTCM on partial shutdown ,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,2/26/2025,11/26/2024 1:53 AM
+11/26/2024 9:54:14 AM,Apply for time off,2 Hours,,,Attended to personal matters,Staff 29,Staff 29@nus.edu.sg,25/11/2024,25/11/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,11/26/2024 1:54 AM
+11/27/2024 8:36:35 AM,Apply for time off,Full Day,,,,Staff 32,Staff 32@nus.edu.sg,4/12/2024,4/12/2024,Approved,#N/A,#N/A,,11/27/2024 12:36 AM
+11/28/2024 5:43:48 AM,Apply for time off,Full Day,,,,Staff 43,Staff 43@nus.edu.sg,5/12/2024,5/12/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,11/27/2024 9:43 PM
+11/29/2024 1:39:46 AM,Apply for time off,Full Day,,,Jayni will cover duties,Staff 36,Staff 36@nus.edu.sg,2/12/2024,2/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/28/2024 5:39 PM
+11/29/2024 3:46:27 AM,Apply for time off,2 Hours,,,2 hrs time off- PM,Staff 24,Staff 24@nus.edu.sg,29/11/2024,29/11/2024,Pending,Staff 39,Staff 39@nus.edu.sg,,11/28/2024 7:46 PM
+11/29/2024 3:48:35 AM,Apply for time off,Full Day,,,1 day off -10 Jan 25,Staff 24,Staff 24@nus.edu.sg,10/1/2025,10/1/2025,Pending,Staff 39,Staff 39@nus.edu.sg,,11/28/2024 7:48 PM
+11/29/2024 7:49:23 AM,Apply for time off,PM,,,full day,Staff 4,Staff 4@nus.edu.sg,2/12/2024,2/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/28/2024 11:49 PM
+12/1/2024 0:11,Apply for time off,Full Day,,,,Staff 11,Staff 11@nus.edu.sg,4/12/2024,4/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,11/30/2024 4:12 PM
+12/1/2024 13:23,Apply for time off,Full Day,,,,Staff 43,Staff 43@nus.edu.sg,2/12/2024,2/12/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,12/1/2024 5:23
+12/1/2024 13:39,Apply for time off,Full Day,,,,Staff 43,Staff 43@nus.edu.sg,2/12/2024,2/12/2024,Pending,Staff 39,Staff 39@nus.edu.sg,,12/1/2024 5:39
+12/2/2024 0:30,Record time off,,30/11/2024,9,Building Power Shutdown support for I4.0 ,Staff 41,Staff 41@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,3/2/2025,12/1/2024 16:30
+12/2/2024 1:48,Record time off,,30/11/2024,9,Electrical power shutdown at i4.0 building,Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,3/2/2025,12/1/2024 17:48
+12/2/2024 4:39,Apply for time off,2 Hours,,,To attend to family matters,Staff 29,Staff 29@nus.edu.sg,28/11/2024,28/11/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,12/1/2024 20:39
+12/2/2024 5:34,Record time off,,30/11/2024,8,I4.0 Power Shutdown,Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,3/2/2025,12/1/2024 21:34
+12/2/2024 9:30,Record time off,,30/11/2024,9,i4 Electrical shutdown,Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,3/2/2025,12/2/2024 1:30
+12/3/2024 8:57,Apply for time off,Full Day,,,apply for time off,Staff 41,Staff 41@nus.edu.sg,16/12/2024,16/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/3/2024 0:58
+12/5/2024 0:46,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,4/12/2024,4/12/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,12/4/2024 16:46
+12/5/2024 6:15,Apply for time off,2 Hours,,,Clearing of time off 4pm to 6pm,Staff 22,Staff 22@nus.edu.sg,5/12/2024,5/12/2024,Approved,#N/A,#N/A,,12/4/2024 22:16
+12/5/2024 13:04,Record time off,,19/10/2024,10,9am to 7pm fire certification testing at NUSIT and E1A,Staff 25,Staff 25@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,3/6/2025,12/5/2024 5:04
+12/5/2024 13:08,Apply for time off,2 Hours,,,time off from 3.30pm to 5.30pm for personal matter,Staff 25,Staff 25@nus.edu.sg,6/12/2024,6/12/2024,Rejected,Staff 39,Staff 39@nus.edu.sg,,12/5/2024 5:08
+12/6/2024 0:53,Record time off,,30/11/2024,8,I4 power shutdown on Saturday,Staff 36,Staff 36@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,3/6/2025,12/5/2024 16:53
+12/6/2024 1:15,Record time off,,4/12/2024,2,Attended to personal matters,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/8/2025,12/5/2024 17:15
+12/6/2024 3:52,Apply for time off,2 Hours,,,Attend to family matter,Staff 37,Staff 37@nus.edu.sg,6/12/2024,6/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/5/2024 19:52
+12/6/2024 8:10,Record time off,,22/11/2024,10,YST EMSB repair - midnight,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/8/2025,12/6/2024 0:10
+12/6/2024 8:12,Record time off,,30/11/2024,10,YST skylight sealant spot repair/L2 water sprinkler pipe leak.,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/8/2025,12/6/2024 0:12
+12/6/2024 8:24,Apply for time off,Full Day,,,Apply fullday time off,Staff 26,Staff 26@nus.edu.sg,16/12/2024,19/12/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,12/6/2024 0:24
+12/9/2024 1:08,Record time off,,30/11/2024,10,follow-up on rectification works at Tcoms/02-02 on air con leaking,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/9/2025,12/8/2024 17:08
+12/9/2024 1:10,Record time off,,6/12/2024,2,follow-up on faulty FMAP at Tcoms,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/9/2025,12/8/2024 17:10
+12/9/2024 4:03,Apply for time off,PM,,,PM time off,Staff 3,Staff 3@nus.edu.sg,9/12/2024,9/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/8/2024 20:03
+12/9/2024 10:40,Apply for time off,2 Hours,,,personal matter,Staff 25,Staff 25@nus.edu.sg,6/12/2024,6/12/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,12/9/2024 2:40
+12/9/2024 10:41,Apply for time off,AM,,,Personal matter,Staff 25,Staff 25@nus.edu.sg,23/12/2024,23/12/2024,Approved,Staff 31,Staff 31@nus.edu.sg,,12/9/2024 2:41
+12/10/2024 0:48,Apply for time off,Full Day,,,Full day time off,Staff 42,Staff 42@nus.edu.sg,11/12/2024,11/12/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,12/9/2024 16:49
+12/10/2024 7:40,Apply for time off,Full Day,,,,Staff 43,Staff 43@nus.edu.sg,12/12/2024,12/12/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,12/9/2024 23:40
+12/10/2024 9:59,Record time off,,30/11/2024,10,November 2024 Honorarium ot hours exceeded claim limit of 72 hours,Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,3/18/2025,12/10/2024 1:59
+12/11/2024 7:37,Apply for time off,2 Hours,,,4 pm to 6pm,Staff 39,Staff 39@nus.edu.sg,11/12/2024,11/12/2024,Approved,#N/A,#N/A,,12/10/2024 23:38
+12/12/2024 9:04,Apply for time off,Full Day,,,Clear time off,Staff 17,Staff 17@nus.edu.sg,2/1/2025,3/1/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,12/12/2024 1:04
+12/12/2024 10:56,Apply for time off,Full Day,,,personal matter,Staff 25,Staff 25@nus.edu.sg,18/12/2024,18/12/2024,Approved,Staff 39,Staff 39@nus.edu.sg,,12/12/2024 2:56
+12/12/2024 11:15,Apply for time off,Full Day,,,"full day, 1 day",Staff 30,Staff 30@nus.edu.sg,13/12/2024,13/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/12/2024 3:15
+12/13/2024 3:17:14 AM,Apply for time off,2 Hours,,,to attend to personal matters,Staff 29,Staff 29@nus.edu.sg,11/12/2024,11/12/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,12/12/2024 19:17
+12/13/2024 3:19:25 AM,Apply for time off,Full Day,,,Full Day Time-off to attend family matters,Staff 29,Staff 29@nus.edu.sg,12/12/2024,12/12/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,12/12/2024 19:19
+12/16/2024 12:50:23 AM,Record time off,,14/12/2024,8,Techno Canteen Power Shutdown & replace ACB on 14 Dec 2024,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,3/16/2025,12/15/2024 4:50 PM
+12/16/2024 1:36:46 AM,Record time off,,14/12/2024,8,Technoedge Power Shutdown,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,3/16/2025,12/15/2024 5:36 PM
+12/17/2024 1:15:28 AM,Record time off,,18/12/2024,8,One day off. Jayni will cover duties,Staff 36,Staff 36@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,3/18/2025,12/16/2024 5:15 PM
+12/17/2024 1:50:55 AM,Apply for time off,Full Day,,,Jayni will cover duties,Staff 36,Staff 36@nus.edu.sg,18/12/2024,18/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/16/2024 5:51 PM
+12/17/2024 1:51:21 AM,Apply for time off,Full Day,,,Resting on 26 Dec 2024,Staff 29,Staff 29@nus.edu.sg,26/12/2024,26/12/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,12/16/2024 5:51 PM
+12/17/2024 1:51:54 AM,Apply for time off,PM,,,Jayni will cover duties ,Staff 36,Staff 36@nus.edu.sg,17/12/2024,17/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/16/2024 5:51 PM
+12/17/2024 3:09:31 AM,Apply for time off,PM,,,PM - 2.00pm to 6.00pm.,Staff 27,Staff 27@nus.edu.sg,19/12/2024,19/12/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,12/16/2024 7:09 PM
+12/17/2024 3:14:14 AM,Record time off,,31/10/2024,20,OT Hrs claims for the month of October 2024,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/17/2025,12/16/2024 7:14 PM
+12/17/2024 3:15:29 AM,Record time off,,31/10/2024,4,OT hrs claims for the month of October 2024,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/17/2025,12/16/2024 7:15 PM
+12/17/2024 3:17:04 AM,Record time off,,30/11/2024,15,OT hrs claims for the month of November 2024,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/17/2025,12/16/2024 7:17 PM
+12/17/2024 3:18:20 AM,Record time off,,30/11/2024,2,OT hrs claims for the month of November 2024.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/17/2025,12/16/2024 7:18 PM
+12/17/2024 7:57:33 AM,Apply for time off,2 Hours,,,PM,Staff 10,Staff 10@nus.edu.sg,17/12/2024,17/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/16/2024 11:58 PM
+12/18/2024 1:26:13 AM,Record time off,,30/12/2024,15,"To cancel time off for 30th and 31st December. 16 hours time off,",Staff 21,Staff 21@nus.edu.sg,,,Approved,Staff 31,Staff 31@nus.edu.sg,3/23/2025,12/17/2024 5:26 PM
+12/18/2024 6:15:58 AM,Apply for time off,Full Day,,,One day TO,Staff 19,Staff 19@nus.edu.sg,14/2/2025,14/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,12/17/2024 10:16 PM
+12/18/2024 7:58:40 AM,Apply for time off,Full Day,,,Wife Award ceremony,Staff 34,Staff 34@nus.edu.sg,26/11/2024,26/11/2024,Approved,Staff 10,Staff 10@nus.edu.sg,,12/17/2024 11:59 PM
+12/19/2024 5:47:24 AM,Apply for time off,AM,,,,Staff 30,Staff 30@nus.edu.sg,18/12/2024,18/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/18/2024 9:47 PM
+12/20/2024 12:31:26 AM,Apply for time off,Full Day,,,Urgent leave ,Staff 36,Staff 36@nus.edu.sg,19/12/2024,19/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/19/2024 4:31 PM
+12/23/2024 11:41:10 AM,Apply for time off,PM,,,Time off Errands ,Staff 15,Staff 15@nus.edu.sg,23/12/2024,23/12/2024,Approved,Staff 22,Staff 22@nus.edu.sg,,12/23/2024 3:41 AM
+12/24/2024 5:51:54 AM,Record time off,,9/10/2024,9,HL,Staff 2,Staff 2@nus.edu.sg,,,Pending,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 9:51 PM
+12/24/2024 5:54:09 AM,Apply for time off,Full Day,,,HL,Staff 2,Staff 2@nus.edu.sg,9/10/2024,10/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 9:54 PM
+12/24/2024 5:57:38 AM,Apply for time off,AM,,,HL,Staff 2,Staff 2@nus.edu.sg,11/10/2024,11/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 9:57 PM
+12/24/2024 5:58:57 AM,Apply for time off,Full Day,,,HL,Staff 2,Staff 2@nus.edu.sg,16/10/2024,17/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 9:59 PM
+12/24/2024 5:59:48 AM,Apply for time off,Full Day,,,HL,Staff 2,Staff 2@nus.edu.sg,10/10/2024,10/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 9:59 PM
+12/24/2024 6:00:38 AM,Apply for time off,AM,,,HL,Staff 2,Staff 2@nus.edu.sg,18/10/2024,18/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:00 PM
+12/24/2024 6:00:51 AM,Record time off,,10/11/2024,9,FIRE CERT INSPECTION,Staff 1,Staff 1@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/13/2025,12/23/2024 10:01 PM
+12/24/2024 6:01:52 AM,Apply for time off,Full Day,,,HL,Staff 2,Staff 2@nus.edu.sg,23/10/2024,24/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:01 PM
+12/24/2024 6:01:53 AM,Apply for time off,Full Day,,,NA,Staff 1,Staff 1@nus.edu.sg,17/1/2025,17/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:01 PM
+12/24/2024 6:02:40 AM,Apply for time off,AM,,,HL,Staff 2,Staff 2@nus.edu.sg,25/10/2024,25/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:02 PM
+12/24/2024 6:02:34 AM,Apply for time off,Full Day,,,NA,Staff 1,Staff 1@nus.edu.sg,20/1/2025,20/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:02 PM
+12/24/2024 6:03:26 AM,Apply for time off,Full Day,,,HL,Staff 2,Staff 2@nus.edu.sg,30/10/2024,31/10/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:03 PM
+12/24/2024 6:03:57 AM,Apply for time off,AM,,,HL,Staff 2,Staff 2@nus.edu.sg,1/11/2024,1/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:03 PM
+12/24/2024 6:04:47 AM,Apply for time off,Full Day,,,HL,Staff 2,Staff 2@nus.edu.sg,6/11/2024,7/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:04 PM
+12/24/2024 6:05:21 AM,Apply for time off,AM,,,HL,Staff 2,Staff 2@nus.edu.sg,8/11/2024,8/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:05 PM
+12/24/2024 6:07:37 AM,Apply for time off,AM,,,HL,Staff 2,Staff 2@nus.edu.sg,8/11/2024,8/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:07 PM
+12/24/2024 6:08:25 AM,Apply for time off,Full Day,,,HL,Staff 2,Staff 2@nus.edu.sg,13/11/2024,14/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:08 PM
+12/24/2024 6:09:09 AM,Apply for time off,AM,,,HL,Staff 2,Staff 2@nus.edu.sg,15/11/2024,15/11/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/23/2024 10:09 PM
+12/24/2024 11:37:36 PM,Record time off,,21/12/2024,8,CeLS Pre-FC: 9am to 5pm,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/13/2025,12/24/2024 3:37 PM
+12/24/2024 11:38:01 PM,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,27/12/2024,27/12/2024,Approved,Staff 5,Staff 5@nus.edu.sg,,12/24/2024 3:38 PM
+12/26/2024 12:57:14 AM,Apply for time off,PM,,,,Staff 43,Staff 43@nus.edu.sg,27/12/2024,27/12/2024,Approved,Staff 31,Staff 31@nus.edu.sg,,12/25/2024 4:57 PM
+12/26/2024 1:13:34 AM,Record time off,,25/12/2024,8,Christmas Day,Staff 11,Staff 11@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,3/26/2025,12/25/2024 5:13 PM
+12/26/2024 2:53:25 AM,Apply for time off,Full Day,,,,Staff 6,Staff 6@nus.edu.sg,27/12/2024,27/12/2024,Approved,Staff 31,Staff 31@nus.edu.sg,,12/25/2024 6:53 PM
+12/27/2024 6:51:30 AM,Record time off,,24/12/2024,4,S9 Power Trip,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,3/27/2025,12/26/2024 10:51 PM
+12/28/2024 10:40:02 AM,Record time off,,28/12/2024,10,Water leak test at PGPR Mala restaurant,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/29/2025,12/28/2024 2:40 AM
+12/28/2024 10:40:29 AM,Record time off,,28/12/2024,2,Water leak test at PGPR Mala restaurant,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,3/29/2025,12/28/2024 2:40 AM
+12/28/2024 10:41:16 AM,Apply for time off,Full Day,,,Apply fullday time off,Staff 26,Staff 26@nus.edu.sg,2/1/2025,2/1/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,12/28/2024 2:41 AM
+12/30/2024 11:15:20 AM,Record time off,,20/12/2024,6,Overtime more than 72 hours,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,4/2/2025,12/30/2024 3:15 AM
+12/30/2024 11:15:41 AM,Record time off,,30/12/2024,15,Overtime more than 72 hours,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,4/2/2025,12/30/2024 3:15 AM
+1/1/2025 9:02,Record time off,,30/12/2024,8,NUS Holiday,Staff 11,Staff 11@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,4/2/2025,1/1/2025 1:02
+1/1/2025 9:03,Record time off,,31/12/2024,8,NUS Holiday,Staff 11,Staff 11@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,4/2/2025,1/1/2025 1:03
+1/2/2025 1:21,Apply for time off,Full Day,,,,Staff 39,Staff 39@nus.edu.sg,8/1/2025,8/1/2025,Approved,#N/A,#N/A,,1/1/2025 17:21
+1/2/2025 6:53,Apply for time off,2 Hours,,,,Staff 32,Staff 32@nus.edu.sg,2/1/2025,2/1/2025,Approved,#N/A,#N/A,,1/1/2025 22:53
+1/2/2025 9:11,Apply for time off,Full Day,,,2 days time off,Staff 21,Staff 21@nus.edu.sg,27/1/2025,28/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/2/2025 1:11
+1/2/2025 9:12,Apply for time off,Full Day,,,1 day time off,Staff 21,Staff 21@nus.edu.sg,31/1/2025,31/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/2/2025 1:12
+1/2/2025 9:26,Apply for time off,Full Day,,,Full day off,Staff 19,Staff 19@nus.edu.sg,3/1/2025,3/1/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/2/2025 1:27
+1/2/2025 10:45,Apply for time off,Full Day,,,,Staff 30,Staff 30@nus.edu.sg,3/1/2025,3/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/2/2025 2:46
+1/2/2025 10:56,Apply for time off,Full Day,,,,Staff 30,Staff 30@nus.edu.sg,9/1/2025,9/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/2/2025 2:56
+1/2/2025 12:33,Record time off,,19/12/2024,3,CES Chia feedbacks on safety/night lighting at TCOMs roof-top & surrounding area,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,4/2/2025,1/2/2025 4:33
+1/2/2025 12:35,Record time off,,21/12/2024,5,"AC site survey with SMM at SNRSI at L1, Upper & Lower Roof before incoming take-over",Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,4/2/2025,1/2/2025 4:35
+1/3/2025 1:48,Apply for time off,Full Day,,,Clear time off,Staff 31,Staff 31@nus.edu.sg,2/1/2025,2/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/2/2025 17:48
+1/6/2025 0:07,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,6/1/2025,6/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/5/2025 16:07
+1/6/2025 0:08,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,8/1/2025,8/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/5/2025 16:08
+1/6/2025 7:00,Record time off,,24/12/2024,4,MD1 Level 1 AHU room flooded. ,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,4/14/2025,1/5/2025 23:01
+1/6/2025 8:33,Record time off,,30/12/2024,4,E7-06-03 (Door Cyclinder Broken),Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/6/2025,1/6/2025 0:34
+1/6/2025 8:34,Record time off,,31/12/2024,4,E7-06-03 (Door Recovery) Emergency,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/6/2025,1/6/2025 0:34
+1/6/2025 9:12,Apply for time off,Full Day,,,,Staff 24,Staff 24@nus.edu.sg,24/1/2025,24/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/6/2025 1:13
+1/7/2025 1:18,Record time off,,31/10/2024,4,Off- In Lieu,Staff 43,Staff 43@nus.edu.sg,,,Pending,Staff 39,Staff 39@nus.edu.sg,,1/6/2025 17:18
+1/7/2025 1:22,Record time off,,30/11/2024,20,Off-In-Lieu,Staff 43,Staff 43@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/7/2025,1/6/2025 17:22
+1/7/2025 3:10,Record time off,,31/12/2024,45,Time Off record for the month of December 2024.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,4/10/2025,1/6/2025 19:10
+1/7/2025 3:11,Record time off,,31/12/2024,3,Time OFF record for the month of December 2024.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,4/10/2025,1/6/2025 19:11
+1/7/2025 4:55,Record time off,,14/12/2024,8,Replacement of 1600Amp ACB and LT servicing at Techno Canteen,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/7/2025,1/6/2025 20:55
+1/7/2025 23:36,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,7/1/2025,7/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/7/2025 15:36
+1/8/2025 1:07,Apply for time off,Full Day,,,,Staff 6,Staff 6@nus.edu.sg,24/1/2025,24/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/7/2025 17:07
+1/8/2025 1:40,Apply for time off,Full Day,,,Full Day Time Off,Staff 42,Staff 42@nus.edu.sg,7/2/2025,7/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/7/2025 17:40
+1/8/2025 3:35,Record time off,,31/12/2024,25,Honorarium hours exceed claim limit.(actual hours is 29.5) will submit another claim for the balance,Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/13/2025,1/7/2025 19:36
+1/8/2025 3:36,Record time off,,31/12/2024,4,Honorarium hours exceeded claim limit,Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/13/2025,1/7/2025 19:36
+1/8/2025 9:33,Apply for time off,AM,,,AM leave,Staff 4,Staff 4@nus.edu.sg,10/1/2025,10/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/8/2025 1:34
+1/9/2025 6:56,Record time off,,21/12/2024,5,Pretest CeLS/BCMM fire alarm testing,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,4/9/2025,1/8/2025 22:57
+1/9/2025 7:37,Apply for time off,Full Day,,,3 days,Staff 11,Staff 11@nus.edu.sg,26/2/2025,28/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/8/2025 23:37
+1/9/2025 10:11,Apply for time off,Full Day,,,Full Day Time Off,Staff 42,Staff 42@nus.edu.sg,21/1/2025,21/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/9/2025 2:12
+1/10/2025 2:05,Apply for time off,Full Day,,,NIL,Staff 18,Staff 18@nus.edu.sg,3/4/2025,3/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/9/2025 18:06
+1/10/2025 9:08,Apply for time off,AM,,,Medical Appointment,Staff 29,Staff 29@nus.edu.sg,13/1/2025,13/1/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,1/10/2025 1:08
+1/10/2025 11:39,Apply for time off,Full Day,,,Apply fullday time off,Staff 26,Staff 26@nus.edu.sg,14/1/2025,14/1/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,1/10/2025 3:39
+1/12/2025 3:45,Apply for time off,Full Day,,,Taking 1 day time Off from 8.30am to 6.00pm.,Staff 27,Staff 27@nus.edu.sg,15/1/2025,15/1/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,1/11/2025 19:45
+1/12/2025 7:34,Apply for time off,AM,,,Medical Appt.,Staff 37,Staff 37@nus.edu.sg,17/1/2025,17/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/11/2025 23:34
+1/13/2025 2:17:11 AM,Record time off,,11/1/2025,3,To assist in deploying standing fans and portable aircon to the LTs and affected locations from 10am to 1pm.,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,4/14/2025,1/12/2025 18:17
+1/13/2025 4:44:07 AM,Record time off,,11/1/2025,6,U-Hall Pre FC Test,Staff 6,Staff 6@nus.edu.sg,,,Rejected,Staff 39,Staff 39@nus.edu.sg,,1/12/2025 20:44
+1/13/2025 5:29:06 AM,Record time off,,11/1/2025,4,U-Hall Pre FC Test,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/13/2025,1/12/2025 21:29
+1/13/2025 5:32:11 AM,Record time off,,11/1/2025,4,Uhall Pre FC testing on 11 Jan 25 (9am to 1pm),Staff 39,Staff 39@nus.edu.sg,,,Approved,#N/A,#N/A,4/13/2025,1/12/2025 21:32
+1/13/2025 5:36:11 AM,Apply for time off,Full Day,,,,Staff 6,Staff 6@nus.edu.sg,17/1/2025,17/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/12/2025 21:36
+1/13/2025 5:37:59 AM,Apply for time off,2 Hours,,,(4pm - 6pm),Staff 6,Staff 6@nus.edu.sg,16/1/2025,16/1/2025,Pending,Staff 39,Staff 39@nus.edu.sg,,1/12/2025 21:38
+1/13/2025 5:46:22 AM,Record time off,,11/1/2025,5,Pre-FC Uhall,Staff 24,Staff 24@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/13/2025,1/12/2025 21:46
+1/13/2025 5:53:45 AM,Apply for time off,Full Day,,,1 day time off,Staff 24,Staff 24@nus.edu.sg,21/1/2025,21/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/12/2025 21:53
+1/13/2025 5:56:02 AM,Apply for time off,Full Day,,,1 day time off,Staff 24,Staff 24@nus.edu.sg,20/1/2025,20/1/2025,Pending,Staff 39,Staff 39@nus.edu.sg,,1/12/2025 21:56
+1/13/2025 6:05:23 AM,Apply for time off,Full Day,,,,Staff 9,Staff 9@nus.edu.sg,24/1/2025,24/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/12/2025 22:05
+1/13/2025 6:20:49 AM,Record time off,,31/10/2024,8,Deepavali-my off-day,Staff 7,Staff 7@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/13/2025,1/12/2025 22:21
+1/13/2025 6:23:51 AM,Record time off,,10/11/2024,5,Fire Cert Inspection at BTC,Staff 7,Staff 7@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/13/2025,1/12/2025 22:24
+1/13/2025 6:24:41 AM,Record time off,,25/12/2024,8,Christmas Day - My Off day,Staff 7,Staff 7@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/13/2025,1/12/2025 22:24
+1/13/2025 6:25:36 AM,Record time off,,1/1/2025,8,New Year Day- My Off day,Staff 7,Staff 7@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/13/2025,1/12/2025 22:25
+1/13/2025 6:27:33 AM,Apply for time off,PM,,,PM,Staff 7,Staff 7@nus.edu.sg,31/1/2025,31/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/12/2025 22:27
+1/13/2025 6:40:01 AM,Apply for time off,PM,,,,Staff 39,Staff 39@nus.edu.sg,22/1/2025,22/1/2025,Approved,#N/A,#N/A,,1/12/2025 22:40
+1/13/2025 7:13:09 AM,Apply for time off,Full Day,,,,Staff 4,Staff 4@nus.edu.sg,15/1/2025,15/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/12/2025 23:13
+1/13/2025 7:23:56 AM,Apply for time off,Full Day,,,1 day time off,Staff 24,Staff 24@nus.edu.sg,25/2/2025,25/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/12/2025 23:23
+1/13/2025 7:55:42 AM,Apply for time off,Full Day,,,4 days time off,Staff 24,Staff 24@nus.edu.sg,11/2/2025,14/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/12/2025 23:55
+1/13/2025 8:00:44 AM,Record time off,,11/1/2025,4,UHALL Pre FC,Staff 31,Staff 31@nus.edu.sg,,,Rejected,Staff 39,Staff 39@nus.edu.sg,,1/13/2025 12:01 AM
+1/13/2025 8:01:28 AM,Apply for time off,Full Day,,,Clear time off,Staff 31,Staff 31@nus.edu.sg,17/1/2025,17/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/13/2025 12:01 AM
+1/13/2025 9:53:10 AM,Record time off,,17/1/2025,50,PM,Staff 40,Staff 40@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/13/2025,1/13/2025 1:53 AM
+1/13/2025 9:55:23 AM,Apply for time off,Full Day,,,Time off,Staff 40,Staff 40@nus.edu.sg,23/1/2025,23/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/13/2025 1:55 AM
+1/13/2025 10:10:44 AM,Apply for time off,PM,,,Time off,Staff 40,Staff 40@nus.edu.sg,17/1/2025,17/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/13/2025 2:10 AM
+1/13/2025 10:13:10 AM,Record time off,,11/1/2025,3,UHALL PRE FC,Staff 31,Staff 31@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/13/2025,1/13/2025 2:13 AM
+1/13/2025 4:42:19 PM,Apply for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,14/1/2025,14/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/13/2025 8:42 AM
+1/13/2025 4:42:49 PM,Apply for time off,PM,,,,Staff 8,Staff 8@nus.edu.sg,15/1/2025,15/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/13/2025 8:42 AM
+1/13/2025 11:58:46 PM,Apply for time off,PM,,,Medical appointment,Staff 3,Staff 3@nus.edu.sg,14/1/2025,14/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/13/2025 3:58 PM
+1/14/2025 1:18:16 AM,Apply for time off,Full Day,,,,Staff 16,Staff 16@nus.edu.sg,15/1/2025,15/1/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,1/13/2025 5:18 PM
+1/14/2025 1:18:36 AM,Apply for time off,Full Day,,,,Staff 16,Staff 16@nus.edu.sg,20/1/2025,20/1/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,1/13/2025 5:18 PM
+1/14/2025 1:19:03 AM,Apply for time off,Full Day,,,,Staff 16,Staff 16@nus.edu.sg,3/2/2025,5/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,1/13/2025 5:19 PM
+1/14/2025 2:09:26 AM,Apply for time off,Full Day,,,,Staff 32,Staff 32@nus.edu.sg,16/1/2025,16/1/2025,Approved,#N/A,#N/A,,1/13/2025 6:09 PM
+1/14/2025 2:30:43 AM,Apply for time off,PM,,,Time Off 3pm to 6pm,Staff 42,Staff 42@nus.edu.sg,15/1/2025,15/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/13/2025 6:30 PM
+1/14/2025 8:27:22 AM,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,22/1/2025,22/1/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/14/2025 12:27 AM
+1/15/2025 12:01:01 AM,Record time off,,11/1/2025,7,Deployment of portable aircon and MD1 power trip,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/20/2025,1/14/2025 4:01 PM
+1/15/2025 12:01:45 AM,Record time off,,13/1/2025,3,MD6 lift homing testing requested by PM,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/20/2025,1/14/2025 4:01 PM
+1/15/2025 2:10:10 AM,Record time off,,11/1/2025,5,0900-1300hrs deployment of portable Aircon,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,4/15/2025,1/14/2025 6:10 PM
+1/15/2025 4:09:08 AM,Apply for time off,PM,,,PM,Staff 1,Staff 1@nus.edu.sg,16/1/2025,16/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/14/2025 8:09 PM
+1/16/2025 3:28:17 AM,Apply for time off,PM,,,,Staff 8,Staff 8@nus.edu.sg,24/1/2025,24/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/15/2025 7:28 PM
+1/16/2025 5:34:52 AM,Apply for time off,Full Day,,,Clearing Time Off from 3rd to 6th Feb 2025,Staff 6,Staff 6@nus.edu.sg,3/2/2025,6/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/15/2025 9:35 PM
+1/16/2025 5:35:46 AM,Apply for time off,PM,,,PM session,Staff 6,Staff 6@nus.edu.sg,12/2/2025,12/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/15/2025 9:36 PM
+1/16/2025 7:39:29 AM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,17/1/2025,17/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/15/2025 11:39 PM
+1/16/2025 8:53:00 AM,Apply for time off,PM,,,,Staff 30,Staff 30@nus.edu.sg,20/1/2025,20/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/16/2025 12:53 AM
+1/16/2025 9:15:45 AM,Apply for time off,PM,,,PM time-Off,Staff 29,Staff 29@nus.edu.sg,13/1/2025,13/1/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,1/16/2025 1:15 AM
+1/16/2025 9:36:28 AM,Apply for time off,PM,,,,Staff 30,Staff 30@nus.edu.sg,24/1/2025,24/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/16/2025 1:36 AM
+1/16/2025 10:07:27 AM,Apply for time off,2 Hours,,,apply for 2 hours PM Time Off 4pm to 6pm,Staff 42,Staff 42@nus.edu.sg,6/2/2025,6/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/16/2025 2:07 AM
+1/16/2025 10:08:43 AM,Apply for time off,Full Day,,,Full Day Time Off,Staff 42,Staff 42@nus.edu.sg,10/2/2025,10/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/16/2025 2:08 AM
+1/16/2025 11:09:06 AM,Apply for time off,Half day,,,clear time off,Staff 31,Staff 31@nus.edu.sg,3/2/2025,3/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/16/2025 3:09 AM
+1/16/2025 11:09:43 AM,Apply for time off,Full Day,,,clear time off,Staff 31,Staff 31@nus.edu.sg,1/4/2025,1/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/16/2025 3:09 AM
+1/17/2025 12:48:57 AM,Apply for time off,AM,,,,Staff 39,Staff 39@nus.edu.sg,22/1/2025,22/1/2025,Approved,#N/A,#N/A,,1/16/2025 4:49 PM
+1/17/2025 2:18:26 AM,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,21/1/2025,21/1/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/16/2025 6:18 PM
+1/17/2025 8:59:20 AM,Apply for time off,AM,,,,Staff 32,Staff 32@nus.edu.sg,28/1/2025,28/1/2025,Approved,#N/A,#N/A,,1/17/2025 12:59 AM
+1/19/2025 11:39:50 AM,Apply for time off,Full Day,,,Doctor appointment,Staff 40,Staff 40@nus.edu.sg,23/1/2025,23/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/19/2025 3:39 AM
+1/19/2025 2:12:50 PM,Apply for time off,Full Day,,,Urgent Leave,Staff 17,Staff 17@nus.edu.sg,17/1/2025,17/1/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/19/2025 6:12 AM
+1/19/2025 2:13:25 PM,Record time off,,17/1/2025,3,BSL3 Exercise 0530-0830hrs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,4/20/2025,1/19/2025 6:13 AM
+1/20/2025 1:13:28 AM,Record time off,,18/1/2025,5,Uhall FC testing with CES & QP ,Staff 39,Staff 39@nus.edu.sg,,,Approved,#N/A,#N/A,4/20/2025,1/19/2025 5:13 PM
+1/20/2025 1:22:18 AM,Record time off,,18/1/2025,4,U Hall Fire Certification,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/20/2025,1/19/2025 5:22 PM
+1/20/2025 1:54:31 AM,Record time off,,18/1/2025,5,UHall FC Test,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/20/2025,1/19/2025 5:54 PM
+1/20/2025 2:11:39 AM,Apply for time off,PM,,,Clearance of Off-in-lieu,Staff 7,Staff 7@nus.edu.sg,24/1/2025,24/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/19/2025 6:11 PM
+1/20/2025 7:09:04 AM,Apply for time off,2 Hours,,,,Staff 10,Staff 10@nus.edu.sg,20/1/2025,20/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/19/2025 11:09 PM
+1/20/2025 7:41:23 AM,Record time off,,18/1/2025,6,i3 Power Shutdown and Chiller MCCB maintenance,Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,4/20/2025,1/19/2025 11:41 PM
+1/20/2025 9:41:55 AM,Apply for time off,PM,,,,Staff 8,Staff 8@nus.edu.sg,6/2/2025,6/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/20/2025 1:42 AM
+1/20/2025 9:42:31 AM,Apply for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,12/2/2025,12/2/2025,Rejected,Staff 39,Staff 39@nus.edu.sg,,1/20/2025 1:42 AM
+1/21/2025 12:40:56 AM,Record time off,,18/1/2025,5,UHall FC,Staff 9,Staff 9@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/23/2025,1/20/2025 4:41 PM
+1/21/2025 3:15:45 AM,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,22/1/2025,22/1/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/20/2025 7:15 PM
+1/22/2025 2:50:14 AM,Record time off,,18/1/2025,5,UHall FC on 18 Jan,Staff 24,Staff 24@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/23/2025,1/21/2025 6:50 PM
+1/22/2025 2:53:54 AM,Apply for time off,Full Day,,,10 and 11 April 2025- Thu & Fri,Staff 24,Staff 24@nus.edu.sg,10/4/2025,11/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/21/2025 6:53 PM
+1/22/2025 3:50:15 AM,Apply for time off,Full Day,,,Doctor appointment,Staff 40,Staff 40@nus.edu.sg,27/1/2025,27/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/21/2025 7:50 PM
+1/22/2025 5:57:56 AM,Apply for time off,Full Day,,,Clear off day ,Staff 31,Staff 31@nus.edu.sg,22/1/2025,22/1/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/21/2025 9:58 PM
+1/23/2025 12:11:45 PM,Apply for time off,AM,,,,Staff 39,Staff 39@nus.edu.sg,28/1/2025,28/1/2025,Approved,#N/A,#N/A,,1/23/2025 4:12 AM
+1/23/2025 10:15:11 PM,Apply for time off,Full Day,,,,Staff 11,Staff 11@nus.edu.sg,31/1/2025,31/1/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/23/2025 2:15 PM
+1/23/2025 10:48:07 PM,Apply for time off,PM,,,,Staff 11,Staff 11@nus.edu.sg,24/1/2025,24/1/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/23/2025 2:48 PM
+1/24/2025 7:26:27 AM,Apply for time off,Full Day,,,Apply fullday time off,Staff 26,Staff 26@nus.edu.sg,27/1/2025,27/1/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,1/23/2025 11:26 PM
+1/25/2025 3:14:51 AM,Record time off,,24/1/2025,4,Cancellation of PM time off on 24 Jan,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/26/2025,1/24/2025 7:14 PM
+1/25/2025 3:15:11 AM,Apply for time off,AM,,,,Staff 8,Staff 8@nus.edu.sg,11/3/2025,11/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/24/2025 7:15 PM
+1/25/2025 3:15:25 AM,Apply for time off,AM,,,,Staff 8,Staff 8@nus.edu.sg,25/3/2025,25/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/24/2025 7:15 PM
+1/27/2025 1:10:54 AM,Record time off,,25/1/2025,5,Replace ATS at E1A from 9am to 2pm,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/30/2025,1/26/2025 5:10 PM
+1/27/2025 1:28:35 AM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,27/1/2025,27/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/26/2025 5:28 PM
+1/27/2025 10:30:13 AM,Record time off,,25/1/2025,5,E1A Power Shutdown,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/27/2025,1/27/2025 2:30 AM
+1/28/2025 2:16:02 AM,Apply for time off,PM,,,PM,Staff 1,Staff 1@nus.edu.sg,3/2/2025,3/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/27/2025 6:16 PM
+1/29/2025 10:00:32 AM,Record time off,,31/1/2025,8,Off-In-Lieu,Staff 43,Staff 43@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,4/30/2025,1/29/2025 2:00 AM
+1/30/2025 1:03:51 PM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,31/1/2025,31/1/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/30/2025 5:03 AM
+1/30/2025 1:04:30 PM,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,10/2/2025,10/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/30/2025 5:04 AM
+1/30/2025 1:05:36 PM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,7/2/2025,7/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/30/2025 5:05 AM
+1/30/2025 1:07:16 PM,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,21/4/2025,21/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/30/2025 5:07 AM
+1/30/2025 1:08:46 PM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,20/2/2025,20/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/30/2025 5:08 AM
+1/31/2025 12:41:19 AM,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,3/2/2025,3/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/30/2025 4:41 PM
+1/31/2025 12:41:41 AM,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,7/2/2025,7/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/30/2025 4:41 PM
+1/31/2025 12:42:03 AM,Apply for time off,Full Day,,,,Staff 23,Staff 23@nus.edu.sg,12/2/2025,12/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,1/30/2025 4:42 PM
+1/31/2025 12:53:54 AM,Apply for time off,Full Day,,,Full Day Time Off,Staff 42,Staff 42@nus.edu.sg,18/2/2025,18/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,1/30/2025 4:53 PM
+1/31/2025 9:03:52 AM,Apply for time off,PM,,,Clear time off,Staff 4,Staff 4@nus.edu.sg,3/2/2025,3/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/31/2025 1:04 AM
+1/31/2025 9:05:34 AM,Apply for time off,Full Day,,,Clearing time off expiring on 15 feb 2025,Staff 4,Staff 4@nus.edu.sg,6/2/2025,6/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/31/2025 1:05 AM
+1/31/2025 9:06:05 AM,Apply for time off,Full Day,,,Clearing time off expiring on 15 feb 2025,Staff 4,Staff 4@nus.edu.sg,10/2/2025,10/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/31/2025 1:06 AM
+1/31/2025 9:06:37 AM,Apply for time off,AM,,,Clearing time off expiring on 15 feb 2025,Staff 4,Staff 4@nus.edu.sg,10/2/2025,10/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/31/2025 1:06 AM
+1/31/2025 9:07:07 AM,Apply for time off,Full Day,,,Clearing time off expiring on 15 feb 2025,Staff 4,Staff 4@nus.edu.sg,13/2/2025,13/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/31/2025 1:07 AM
+1/31/2025 9:07:31 AM,Apply for time off,Full Day,,,Clearing time off expiring on 15 feb 2025,Staff 4,Staff 4@nus.edu.sg,14/2/2025,14/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,1/31/2025 1:07 AM
+1/31/2025 9:25:43 AM,Apply for time off,Full Day,,,3 days full day time off,Staff 27,Staff 27@nus.edu.sg,12/2/2025,14/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,1/31/2025 1:26 AM
+2/3/2025 0:16,Apply for time off,Full Day,,,8 hours,Staff 7,Staff 7@nus.edu.sg,3/2/2025,3/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,2/2/2025 16:16
+2/3/2025 1:36,Apply for time off,Full Day,,,,Staff 24,Staff 24@nus.edu.sg,10/4/2025,10/4/2025,Rejected,Staff 39,Staff 39@nus.edu.sg,,2/2/2025 17:36
+2/3/2025 1:36,Apply for time off,Full Day,,,1 day time off,Staff 24,Staff 24@nus.edu.sg,11/4/2025,11/4/2025,Rejected,Staff 39,Staff 39@nus.edu.sg,,2/2/2025 17:37
+2/3/2025 1:44,Apply for time off,2 Hours,,,4pm to 6pm,Staff 39,Staff 39@nus.edu.sg,4/2/2025,4/2/2025,Approved,#N/A,#N/A,,2/2/2025 17:44
+2/3/2025 3:02,Apply for time off,Full Day,,,Apply fullday time off.,Staff 26,Staff 26@nus.edu.sg,5/2/2025,5/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,2/2/2025 19:02
+2/3/2025 3:02,Apply for time off,Full Day,,,Apply for fullday time off.,Staff 26,Staff 26@nus.edu.sg,10/2/2025,10/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,2/2/2025 19:03
+2/3/2025 3:55,Apply for time off,Full Day,,,Clear time off. Will be overseas,Staff 17,Staff 17@nus.edu.sg,6/2/2025,6/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/2/2025 19:55
+2/3/2025 5:52,Apply for time off,Full Day,,,,Staff 24,Staff 24@nus.edu.sg,21/2/2025,21/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/2/2025 21:52
+2/3/2025 6:20,Apply for time off,AM,,,Clear Off,Staff 9,Staff 9@nus.edu.sg,3/2/2025,3/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/2/2025 22:20
+2/4/2025 4:18,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,4/2/2025,4/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/3/2025 20:19
+2/4/2025 11:38,Apply for time off,Full Day,,,Full day off,Staff 19,Staff 19@nus.edu.sg,18/7/2025,18/7/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/4/2025 3:39
+2/4/2025 13:49,Apply for time off,Full Day,,,Taking 1 day Time Off.,Staff 27,Staff 27@nus.edu.sg,20/2/2025,20/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,2/4/2025 5:49
+2/5/2025 0:58,Apply for time off,Full Day,,,Key collection HDB,Staff 17,Staff 17@nus.edu.sg,18/2/2025,18/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/4/2025 16:58
+2/5/2025 7:46,Apply for time off,AM,,,check doctor,Staff 2,Staff 2@nus.edu.sg,6/2/2025,6/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,2/4/2025 23:46
+2/6/2025 3:45,Apply for time off,Full Day,,,,Staff 11,Staff 11@nus.edu.sg,13/2/2025,13/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/5/2025 19:45
+2/6/2025 13:46,Record time off,,31/1/2025,40,For the month of January 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,5/6/2025,2/6/2025 5:46
+2/6/2025 13:48,Record time off,,31/1/2025,4,For the month of January 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,5/6/2025,2/6/2025 5:48
+2/7/2025 1:00,Apply for time off,Full Day,,,27th & 28th feb time off ,Staff 21,Staff 21@nus.edu.sg,27/2/2025,28/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/6/2025 17:00
+2/7/2025 7:25,Apply for time off,2 Hours,,,Parent teacher dialogue,Staff 5,Staff 5@nus.edu.sg,7/2/2025,7/2/2025,Approved,#N/A,#N/A,,2/6/2025 23:25
+2/8/2025 3:44,Record time off,,7/2/2025,3,5.30pm to 8.30pm - attend to E2 major electrical trip until 8.30pm ,Staff 39,Staff 39@nus.edu.sg,,,Pending,#N/A,#N/A,,2/7/2025 19:44
+2/9/2025 4:59,Record time off,,9/2/2025,3,Came back Sunday for E2 electrical shutdown for MCCB replacement ,Staff 39,Staff 39@nus.edu.sg,,,Pending,#N/A,#N/A,,2/8/2025 21:00
+2/9/2025 5:04,Apply for time off,AM,,,,Staff 39,Staff 39@nus.edu.sg,10/2/2025,10/2/2025,Approved,#N/A,#N/A,,2/8/2025 21:04
+2/10/2025 1:51,Record time off,,8/2/2025,10,Fire Cert and Power Shutdown for AS6 & COM1.,Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/13/2025,2/9/2025 17:51
+2/10/2025 1:51,Record time off,,10/2/2025,15,12.5hr time off earned,Staff 43,Staff 43@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,5/10/2025,2/9/2025 17:51
+2/10/2025 1:52,Record time off,,10/2/2025,8,8hrs time off earned,Staff 43,Staff 43@nus.edu.sg,,,Pending,Staff 39,Staff 39@nus.edu.sg,,2/9/2025 17:52
+2/10/2025 2:32,Record time off,,8/2/2025,8,CeLS Pre FC shutdown work,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/12/2025,2/9/2025 18:32
+2/10/2025 3:15,Record time off,,8/2/2025,6,Pretest CeLS fire system 0830-1430hrs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/12/2025,2/9/2025 19:15
+2/10/2025 4:25,Apply for time off,Full Day,,,,Staff 43,Staff 43@nus.edu.sg,14/2/2025,14/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/9/2025 20:25
+2/10/2025 7:50,Apply for time off,Full Day,,,Attend to Family Matters,Staff 37,Staff 37@nus.edu.sg,17/3/2025,17/3/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,2/9/2025 23:50
+2/10/2025 8:19,Record time off,,8/2/2025,2,Fire Cert Test and Power Shutdown for AS6 and COM1 (Total 12hrs),Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/13/2025,2/10/2025 0:19
+2/10/2025 8:57,Record time off,,8/2/2025,10,Fire Certification Inspection & Power Shutdown for Maintenance at AS6 and COM1,Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/13/2025,2/10/2025 0:57
+2/10/2025 8:59,Record time off,,8/2/2025,2,Fire Certification & Power Shutdown for Maintenance at AS6 and COM1,Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/13/2025,2/10/2025 0:59
+2/10/2025 10:11,Record time off,,9/2/2025,3,back to E2 on Sunday (9 Feb 25) for E2 electrical shutdown (9.30 am to 12.30pm),Staff 39,Staff 39@nus.edu.sg,,,Approved,#N/A,#N/A,5/10/2025,2/10/2025 2:11
+2/10/2025 10:12,Record time off,,7/2/2025,3,Stay back on Friday from 5.30pm to 8.30pm to troubleshoot E2 AHU MCCB tripping,Staff 39,Staff 39@nus.edu.sg,,,Pending,#N/A,#N/A,,2/10/2025 2:12
+2/11/2025 2:51,Apply for time off,Full Day,,,N.A>,Staff 18,Staff 18@nus.edu.sg,14/2/2025,14/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,2/10/2025 18:52
+2/11/2025 6:02,Apply for time off,2 Hours,,,attending family matters,Staff 29,Staff 29@nus.edu.sg,11/2/2025,11/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,2/10/2025 22:02
+2/11/2025 6:13,Record time off,,22/1/2025,3,1800-2100hrs assist manpower S12 shutdown to replace faulty breaker,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/12/2025,2/10/2025 22:13
+2/11/2025 6:18,Record time off,,22/1/2025,3,s12 shutdown to replace breaker,Staff 38,Staff 38@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,,2/10/2025 22:19
+2/12/2025 1:07,Apply for time off,Full Day,,,,Staff 6,Staff 6@nus.edu.sg,27/3/2025,27/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/11/2025 17:07
+2/12/2025 1:07,Apply for time off,Full Day,,,,Staff 6,Staff 6@nus.edu.sg,1/4/2025,1/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/11/2025 17:07
+2/12/2025 8:02,Apply for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,7/3/2025,7/3/2025,Pending,Staff 39,Staff 39@nus.edu.sg,,2/12/2025 0:02
+2/12/2025 8:03,Apply for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,13/2/2025,13/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/12/2025 0:03
+2/12/2025 13:07,Record time off,,10/1/2025,4,Night duty activation,Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/13/2025,2/12/2025 5:07
+2/13/2025 5:51:46 AM,Record time off,,11/1/2025,2,Offcoil adjustments day and night for all LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 21:51
+2/13/2025 5:52:03 AM,Record time off,,12/1/2025,2,Offcoil adjustments day and night for all LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 21:52
+2/13/2025 5:52:18 AM,Record time off,,13/1/2025,2,Offcoil adjustments day and night for all LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 21:52
+2/13/2025 5:52:34 AM,Record time off,,14/1/2025,2,Offcoil adjustments day and night for all LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 21:52
+2/13/2025 5:52:47 AM,Record time off,,15/1/2025,2,Offcoil adjustments day and night for all LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 21:52
+2/13/2025 5:52:59 AM,Record time off,,16/1/2025,2,Offcoil adjustments day and night for all LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 21:53
+2/13/2025 6:24:38 AM,Record time off,,17/1/2025,2,Offcoil adjustments day and night for all LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 22:24
+2/13/2025 6:25:26 AM,Record time off,,18/1/2025,2,Offcoil adjustment day and night for LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 22:25
+2/13/2025 6:26:09 AM,Record time off,,19/1/2025,2,Offcoil adjustment day and night for LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 22:26
+2/13/2025 6:26:19 AM,Record time off,,20/1/2025,2,Offcoil adjustment day and night for LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 22:26
+2/13/2025 6:26:31 AM,Record time off,,21/1/2025,2,Offcoil adjustment day and night for LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 22:26
+2/13/2025 6:26:45 AM,Record time off,,22/1/2025,2,Offcoil adjustment day and night for LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 22:26
+2/13/2025 6:26:55 AM,Record time off,,23/1/2025,2,Offcoil adjustment day and night for LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 22:26
+2/13/2025 6:27:08 AM,Record time off,,24/1/2025,2,Offcoil adjustment day and night for LTs,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/13/2025,2/12/2025 22:27
+2/13/2025 8:10:22 AM,Apply for time off,Full Day,,,Clear time off,Staff 17,Staff 17@nus.edu.sg,21/2/2025,21/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/13/2025 12:10 AM
+2/13/2025 9:54:59 AM,Record time off,,8/2/2025,10,AS9/COM1 FC & ASD,Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/13/2025,2/13/2025 1:55 AM
+2/13/2025 9:56:03 AM,Record time off,,8/2/2025,2,AS6/COM1 FC & ASD,Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/13/2025,2/13/2025 1:56 AM
+2/14/2025 2:30:08 AM,Apply for time off,PM,,,2nd Half as need to bring daughter for Ultrasound Scan,Staff 34,Staff 34@nus.edu.sg,13/2/2025,13/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/13/2025 6:30 PM
+2/14/2025 2:31:32 AM,Record time off,,3/2/2025,25,After 72 hrs extra 25 hrs,Staff 40,Staff 40@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,5/14/2025,2/13/2025 6:31 PM
+2/14/2025 3:44:25 AM,Apply for time off,Full Day,,,Clear time off,Staff 31,Staff 31@nus.edu.sg,17/2/2025,17/2/2025,Rejected,Staff 31,Staff 31@nus.edu.sg,,2/13/2025 7:44 PM
+2/17/2025 12:57:50 AM,Apply for time off,AM,,,Doctor appointment,Staff 40,Staff 40@nus.edu.sg,19/2/2025,19/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/16/2025 4:57 PM
+2/17/2025 1:37:55 AM,Record time off,,15/2/2025,6,UHall LED Project,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,5/18/2025,2/16/2025 5:37 PM
+2/17/2025 2:39:22 AM,Apply for time off,Full Day,,,Apply full day time off.,Staff 26,Staff 26@nus.edu.sg,19/2/2025,19/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,2/16/2025 6:39 PM
+2/17/2025 2:40:14 AM,Apply for time off,Full Day,,,Apply full day time off.,Staff 26,Staff 26@nus.edu.sg,26/2/2025,26/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,2/16/2025 6:40 PM
+2/17/2025 3:06:32 AM,Apply for time off,PM,,,Medical check up ,Staff 15,Staff 15@nus.edu.sg,25/2/2025,25/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,2/16/2025 7:06 PM
+2/17/2025 3:11:45 AM,Apply for time off,AM,,,Medical check up ,Staff 15,Staff 15@nus.edu.sg,21/2/2025,21/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,2/16/2025 7:11 PM
+2/17/2025 3:12:07 AM,Record time off,,17/2/2025,50,Deferment of time off clearing as approve by RM,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,5/17/2025,2/16/2025 7:12 PM
+2/17/2025 3:12:48 AM,Record time off,,17/2/2025,45,deferment of time off clearing as approve by RM part 2,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,5/17/2025,2/16/2025 7:12 PM
+2/17/2025 5:19:15 AM,Apply for time off,Full Day,,,Clearing Time OFF - 3 days.,Staff 27,Staff 27@nus.edu.sg,26/2/2025,28/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,2/16/2025 9:19 PM
+2/17/2025 7:41:21 AM,Record time off,,8/2/2025,8,CeLS Pre-FC + MD4 fire alarm testing,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/27/2025,2/16/2025 11:41 PM
+2/17/2025 12:29:27 PM,Apply for time off,Full Day,,,,Staff 43,Staff 43@nus.edu.sg,21/2/2025,21/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/17/2025 4:29 AM
+2/17/2025 11:55:06 PM,Apply for time off,Full Day,,,,Staff 11,Staff 11@nus.edu.sg,21/2/2025,21/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/17/2025 3:55 PM
+2/18/2025 1:41:56 AM,Record time off,,8/2/2025,7,CNY-HongBao Run 2025 - UHALL,Staff 24,Staff 24@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,5/18/2025,2/17/2025 5:42 PM
+2/18/2025 5:42:59 AM,Record time off,,11/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:43 PM
+2/18/2025 5:43:20 AM,Record time off,,12/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:43 PM
+2/18/2025 5:43:36 AM,Record time off,,13/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:43 PM
+2/18/2025 5:43:52 AM,Record time off,,14/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:43 PM
+2/18/2025 5:44:08 AM,Record time off,,15/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:44 PM
+2/18/2025 5:44:25 AM,Record time off,,16/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:44 PM
+2/18/2025 5:44:57 AM,Record time off,,17/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:44 PM
+2/18/2025 5:45:09 AM,Record time off,,18/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:45 PM
+2/18/2025 5:45:24 AM,Record time off,,19/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:45 PM
+2/18/2025 5:45:37 AM,Record time off,,20/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:45 PM
+2/18/2025 5:45:50 AM,Record time off,,21/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:45 PM
+2/18/2025 5:46:02 AM,Record time off,,22/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:46 PM
+2/18/2025 5:46:13 AM,Record time off,,23/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:46 PM
+2/18/2025 5:46:25 AM,Record time off,,24/1/2025,2,Adjusting offcoil for LT in BMS,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,5/18/2025,2/17/2025 9:46 PM
+2/18/2025 7:13:59 AM,Record time off,,18/2/2025,4,AM Medical appointment,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,5/24/2025,2/17/2025 11:14 PM
+2/18/2025 3:21:57 PM,Apply for time off,Full Day,,,2 Full day Timeoff,Staff 19,Staff 19@nus.edu.sg,14/8/2025,15/8/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/18/2025 7:22 AM
+2/19/2025 1:26:17 AM,Record time off,,15/2/2025,4,EA 04-10 clear and flushing waste pipe,Staff 9,Staff 9@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,5/20/2025,2/18/2025 5:26 PM
+2/20/2025 3:47:07 AM,Apply for time off,2 Hours,,,2hrs PM Time off,Staff 24,Staff 24@nus.edu.sg,24/2/2025,24/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/19/2025 7:47 PM
+2/21/2025 12:22:57 PM,Record time off,,21/2/2025,5,Total Hours earned: 119. Total Hours cleared via manual calculation: 67. Available hours should be 52 instead of 47 hours shown in system,Staff 17,Staff 17@nus.edu.sg,,,Rejected,Staff 10,Staff 10@nus.edu.sg,,2/21/2025 4:23 AM
+2/21/2025 12:23:57 PM,Apply for time off,Full Day,,,Clear time off due to renovation works for new house,Staff 17,Staff 17@nus.edu.sg,6/2/2025,6/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/21/2025 4:24 AM
+2/21/2025 12:25:11 PM,Apply for time off,Full Day,,,Clear time off full day due to House appliances delivery,Staff 17,Staff 17@nus.edu.sg,27/3/2025,27/3/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/21/2025 4:25 AM
+2/24/2025 1:22:19 AM,Record time off,,22/2/2025,5,NUS-IT FC,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,5/24/2025,2/23/2025 5:22 PM
+2/24/2025 1:53:13 AM,Apply for time off,AM,,,Appointment,Staff 40,Staff 40@nus.edu.sg,25/2/2025,25/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/23/2025 5:53 PM
+2/24/2025 2:08:01 AM,Record time off,,8/2/2025,10,AS6 & COM1 - Power shutdown and FC,Staff 36,Staff 36@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/27/2025,2/23/2025 6:08 PM
+2/24/2025 2:09:02 AM,Record time off,,8/2/2025,2,AS6 & COM1 - Power shutdown & FC,Staff 36,Staff 36@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/27/2025,2/23/2025 6:09 PM
+2/24/2025 5:48:04 AM,Apply for time off,AM,,,,Staff 30,Staff 30@nus.edu.sg,20/2/2025,20/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,2/23/2025 9:48 PM
+2/24/2025 7:46:45 AM,Apply for time off,Full Day,,,Clear time off due to house matters,Staff 17,Staff 17@nus.edu.sg,26/2/2025,26/2/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,2/23/2025 11:46 PM
+2/26/2025 1:14:31 AM,Record time off,,22/2/2025,6,tree planting event,Staff 32,Staff 32@nus.edu.sg,,,Approved,#N/A,#N/A,5/26/2025,2/25/2025 5:14 PM
+2/26/2025 2:27:07 AM,Record time off,,22/2/2025,6,tree planting event at Kent Ridge,Staff 45,Staff 45@nus.edu.sg,,,Approved,#N/A,#N/A,5/26/2025,2/25/2025 6:27 PM
+2/26/2025 2:47:53 AM,Record time off,,8/2/2025,15,FC Inspection and Electrical Shutdown for AS6 and COM1,Staff 3,Staff 3@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,5/27/2025,2/25/2025 6:47 PM
+2/26/2025 2:53:49 AM,Apply for time off,Full Day,,,Time Off,Staff 3,Staff 3@nus.edu.sg,10/2/2025,10/2/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,2/25/2025 6:53 PM
+2/26/2025 6:57:44 AM,Apply for time off,Full Day,,,,Staff 43,Staff 43@nus.edu.sg,28/2/2025,28/2/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,2/25/2025 10:57 PM
+2/27/2025 2:23:59 AM,Apply for time off,Full Day,,,full-day,Staff 18,Staff 18@nus.edu.sg,5/3/2025,5/3/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,2/26/2025 6:24 PM
+2/27/2025 2:24:38 AM,Apply for time off,Full Day,,,full day,Staff 18,Staff 18@nus.edu.sg,12/3/2025,12/3/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,2/26/2025 6:24 PM
+2/28/2025 2:12:59 AM,Record time off,,26/2/2025,4,to assist s12 level 1 Prof Barbaros lab equipment troubleshooting and testing.,Staff 38,Staff 38@nus.edu.sg,,,Pending,Staff 10,Staff 10@nus.edu.sg,,2/27/2025 6:13 PM
+2/28/2025 2:13:34 AM,Record time off,,27/2/2025,2,to assist s12 level 1 Prof Barbaros lab equipment troubleshooting and testing.,Staff 38,Staff 38@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/10/2025,2/27/2025 6:13 PM
+2/28/2025 8:51:53 AM,Record time off,,22/2/2025,5,NUS IT FC Re-inspection ( 9am to 2pm),Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,5/28/2025,2/28/2025 12:51 AM
+3/2/2025 3:13,Apply for time off,Full Day,,,Claim 2 days Time OFF.,Staff 27,Staff 27@nus.edu.sg,6/3/2025,7/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/1/2025 19:13
+3/2/2025 4:06,Record time off,,28/2/2025,10,Time off hours earned for Feb 2025,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,6/4/2025,3/1/2025 20:06
+3/2/2025 23:45,Record time off,,28/2/2025,6,FC and Shutdown; 530pm to 1130pm,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,6/3/2025,3/2/2025 15:45
+3/2/2025 23:46,Record time off,,1/3/2025,8,Shutdown; 7am to 4pm,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,6/3/2025,3/2/2025 15:46
+3/2/2025 23:47,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,11/3/2025,11/3/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,3/2/2025 15:47
+3/2/2025 23:48,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,5/3/2025,5/3/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,3/2/2025 15:48
+3/3/2025 0:43,Apply for time off,Full Day,,,Full Day Time Off,Staff 42,Staff 42@nus.edu.sg,7/3/2025,7/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/2/2025 16:43
+3/3/2025 0:53,Apply for time off,Full Day,,,1 day time off,Staff 24,Staff 24@nus.edu.sg,14/4/2025,14/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/2/2025 16:53
+3/3/2025 1:07,Record time off,,28/2/2025,5,Fire Cert CeLS,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/3/2025,3/2/2025 17:07
+3/3/2025 1:08,Record time off,,28/2/2025,7,CeLS shutdown,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/3/2025,3/2/2025 17:08
+3/3/2025 1:41,Record time off,,1/3/2025,4,NUS-IT FC (Fault clearing),Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,6/3/2025,3/2/2025 17:41
+3/3/2025 1:55,Apply for time off,Full Day,,,Doctor Appointment,Staff 40,Staff 40@nus.edu.sg,13/3/2025,13/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/2/2025 17:55
+3/3/2025 4:46,Apply for time off,Full Day,,,,Staff 30,Staff 30@nus.edu.sg,10/3/2025,10/3/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,3/2/2025 20:46
+3/3/2025 8:35,Apply for time off,2 Hours,,,To attend personal matters,Staff 29,Staff 29@nus.edu.sg,26/2/2025,26/2/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/3/2025 0:35
+3/4/2025 1:03,Record time off,,3/3/2025,2,To attend power trip at S14. From 9pm to 11pm.,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/5/2025,3/3/2025 17:03
+3/4/2025 6:41,Apply for time off,Full Day,,,applying for full day ,Staff 16,Staff 16@nus.edu.sg,5/3/2025,5/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/3/2025 22:41
+3/4/2025 9:40,Record time off,,28/2/2025,5,CeLS FC & Shutdown,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/4/2025,3/4/2025 1:40
+3/5/2025 0:22,Apply for time off,PM,,,Clear off,Staff 40,Staff 40@nus.edu.sg,6/3/2025,6/3/2025,Pending,Staff 39,Staff 39@nus.edu.sg,,3/4/2025 16:23
+3/5/2025 0:27,Apply for time off,Full Day,,,Clear off,Staff 40,Staff 40@nus.edu.sg,25/3/2025,25/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/4/2025 16:27
+3/5/2025 3:15,Apply for time off,2 Hours,,,pm 2 hours time off  - 4.30 to 6.30pm,Staff 24,Staff 24@nus.edu.sg,20/3/2025,20/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/4/2025 19:15
+3/5/2025 9:44,Record time off,,22/2/2025,4,Fire alarm testing at YIH,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,6/6/2025,3/5/2025 1:44
+3/5/2025 9:45,Apply for time off,Full Day,,,Apply for full day time off,Staff 26,Staff 26@nus.edu.sg,7/3/2025,7/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/5/2025 1:45
+3/5/2025 9:47,Apply for time off,Full Day,,,A day break,Staff 37,Staff 37@nus.edu.sg,4/4/2025,4/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,3/5/2025 1:47
+3/5/2025 9:53,Apply for time off,Full Day,,,Apply for full day time off,Staff 26,Staff 26@nus.edu.sg,17/3/2025,18/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/5/2025 1:53
+3/7/2025 1:48,Apply for time off,2 Hours,,,clear 2 hours time off,Staff 9,Staff 9@nus.edu.sg,14/3/2025,14/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/6/2025 17:48
+3/7/2025 2:58,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,7/3/2025,7/3/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,3/6/2025 18:58
+3/9/2025 12:40,Apply for time off,Full Day,,,,Staff 43,Staff 43@nus.edu.sg,14/3/2025,14/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/9/2025 5:40
+3/10/2025 0:55,Apply for time off,Full Day,,,Claims OT Time Off 3 days ,Staff 27,Staff 27@nus.edu.sg,19/3/2025,21/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/9/2025 17:55
+3/10/2025 0:56,Apply for time off,Full Day,,,Claims OT time Off 3 days.,Staff 27,Staff 27@nus.edu.sg,25/3/2025,27/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/9/2025 17:56
+3/10/2025 4:32,Record time off,,8/3/2025,5,"Pre FC for SDE2, SDE4 & CELC from 9am to 2pm",Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,6/10/2025,3/9/2025 21:32
+3/10/2025 4:47,Apply for time off,Full Day,,,Full Day Time Off,Staff 42,Staff 42@nus.edu.sg,27/3/2025,27/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/9/2025 21:47
+3/10/2025 7:21,Record time off,,8/3/2025,10,Standby for OH25,Staff 15,Staff 15@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,6/11/2025,3/10/2025 0:21
+3/10/2025 7:21,Record time off,,8/3/2025,1,7am till 6pm ,Staff 15,Staff 15@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,6/11/2025,3/10/2025 0:21
+3/10/2025 10:43,Record time off,,8/3/2025,5,5.5 honorarium hours exceeded allowable claim limit.,Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,6/11/2025,3/10/2025 3:43
+3/10/2025 10:51,Apply for time off,AM,,,am,Staff 4,Staff 4@nus.edu.sg,13/3/2025,13/3/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,3/10/2025 3:51
+3/11/2025 4:38,Record time off,,8/3/2025,10,NUS OH 2025,Staff 28,Staff 28@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,6/11/2025,3/10/2025 21:38
+3/11/2025 10:19,Apply for time off,Full Day,,,Apply full day time off,Staff 26,Staff 26@nus.edu.sg,12/3/2025,12/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/11/2025 3:19
+3/13/2025 3:29:33 AM,Apply for time off,2 Hours,,,2.30pm to 4.30pm,Staff 28,Staff 28@nus.edu.sg,14/3/2025,14/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/12/2025 20:29
+3/14/2025 12:34:33 AM,Apply for time off,Full Day,,,time off,Staff 40,Staff 40@nus.edu.sg,17/3/2025,17/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/13/2025 5:34 PM
+3/14/2025 1:05:21 AM,Apply for time off,Full Day,,,Clear time off,Staff 17,Staff 17@nus.edu.sg,13/3/2025,13/3/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,3/13/2025 6:05 PM
+3/14/2025 1:05:45 AM,Apply for time off,2 Hours,,,2 hour time off PM for house matters.,Staff 17,Staff 17@nus.edu.sg,14/3/2025,14/3/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,3/13/2025 6:05 PM
+3/14/2025 7:28:19 AM,Apply for time off,Full Day,,,Taking time off,Staff 16,Staff 16@nus.edu.sg,18/3/2025,18/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/14/2025 12:28 AM
+3/16/2025 11:44:48 PM,Record time off,,15/3/2025,10,To attend pre-FC check for S8 & S12 from 8am to 6pm,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/17/2025,3/16/2025 4:44 PM
+3/17/2025 3:32:45 AM,Record time off,,15/3/2025,7,s8 & s12 FC testing,Staff 38,Staff 38@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/16/2025 8:32 PM
+3/17/2025 4:02:33 AM,Record time off,,15/3/2025,5,"SDE2, SDE4 & CELC FC Test - 9am to 2pm",Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,6/17/2025,3/16/2025 9:02 PM
+3/17/2025 6:06:24 AM,Apply for time off,PM,,,,Staff 29,Staff 29@nus.edu.sg,17/3/2025,17/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/16/2025 11:06 PM
+3/18/2025 12:50:47 AM,Apply for time off,Full Day,,,Time off,Staff 36,Staff 36@nus.edu.sg,19/3/2025,19/3/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,3/17/2025 5:50 PM
+3/18/2025 3:55:01 AM,Apply for time off,Full Day,,,,Staff 29,Staff 29@nus.edu.sg,19/3/2025,19/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/17/2025 8:55 PM
+3/18/2025 6:03:22 AM,Apply for time off,2 Hours,,,PM,Staff 10,Staff 10@nus.edu.sg,18/3/2025,18/3/2025,Pending,Staff 10,Staff 10@nus.edu.sg,,3/17/2025 11:03 PM
+3/19/2025 12:52:01 AM,Apply for time off,2 Hours,,,To clear 2hr timeoff from 3pm to 5pm.,Staff 23,Staff 23@nus.edu.sg,18/3/2025,18/3/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,3/18/2025 5:52 PM
+3/19/2025 2:03:27 AM,Apply for time off,PM,,,Urgent ,Staff 40,Staff 40@nus.edu.sg,19/3/2025,19/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/18/2025 7:03 PM
+3/19/2025 3:10:09 AM,Record time off,,11/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:10 PM
+3/19/2025 3:10:44 AM,Record time off,,12/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:10 PM
+3/19/2025 3:11:21 AM,Record time off,,13/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:11 PM
+3/19/2025 3:11:34 AM,Record time off,,14/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:11 PM
+3/19/2025 3:12:05 AM,Record time off,,15/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:12 PM
+3/19/2025 3:12:23 AM,Record time off,,16/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:12 PM
+3/19/2025 3:13:02 AM,Record time off,,17/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:13 PM
+3/19/2025 3:13:16 AM,Record time off,,18/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:13 PM
+3/19/2025 3:13:42 AM,Record time off,,19/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:13 PM
+3/19/2025 3:14:02 AM,Record time off,,20/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:14 PM
+3/19/2025 3:14:26 AM,Record time off,,21/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:14 PM
+3/19/2025 3:14:38 AM,Record time off,,22/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:14 PM
+3/19/2025 3:14:55 AM,Record time off,,23/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:14 PM
+3/19/2025 3:15:08 AM,Record time off,,24/1/2025,2,Load shedding - adjusting the LT Temperature,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/21/2025,3/18/2025 8:15 PM
+3/19/2025 4:51:24 AM,Apply for time off,PM,,,Time off (PM),Staff 28,Staff 28@nus.edu.sg,20/3/2025,20/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/18/2025 9:51 PM
+3/19/2025 5:30:26 AM,Apply for time off,Full Day,,,Apply full day time off,Staff 26,Staff 26@nus.edu.sg,27/3/2025,27/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/18/2025 10:30 PM
+3/19/2025 5:32:12 AM,Apply for time off,Full Day,,,Apply full day time off,Staff 26,Staff 26@nus.edu.sg,1/4/2025,2/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/18/2025 10:32 PM
+3/20/2025 3:22:29 AM,Apply for time off,PM,,,,Staff 23,Staff 23@nus.edu.sg,20/3/2025,20/3/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,3/19/2025 8:22 PM
+3/20/2025 5:23:25 AM,Apply for time off,PM,,,,Staff 29,Staff 29@nus.edu.sg,20/3/2025,20/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/19/2025 10:23 PM
+3/20/2025 5:30:04 AM,Record time off,,17/3/2025,45,Previous accumulation,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,6/20/2025,3/19/2025 10:30 PM
+3/20/2025 5:30:55 AM,Record time off,,17/3/2025,2,Previous Accumulation,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,6/20/2025,3/19/2025 10:30 PM
+3/21/2025 2:54:32 AM,Record time off,,15/3/2025,5,"Fire Cert (FC) testing with CES & QP for SDE2, SDE4 & CELC on 15 Mar 25",Staff 39,Staff 39@nus.edu.sg,,,Approved,#N/A,#N/A,6/23/2025,3/20/2025 7:54 PM
+3/21/2025 2:57:25 AM,Record time off,,7/2/2025,3,Stayed back 3 hours to investigate the root cause of the unresolved tripping of the MCCB for all the AHUs (Level 1 to 5) in E2 on 7 Feb 25 ,Staff 39,Staff 39@nus.edu.sg,,,Approved,#N/A,#N/A,6/23/2025,3/20/2025 7:57 PM
+3/21/2025 4:09:35 AM,Apply for time off,2 Hours,,,2hr AM TO,Staff 38,Staff 38@nus.edu.sg,21/3/2025,21/3/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,3/20/2025 9:09 PM
+3/23/2025 2:28:00 AM,Apply for time off,Full Day,,,2 days Time Off,Staff 27,Staff 27@nus.edu.sg,3/4/2025,4/4/2025,Rejected,Staff 22,Staff 22@nus.edu.sg,,3/22/2025 7:28 PM
+3/23/2025 2:29:53 AM,Apply for time off,Full Day,,,Claim 2 days Time Off.,Staff 27,Staff 27@nus.edu.sg,24/4/2025,25/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/22/2025 7:29 PM
+3/23/2025 10:59:13 AM,Apply for time off,Full Day,,,Clear time off for housing matters,Staff 17,Staff 17@nus.edu.sg,24/3/2025,24/3/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,3/23/2025 3:59 AM
+3/23/2025 11:38:31 PM,Record time off,,22/3/2025,10,To attend S13 & S15 pre-FC system testing from 8am to 6pm.,Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/24/2025,3/23/2025 4:38 PM
+3/23/2025 11:41:24 PM,Record time off,,23/3/2025,3,"For approving of WOs & BQs in FMS, urgent as Financial Year is closing on 24 March 2025.",Staff 23,Staff 23@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,6/24/2025,3/23/2025 4:41 PM
+3/24/2025 3:10:21 AM,Apply for time off,PM,,,PM leave,Staff 45,Staff 45@nus.edu.sg,27/3/2025,27/3/2025,Approved,#N/A,#N/A,,3/23/2025 8:10 PM
+3/24/2025 4:14:13 AM,Apply for time off,Full Day,,,,Staff 29,Staff 29@nus.edu.sg,21/3/2025,21/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/23/2025 9:14 PM
+3/24/2025 6:53:29 AM,Record time off,,8/3/2025,4,access to AS7 Sem rm B for ventilation works,Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,6/26/2025,3/23/2025 11:53 PM
+3/24/2025 6:57:16 AM,Record time off,,22/3/2025,8,"Deck roof & stall 1 PU grouting, AS7-02 & 01 VRV replacement, AS8 smoke curtain servicg",Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,6/26/2025,3/23/2025 11:57 PM
+3/24/2025 7:31:11 AM,Apply for time off,PM,,,My sister from K.L. coming to visit.,Staff 27,Staff 27@nus.edu.sg,1/4/2025,1/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/24/2025 12:31 AM
+3/24/2025 7:32:38 AM,Apply for time off,PM,,,Family matter.,Staff 27,Staff 27@nus.edu.sg,3/4/2025,3/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/24/2025 12:32 AM
+3/24/2025 7:35:06 AM,Apply for time off,2 Hours,,,Apply 2 hrs time Off from 3.30pm to 5.30pm.,Staff 27,Staff 27@nus.edu.sg,4/4/2025,4/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/24/2025 12:35 AM
+3/24/2025 9:32:14 AM,Record time off,,24/3/2025,4,For cancelling 25/3 AM time off,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,6/24/2025,3/24/2025 2:32 AM
+3/25/2025 2:56:25 AM,Apply for time off,2 Hours,,,Time off 3.30pm to 5.30pm,Staff 9,Staff 9@nus.edu.sg,4/4/2025,4/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/24/2025 7:56 PM
+3/26/2025 12:18:04 AM,Apply for time off,AM,,,Doctor appointment,Staff 40,Staff 40@nus.edu.sg,27/3/2025,27/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/25/2025 5:18 PM
+3/26/2025 1:17:32 AM,Apply for time off,2 Hours,,,8.30am to 1030am,Staff 42,Staff 42@nus.edu.sg,26/3/2025,26/3/2025,Rejected,Staff 39,Staff 39@nus.edu.sg,,3/25/2025 6:17 PM
+3/26/2025 1:50:47 AM,Apply for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,28/4/2025,28/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/25/2025 6:50 PM
+3/26/2025 1:52:15 AM,Apply for time off,Full Day,,,,Staff 8,Staff 8@nus.edu.sg,30/5/2025,30/5/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/25/2025 6:52 PM
+3/26/2025 7:55:24 AM,Apply for time off,2 Hours,,,,Staff 10,Staff 10@nus.edu.sg,26/3/2025,26/3/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,3/26/2025 12:55 AM
+3/27/2025 1:17:06 AM,Apply for time off,PM,,,,Staff 43,Staff 43@nus.edu.sg,27/3/2025,27/3/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,3/26/2025 6:17 PM
+3/27/2025 3:10:46 AM,Apply for time off,PM,,,clearing time off,Staff 16,Staff 16@nus.edu.sg,27/3/2025,27/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/26/2025 8:10 PM
+3/27/2025 3:11:34 AM,Apply for time off,Full Day,,,clearing time off,Staff 16,Staff 16@nus.edu.sg,1/4/2025,2/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/26/2025 8:11 PM
+3/27/2025 6:24:36 AM,Apply for time off,2 Hours,,,Apply time off from 3 to 5pm. See doctor for ear infection.,Staff 23,Staff 23@nus.edu.sg,27/3/2025,27/3/2025,Pending,Staff 10,Staff 10@nus.edu.sg,,3/26/2025 11:24 PM
+3/29/2025 8:20:35 AM,Apply for time off,PM,,,,Staff 29,Staff 29@nus.edu.sg,27/3/2025,27/3/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,3/29/2025 1:20 AM
+4/1/2025 0:56,Record time off,,31/3/2025,8,Hari Raya Puasa,Staff 11,Staff 11@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,7/2/2025,3/31/2025 5:56 PM
+4/1/2025 4:29,Record time off,,4/3/2025,6,Morning and night standby work at NUS,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,7/1/2025,3/31/2025 9:29 PM
+4/1/2025 4:29,Record time off,,6/3/2025,1,Morning standby work at NUS,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,7/1/2025,3/31/2025 9:29 PM
+4/2/2025 2:50,Apply for time off,AM,,,Doctor appointment ,Staff 40,Staff 40@nus.edu.sg,4/4/2025,4/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/1/2025 19:50
+4/2/2025 2:51,Apply for time off,Full Day,,,Doctor appointment,Staff 40,Staff 40@nus.edu.sg,9/4/2025,9/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/1/2025 19:51
+4/3/2025 15:50,Record time off,,3/4/2025,7,Recording timeoff for review SIP inputs for Zone 3 (FOS & SOM buildings) 5pm to 12am,Staff 23,Staff 23@nus.edu.sg,,,Pending,Staff 10,Staff 10@nus.edu.sg,,4/3/2025 8:50
+4/4/2025 2:18,Apply for time off,Full Day,,,clearing time off,Staff 16,Staff 16@nus.edu.sg,10/4/2025,10/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/3/2025 19:18
+4/4/2025 2:33,Apply for time off,2 Hours,,,,Staff 32,Staff 32@nus.edu.sg,3/4/2025,3/4/2025,Approved,#N/A,#N/A,,4/3/2025 19:33
+4/4/2025 4:04,Apply for time off,AM,,,Doctor appointment,Staff 40,Staff 40@nus.edu.sg,7/4/2025,7/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/3/2025 21:04
+4/4/2025 4:06,Apply for time off,AM,,,Doctor appointment,Staff 40,Staff 40@nus.edu.sg,10/4/2025,10/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/3/2025 21:06
+4/4/2025 4:41,Apply for time off,2 Hours,,,Time off is from 4pm to 6pm,Staff 18,Staff 18@nus.edu.sg,8/4/2025,8/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/3/2025 21:41
+4/7/2025 7:26,Record time off,,28/3/2025,10,+1.5 hrs,Staff 43,Staff 43@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,7/7/2025,4/7/2025 0:26
+4/7/2025 8:53,Record time off,,5/4/2025,5,SDE4 - Live testing of Water Monitor (9am to 2pm),Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,7/7/2025,4/7/2025 1:53
+4/7/2025 9:36,Record time off,,22/3/2025,4,Honorarium hours exceeded claim limit. (Actual time off is 4.5 hrs),Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,7/8/2025,4/7/2025 2:36
+4/7/2025 9:37,Record time off,,25/3/2025,4,MD3 CHWP 1 leak - Turn off system and monitor,Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,7/8/2025,4/7/2025 2:37
+4/8/2025 0:04,Apply for time off,Full Day,,,,Staff 43,Staff 43@nus.edu.sg,11/4/2025,11/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/7/2025 17:04
+4/8/2025 9:25,Apply for time off,AM,,,AM,Staff 4,Staff 4@nus.edu.sg,9/4/2025,9/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/8/2025 2:25
+4/9/2025 1:41,Apply for time off,PM,,,PM Time Off,Staff 42,Staff 42@nus.edu.sg,14/4/2025,14/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/8/2025 18:41
+4/9/2025 1:45,Apply for time off,Full Day,,,Full Day Time Off,Staff 42,Staff 42@nus.edu.sg,28/4/2025,28/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/8/2025 18:45
+4/9/2025 4:52,Apply for time off,Full Day,,,Family matter,Staff 16,Staff 16@nus.edu.sg,16/4/2025,16/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/8/2025 21:52
+4/9/2025 6:33,Apply for time off,PM,,,urgent afternoon leave due to personal matter,Staff 25,Staff 25@nus.edu.sg,9/4/2025,9/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/8/2025 23:33
+4/9/2025 6:44,Record time off,,31/3/2025,40,Doing OT for the month of March 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,7/9/2025,4/8/2025 23:44
+4/9/2025 6:46,Record time off,,31/3/2025,3,Doing OT for the month of March 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,7/9/2025,4/8/2025 23:46
+4/9/2025 6:51,Apply for time off,Full Day,,,Family matter.,Staff 27,Staff 27@nus.edu.sg,28/4/2025,28/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/8/2025 23:51
+4/9/2025 23:53,Apply for time off,Full Day,,,,Staff 23,Staff 23@nus.edu.sg,22/5/2025,22/5/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,4/9/2025 16:53
+4/10/2025 2:30,Record time off,,9/4/2025,1,E6 Cargo Lift Intensive check with Kone team,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,7/14/2025,4/9/2025 19:30
+4/10/2025 6:53,Apply for time off,Full Day,,,Clear time off,Staff 17,Staff 17@nus.edu.sg,14/4/2025,15/4/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,4/9/2025 23:53
+4/10/2025 7:07,Record time off,,5/3/2024,2,E4 Cleaning Issue/storage (Feedback by Mr Gabriel),Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,7/14/2025,4/10/2025 0:07
+4/10/2025 7:08,Record time off,,30/3/2024,10,EA-07-26 (CDE Deans Office) Grouting works by M/s Q&T,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,7/14/2025,4/10/2025 0:08
+4/10/2025 8:27,Apply for time off,Full Day,,,na,Staff 1,Staff 1@nus.edu.sg,14/4/2025,14/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/10/2025 1:28
+4/10/2025 9:02,Apply for time off,2 Hours,,,4-6pm,Staff 30,Staff 30@nus.edu.sg,10/4/2025,10/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/10/2025 2:02
+4/11/2025 6:17,Record time off,,22/3/2025,5,For submitting WOs and BQs for approval in FMS,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,7/12/2025,4/10/2025 23:17
+4/11/2025 6:18,Record time off,,23/3/2025,9,For submitting WOs and BQs for approval in FMS,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,7/12/2025,4/10/2025 23:18
+4/13/2025 3:59:14 AM,Apply for time off,AM,,,Doctor appointment  ,Staff 40,Staff 40@nus.edu.sg,17/4/2025,17/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/12/2025 20:59
+4/13/2025 5:43:44 AM,Record time off,,12/4/2025,8,SNRSI power shutdown exercise,Staff 22,Staff 22@nus.edu.sg,,,Approved,#N/A,#N/A,7/13/2025,4/12/2025 22:43
+4/15/2025 7:54:30 AM,Apply for time off,AM,,,am,Staff 4,Staff 4@nus.edu.sg,17/4/2025,17/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/15/2025 12:54 AM
+4/16/2025 6:12:49 AM,Apply for time off,PM,,,Child in School sick bay ,Staff 15,Staff 15@nus.edu.sg,16/4/2025,16/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/15/2025 11:12 PM
+4/17/2025 2:01:21 AM,Record time off,,16/4/2025,5,6pm to 11pm (for emergency replacement of HT & LT faulty relay for E6),Staff 39,Staff 39@nus.edu.sg,,,Approved,#N/A,#N/A,7/17/2025,4/16/2025 7:01 PM
+4/17/2025 2:39:55 AM,Apply for time off,2 Hours,,,claim off in lieu,Staff 25,Staff 25@nus.edu.sg,17/4/2025,17/4/2025,Approved,Staff 31,Staff 31@nus.edu.sg,,4/16/2025 7:39 PM
+4/21/2025 12:57:01 AM,Record time off,,19/4/2025,6,tree planting event,Staff 32,Staff 32@nus.edu.sg,,,Approved,#N/A,#N/A,7/21/2025,4/20/2025 5:57 PM
+4/21/2025 12:57:45 AM,Apply for time off,2 Hours,,,4-6pm,Staff 32,Staff 32@nus.edu.sg,23/4/2025,23/4/2025,Approved,#N/A,#N/A,,4/20/2025 5:57 PM
+4/21/2025 1:04:03 AM,Apply for time off,PM,,,,Staff 45,Staff 45@nus.edu.sg,21/4/2025,21/4/2025,Approved,#N/A,#N/A,,4/20/2025 6:04 PM
+4/21/2025 1:07:41 AM,Record time off,,19/4/2025,6,One Million Tree planting in front of UHall,Staff 45,Staff 45@nus.edu.sg,,,Approved,#N/A,#N/A,7/21/2025,4/20/2025 6:07 PM
+4/21/2025 1:45:49 AM,Apply for time off,Full Day,,,,Staff 39,Staff 39@nus.edu.sg,17/4/2025,17/4/2025,Approved,#N/A,#N/A,,4/20/2025 6:45 PM
+4/21/2025 7:23:33 AM,Record time off,,29/1/2025,8,Public holiday on Day off,Staff 7,Staff 7@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,7/21/2025,4/21/2025 12:23 AM
+4/21/2025 7:24:39 AM,Record time off,,30/1/2025,8,Public holiday on Day off,Staff 7,Staff 7@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,7/21/2025,4/21/2025 12:24 AM
+4/21/2025 7:25:39 AM,Record time off,,1/1/2025,8,Public holiday on Day off,Staff 7,Staff 7@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,7/21/2025,4/21/2025 12:25 AM
+4/21/2025 7:28:35 AM,Apply for time off,Full Day,,,Pre examination ,Staff 29,Staff 29@nus.edu.sg,28/4/2025,30/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/21/2025 12:28 AM
+4/21/2025 8:19:28 AM,Apply for time off,Full Day,,,Clearing time off,Staff 16,Staff 16@nus.edu.sg,23/4/2025,23/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/21/2025 1:19 AM
+4/22/2025 12:08:53 AM,Record time off,,12/4/2025,6,MD3 Pre FC,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,7/24/2025,4/21/2025 5:08 PM
+4/22/2025 12:09:22 AM,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,9/6/2025,9/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/21/2025 5:09 PM
+4/22/2025 3:06:58 AM,Apply for time off,AM,,,AM off,Staff 24,Staff 24@nus.edu.sg,23/4/2025,23/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/21/2025 8:07 PM
+4/23/2025 1:24:14 AM,Apply for time off,PM,,,clear time off,Staff 9,Staff 9@nus.edu.sg,24/4/2025,24/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/22/2025 6:24 PM
+4/23/2025 2:19:15 AM,Apply for time off,PM,,,,Staff 43,Staff 43@nus.edu.sg,23/4/2025,23/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/22/2025 7:19 PM
+4/24/2025 5:33:18 AM,Apply for time off,2 Hours,,,Family,Staff 38,Staff 38@nus.edu.sg,24/4/2025,24/4/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,4/23/2025 10:33 PM
+4/24/2025 7:04:46 AM,Apply for time off,Full Day,,,na,Staff 1,Staff 1@nus.edu.sg,28/4/2025,28/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/24/2025 12:04 AM
+4/24/2025 7:56:16 AM,Apply for time off,AM,,,medical checkup,Staff 2,Staff 2@nus.edu.sg,6/6/2025,6/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/24/2025 12:56 AM
+4/24/2025 7:57:09 AM,Apply for time off,AM,,,,Staff 2,Staff 2@nus.edu.sg,2/5/2025,2/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/24/2025 12:57 AM
+4/24/2025 7:58:20 AM,Apply for time off,Full Day,,,,Staff 2,Staff 2@nus.edu.sg,21/5/2025,21/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/24/2025 12:58 AM
+4/24/2025 7:58:57 AM,Apply for time off,Full Day,,,,Staff 2,Staff 2@nus.edu.sg,28/5/2025,28/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/24/2025 12:59 AM
+4/24/2025 1:43:41 AM,Apply for time off,AM,,,Test Link,Staff 46,Staff 46@nus.edu.sg,24/4/2025,24/4/2025,Rejected,Staff 46,Staff 46@nus.edu.sg,,4/24/2025 7:57 PM
+4/24/2025 1:43:41 AM,Apply for time off,AM,,,Test Link,Staff 46,Staff 46@nus.edu.sg,24/4/2025,24/4/2025,Rejected,Staff 46,Staff 46@nus.edu.sg,,4/24/2025 7:59 PM
+4/27/2025 11:40:52 PM,Apply for time off,PM,,,PM Time Off,Staff 3,Staff 3@nus.edu.sg,25/4/2025,25/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/27/2025 4:40 PM
+4/28/2025 12:53:36 AM,Apply for time off,AM,,,Doctor appointment,Staff 40,Staff 40@nus.edu.sg,30/4/2025,30/4/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/27/2025 5:53 PM
+4/28/2025 6:51:10 AM,Record time off,,27/4/2025,4,Icube shutdown,Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,7/28/2025,4/27/2025 11:51 PM
+4/28/2025 7:02:46 AM,Record time off,,27/4/2025,4,Power Shutdown at iCube,Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,7/28/2025,4/28/2025 12:02 AM
+4/28/2025 7:21:51 AM,Record time off,,28/4/2025,45,Missed the window to update for Time-off in 2024. Total 44.5hrs,Staff 44,Staff 44@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,7/28/2025,4/28/2025 12:21 AM
+4/28/2025 8:55:01 AM,Apply for time off,PM,,,,Staff 30,Staff 30@nus.edu.sg,5/5/2025,5/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/28/2025 1:55 AM
+4/28/2025 9:35:04 AM,Apply for time off,AM,,,AM,Staff 4,Staff 4@nus.edu.sg,30/4/2025,30/4/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/28/2025 2:35 AM
+4/28/2025 9:38:17 AM,Apply for time off,PM,,,PM Time Off,Staff 42,Staff 42@nus.edu.sg,9/5/2025,9/5/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,4/28/2025 2:38 AM
+4/29/2025 6:22:15 AM,Apply for time off,Full Day,,,clearing time off,Staff 16,Staff 16@nus.edu.sg,30/4/2025,30/4/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/28/2025 11:22 PM
+4/29/2025 7:48:35 AM,Apply for time off,PM,,,clearance of time-off,Staff 7,Staff 7@nus.edu.sg,2/5/2025,2/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/29/2025 12:48 AM
+4/29/2025 7:50:20 AM,Apply for time off,Full Day,,,Clearance of time-off,Staff 7,Staff 7@nus.edu.sg,5/5/2025,6/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/29/2025 12:50 AM
+4/29/2025 7:51:02 AM,Apply for time off,PM,,,Clearance of time-off,Staff 7,Staff 7@nus.edu.sg,9/5/2025,9/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,4/29/2025 12:51 AM
+4/30/2025 1:14:35 AM,Record time off,,29/4/2025,2,Lift handing over at NUSIT,Staff 24,Staff 24@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,7/30/2025,4/29/2025 6:14 PM
+4/30/2025 3:57:20 AM,Apply for time off,PM,,,Time Off need to be clear by May 2025.,Staff 27,Staff 27@nus.edu.sg,13/5/2025,13/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/29/2025 8:57 PM
+4/30/2025 4:04:53 AM,Apply for time off,Full Day,,,Clearing of May 2025 Time Off before expiring.,Staff 27,Staff 27@nus.edu.sg,21/5/2025,22/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/29/2025 9:04 PM
+4/30/2025 4:07:48 AM,Apply for time off,Full Day,,,Clearing of May 2025 Time Off before expiring.,Staff 27,Staff 27@nus.edu.sg,27/5/2025,28/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/29/2025 9:07 PM
+4/30/2025 4:09:37 AM,Apply for time off,Full Day,,,Clearing May 2025 Time Off before expiring.,Staff 27,Staff 27@nus.edu.sg,30/5/2025,30/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,4/29/2025 9:09 PM
+5/2/2025 8:14,Apply for time off,Full Day,,,,Staff 23,Staff 23@nus.edu.sg,22/5/2025,22/5/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,5/2/2025 1:14
+5/2/2025 8:17,Apply for time off,2 Hours,,,To take time off from 3pm to 5pm.,Staff 23,Staff 23@nus.edu.sg,21/5/2025,21/5/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,5/2/2025 1:17
+5/4/2025 3:19,Record time off,,3/5/2025,8,Polling Day,Staff 11,Staff 11@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,8/4/2025,5/3/2025 20:19
+5/5/2025 0:50,Apply for time off,PM,,,attend personal matter,Staff 25,Staff 25@nus.edu.sg,5/5/2025,5/5/2025,Approved,Staff 31,Staff 31@nus.edu.sg,,5/4/2025 17:51
+5/5/2025 1:13,Apply for time off,Full Day,,,,Staff 22,Staff 22@nus.edu.sg,9/5/2025,9/5/2025,Approved,#N/A,#N/A,,5/4/2025 18:13
+5/5/2025 3:54,Apply for time off,Full Day,,,appointment ,Staff 15,Staff 15@nus.edu.sg,8/5/2025,8/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,5/4/2025 20:54
+5/5/2025 9:25,Record time off,,31/3/2025,4,31/3/2025 - claim for activation during night duty. did not claim earlier as monthly claim has been submitted before 31/3/25. please refer to attached documents submitted.,Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,8/5/2025,5/5/2025 2:25
+5/5/2025 9:27,Apply for time off,AM,,,AM Time off,Staff 4,Staff 4@nus.edu.sg,8/5/2025,8/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/5/2025 2:27
+5/6/2025 9:42,Apply for time off,Full Day,,,clearing time off,Staff 16,Staff 16@nus.edu.sg,7/5/2025,7/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,5/6/2025 2:42
+5/6/2025 12:03,Record time off,,30/4/2025,20,Earned time off hours for April 2025 Overtime,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,8/6/2025,5/6/2025 5:03
+5/6/2025 12:04,Record time off,,1/5/2025,2,Earned time off hours for April 2025 Overtime,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,8/6/2025,5/6/2025 5:04
+5/7/2025 1:07,Apply for time off,Full Day,,,1 Day Time Off,Staff 42,Staff 42@nus.edu.sg,28/5/2025,28/5/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,5/6/2025 18:07
+5/7/2025 3:22,Apply for time off,2 Hours,,,,Staff 32,Staff 32@nus.edu.sg,8/5/2025,8/5/2025,Approved,#N/A,#N/A,,5/6/2025 20:22
+5/7/2025 8:27,Apply for time off,PM,,,,Staff 11,Staff 11@nus.edu.sg,9/5/2025,9/5/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,5/7/2025 1:27
+5/8/2025 6:18,Apply for time off,2 Hours,,,clear time off,Staff 9,Staff 9@nus.edu.sg,8/5/2025,8/5/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,5/7/2025 23:18
+5/8/2025 6:30,Apply for time off,2 Hours,,,urgent personal matter to attend,Staff 25,Staff 25@nus.edu.sg,8/5/2025,8/5/2025,Approved,Staff 31,Staff 31@nus.edu.sg,,5/7/2025 23:30
+5/11/2025 7:10,Record time off,,11/5/2025,7,carpark works and Pool pipe broken ,Staff 15,Staff 15@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,8/13/2025,5/11/2025 0:10
+5/12/2025 3:07,Apply for time off,2 Hours,,,,Staff 29,Staff 29@nus.edu.sg,9/5/2025,9/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,5/11/2025 20:07
+5/12/2025 10:40,Apply for time off,Full Day,,,1 Full day off,Staff 19,Staff 19@nus.edu.sg,1/8/2025,1/8/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,5/12/2025 3:40
+5/12/2025 22:59,Record time off,,12/5/2025,8,Vesak Day,Staff 11,Staff 11@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,8/18/2025,5/12/2025 15:59
+5/13/2025 4:41:15 AM,Record time off,,9/5/2025,4,EW1 power shutdown,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,8/13/2025,5/12/2025 21:41
+5/14/2025 11:52:00 PM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,15/5/2025,15/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/14/2025 4:52 PM
+5/15/2025 6:36:49 AM,Apply for time off,PM,,,PM time off,Staff 24,Staff 24@nus.edu.sg,16/5/2025,16/5/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,5/14/2025 11:36 PM
+5/15/2025 8:02:17 AM,Apply for time off,PM,,,personal,Staff 28,Staff 28@nus.edu.sg,23/5/2025,23/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,5/15/2025 1:02 AM
+5/16/2025 2:16:56 AM,Apply for time off,PM,,,PM off,Staff 24,Staff 24@nus.edu.sg,23/5/2025,23/5/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,5/15/2025 7:17 PM
+5/16/2025 6:20:45 AM,Apply for time off,Full Day,,,Clearance of off-in -lieu,Staff 7,Staff 7@nus.edu.sg,2/6/2025,3/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/15/2025 11:20 PM
+5/16/2025 6:21:37 AM,Apply for time off,PM,,,Clearance of off-in-lieu,Staff 7,Staff 7@nus.edu.sg,6/6/2025,6/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/15/2025 11:21 PM
+5/16/2025 6:23:13 AM,Record time off,,1/5/2025,8,Public holiday on off day,Staff 7,Staff 7@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,8/23/2025,5/15/2025 11:23 PM
+5/16/2025 7:06:08 AM,Apply for time off,2 Hours,,,,Staff 29,Staff 29@nus.edu.sg,16/5/2025,16/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,5/16/2025 12:06 AM
+5/19/2025 6:32:57 AM,Apply for time off,PM,,,,Staff 10,Staff 10@nus.edu.sg,19/5/2025,19/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/18/2025 11:33 PM
+5/19/2025 6:34:07 AM,Apply for time off,PM,,,,Staff 11,Staff 11@nus.edu.sg,23/5/2025,23/5/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,5/18/2025 11:34 PM
+5/19/2025 6:35:03 AM,Apply for time off,2 Hours,,,,Staff 11,Staff 11@nus.edu.sg,16/5/2025,16/5/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,5/18/2025 11:35 PM
+5/19/2025 7:21:07 AM,Record time off,,17/5/2025,4,Supervision of PA system live testing & replacement of fire doors by SMM at Ventus,Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,8/23/2025,5/19/2025 12:21 AM
+5/19/2025 12:39:22 PM,Apply for time off,Full Day,,,clearing time off,Staff 16,Staff 16@nus.edu.sg,21/5/2025,22/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,5/19/2025 5:39 AM
+5/20/2025 5:56:10 AM,Record time off,,19/5/2025,5,E3 ACB and EMSB relay replacement works,Staff 9,Staff 9@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,8/20/2025,5/19/2025 10:56 PM
+5/20/2025 6:02:08 AM,Record time off,,19/5/2025,5,E3 2500A ACB replacement (6pm to 11pm),Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,8/20/2025,5/19/2025 11:02 PM
+5/20/2025 6:57:32 AM,Apply for time off,2 Hours,,,2hrs off,Staff 38,Staff 38@nus.edu.sg,20/5/2025,20/5/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,5/19/2025 11:57 PM
+5/21/2025 1:29:56 AM,Apply for time off,2 Hours,,,4pm to 6pm,Staff 42,Staff 42@nus.edu.sg,27/5/2025,27/5/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,5/20/2025 6:30 PM
+5/21/2025 4:10:01 AM,Apply for time off,PM,,,,Staff 43,Staff 43@nus.edu.sg,23/5/2025,23/5/2025,Pending,Staff 39,Staff 39@nus.edu.sg,,5/20/2025 9:10 PM
+5/21/2025 6:18:46 AM,Apply for time off,2 Hours,,,,Staff 30,Staff 30@nus.edu.sg,21/5/2025,21/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/20/2025 11:18 PM
+5/22/2025 6:45:47 AM,Apply for time off,PM,,,PM time off,Staff 1,Staff 1@nus.edu.sg,23/5/2025,23/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/21/2025 11:45 PM
+5/23/2025 12:32:48 AM,Record time off,,30/4/2025,15,Excess of OT hours month April 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,8/26/2025,5/22/2025 5:32 PM
+5/23/2025 12:33:55 AM,Record time off,,30/4/2025,2,Excess of OT month of April 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,8/26/2025,5/22/2025 5:33 PM
+5/23/2025 4:08:57 AM,Apply for time off,PM,,,,Staff 30,Staff 30@nus.edu.sg,23/5/2025,23/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/22/2025 9:09 PM
+5/23/2025 6:18:05 AM,Apply for time off,Full Day,,,Clearance of Off-in-Lieu,Staff 7,Staff 7@nus.edu.sg,3/6/2025,3/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/22/2025 11:18 PM
+5/23/2025 6:19:42 AM,Apply for time off,AM,,,Clearance of Off-in-lieu,Staff 7,Staff 7@nus.edu.sg,26/5/2025,26/5/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/22/2025 11:19 PM
+5/23/2025 6:46:56 AM,Record time off,,9/5/2025,3,2200-0100 MD2 CAHU-4-1 HRU 1 HRU tripped,Staff 17,Staff 17@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,8/27/2025,5/22/2025 11:47 PM
+5/23/2025 6:47:57 AM,Apply for time off,PM,,,Urgent time off PM due to housing matters,Staff 17,Staff 17@nus.edu.sg,21/5/2025,21/5/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,5/22/2025 11:48 PM
+5/26/2025 1:10:27 AM,Apply for time off,Full Day,,,Taking full day time-off (8 hours),Staff 18,Staff 18@nus.edu.sg,9/6/2025,9/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/25/2025 6:10 PM
+5/26/2025 6:26:37 AM,Apply for time off,Full Day,,,Clearing time off,Staff 16,Staff 16@nus.edu.sg,28/5/2025,29/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,5/25/2025 11:26 PM
+5/27/2025 12:48:33 AM,Apply for time off,Full Day,,,Time off ,Staff 15,Staff 15@nus.edu.sg,30/5/2025,30/5/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,5/26/2025 5:48 PM
+5/27/2025 11:49:28 AM,Apply for time off,2 Hours,,,2 Hr TO,Staff 19,Staff 19@nus.edu.sg,22/5/2025,22/5/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,5/27/2025 4:49 AM
+5/27/2025 11:51:14 AM,Record time off,,24/5/2025,7,MD6 L5 Misting,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,8/27/2025,5/27/2025 4:51 AM
+5/27/2025 12:39:22 PM,Record time off,,24/5/2025,7,MD6 L5 mould disinfestation,Staff 10,Staff 10@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,9/2/2025,5/27/2025 5:39 AM
+5/29/2025 2:24:52 AM,Record time off,,16/5/2025,4,Central Library Level 6 Automation fire incident.,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,8/30/2025,5/28/2025 7:24 PM
+5/29/2025 2:25:51 AM,Record time off,,20/5/2025,5,Central Library Level 6 Automation MSB cable replacement work.,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,8/30/2025,5/28/2025 7:25 PM
+5/29/2025 3:34:46 AM,Record time off,,28/5/2025,1,SDE4 Fire Alarm Activation,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,8/29/2025,5/28/2025 8:34 PM
+5/30/2025 11:05:45 AM,Apply for time off,Full Day,,,Clearance of off-in-lieu,Staff 7,Staff 7@nus.edu.sg,10/6/2025,10/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,5/30/2025 4:05 AM
+5/31/2025 6:43:09 AM,Record time off,,30/5/2025,7,"FC&ASD_AS4,AS5 & DECK",Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,9/2/2025,5/30/2025 11:43 PM
+6/2/2025 0:48,Record time off,,31/5/2025,5,EA Pre-FC 9am to 2pm,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,9/2/2025,6/1/2025 17:48
+6/2/2025 0:49,Record time off,,30/5/2025,9,FC & AS5 power shutdown ,Staff 36,Staff 36@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,9/2/2025,6/1/2025 17:49
+6/2/2025 0:49,Apply for time off,Full Day,,,Full Day Time Off,Staff 42,Staff 42@nus.edu.sg,6/6/2025,6/6/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,6/1/2025 17:49
+6/2/2025 1:18,Record time off,,30/5/2025,2,Support FC testing for AS4 and AS5,Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,9/2/2025,6/1/2025 18:18
+6/2/2025 1:23,Record time off,,31/5/2025,8,Support FC at AS7 and power shutdown.,Staff 37,Staff 37@nus.edu.sg,,,Approved,#N/A,#N/A,9/2/2025,6/1/2025 18:23
+6/2/2025 1:51,Apply for time off,PM,,,clear time off,Staff 16,Staff 16@nus.edu.sg,2/6/2025,2/6/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/1/2025 18:51
+6/2/2025 1:56,Record time off,,31/5/2025,30,Earned time off for the month of May 2025,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,9/2/2025,6/1/2025 18:56
+6/2/2025 1:56,Record time off,,31/5/2025,3,Earned time off for the month of May 2025,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,9/2/2025,6/1/2025 18:56
+6/2/2025 2:58,Apply for time off,AM,,,,Staff 32,Staff 32@nus.edu.sg,5/6/2025,5/6/2025,Approved,#N/A,#N/A,,6/1/2025 19:58
+6/2/2025 6:26,Record time off,,11/1/2025,5,Joint inspection with SMM for air con equipment at SNRSI,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,9/2/2025,6/1/2025 23:26
+6/2/2025 6:27,Record time off,,1/3/2025,2,attendance to the alarm activation at Tcoms,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,9/2/2025,6/1/2025 23:27
+6/2/2025 6:59,Record time off,,30/5/2025,4,Attendance for FC at AS4. AS5 & Deck Canteen,Staff 18,Staff 18@nus.edu.sg,,,Pending,#N/A,#N/A,,6/1/2025 23:59
+6/2/2025 7:00,Record time off,,31/5/2025,8,Attendance for FC and Power Shutdown at AS7,Staff 18,Staff 18@nus.edu.sg,,,Pending,#N/A,#N/A,,6/2/2025 0:00
+6/3/2025 1:44,Record time off,,30/5/2025,10,"FC Inspection and Electrical Shutdown coordination and standby (AS4, AS5 & Deck Canteen)",Staff 3,Staff 3@nus.edu.sg,,,Approved,#N/A,#N/A,9/3/2025,6/2/2025 18:44
+6/3/2025 1:46,Record time off,,31/5/2025,10,FC and Electrical shutdown coordination and standby (AS7),Staff 3,Staff 3@nus.edu.sg,,,Pending,#N/A,#N/A,,6/2/2025 18:46
+6/3/2025 5:11,Apply for time off,PM,,,,Staff 29,Staff 29@nus.edu.sg,3/6/2025,3/6/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/2/2025 22:11
+6/3/2025 9:54,Record time off,,2/6/2025,4,E6 Cargo lift Intercom issue ,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,9/4/2025,6/3/2025 2:54
+6/4/2025 4:35,Apply for time off,Full Day,,,Family matter.,Staff 27,Staff 27@nus.edu.sg,19/6/2025,19/6/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/3/2025 21:36
+6/4/2025 4:41,Record time off,,31/5/2025,25,Excess of OT hrs for the month of May 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,9/4/2025,6/3/2025 21:41
+6/4/2025 4:43,Record time off,,31/5/2025,2,Excess of OT hrs for the month of May 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,9/4/2025,6/3/2025 21:43
+6/4/2025 6:40,Apply for time off,PM,,,,Staff 43,Staff 43@nus.edu.sg,6/6/2025,6/6/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,6/3/2025 23:40
+6/4/2025 8:06,Record time off,,4/6/2025,20,23.5 actual hours. system only allows exact numbers. Mr.david please assist to edit 23.5. please refer to the hardcopy forms submitted,Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,9/16/2025,6/4/2025 1:06
+6/4/2025 12:31,Apply for time off,Full Day,,,Clearing time off,Staff 16,Staff 16@nus.edu.sg,9/6/2025,10/6/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/4/2025 5:32
+6/5/2025 8:50,Apply for time off,2 Hours,,,,Staff 30,Staff 30@nus.edu.sg,5/6/2025,5/6/2025,Approved,#N/A,#N/A,,6/5/2025 1:50
+6/6/2025 3:12,Apply for time off,Full Day,,,na,Staff 1,Staff 1@nus.edu.sg,9/6/2025,9/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,6/5/2025 20:12
+6/8/2025 2:24,Record time off,,7/6/2025,8,Hari Raya Haji,Staff 11,Staff 11@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,9/10/2025,6/7/2025 19:24
+6/8/2025 10:29,Apply for time off,2 Hours,,,2Hrs TO in the morning,Staff 19,Staff 19@nus.edu.sg,29/5/2025,29/5/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/8/2025 3:30
+6/8/2025 10:30,Apply for time off,2 Hours,,,2Hrs TO in the morning,Staff 19,Staff 19@nus.edu.sg,6/6/2025,6/6/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/8/2025 3:30
+6/8/2025 10:32,Record time off,,2/6/2025,2,DBS buildings power outage,Staff 19,Staff 19@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,9/10/2025,6/8/2025 3:32
+6/9/2025 2:25,Apply for time off,PM,,,Clearance of off-in-lieu,Staff 7,Staff 7@nus.edu.sg,13/6/2025,13/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,6/8/2025 19:25
+6/9/2025 2:27,Apply for time off,Full Day,,,Clearance of off-in-lieu,Staff 7,Staff 7@nus.edu.sg,17/6/2025,17/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,6/8/2025 19:27
+6/9/2025 2:27,Apply for time off,PM,,,Clearance of off-in-lieu,Staff 7,Staff 7@nus.edu.sg,20/6/2025,20/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,6/8/2025 19:27
+6/9/2025 9:58,Apply for time off,2 Hours,,,applying 2 hrs time off from 4pm to 6pm,Staff 25,Staff 25@nus.edu.sg,10/6/2025,10/6/2025,Approved,Staff 31,Staff 31@nus.edu.sg,,6/9/2025 2:58
+6/10/2025 2:38,Record time off,,9/6/2025,2,FR-AE-2506-01134 (E6 Level 5 door) Request by Mr Yong for AE to visit on site (Informed & supported by Mr Juraimi),Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,9/11/2025,6/9/2025 19:39
+6/10/2025 3:24,Record time off,,31/5/2025,9,AS7 FC & ASD,Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,9/16/2025,6/9/2025 20:25
+6/11/2025 1:21,Apply for time off,Full Day,,,,Staff 6,Staff 6@nus.edu.sg,16/6/2025,16/6/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,6/10/2025 18:21
+6/12/2025 0:48,Record time off,,10/6/2025,2,AS4 FC defects works testing,Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,9/16/2025,6/11/2025 17:48
+6/12/2025 5:44,Record time off,,16/6/2025,8,Cancellation of Time Off on 16th June 2025 (Mon) entry & reschedule to 23rd June 2025 (Mon),Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,9/16/2025,6/11/2025 22:45
+6/13/2025 7:39:30 AM,Apply for time off,Full Day,,,clearing time off,Staff 16,Staff 16@nus.edu.sg,20/6/2025,20/6/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/13/2025 12:39 AM
+6/16/2025 1:44:33 AM,Apply for time off,AM,,,,Staff 30,Staff 30@nus.edu.sg,13/6/2025,13/6/2025,Pending,Staff 5,Staff 5@nus.edu.sg,,6/15/2025 6:44 PM
+6/16/2025 2:17:45 AM,Apply for time off,Full Day,,,,Staff 6,Staff 6@nus.edu.sg,23/6/2025,23/6/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,6/15/2025 7:17 PM
+6/16/2025 2:24:24 AM,Apply for time off,Full Day,,,2 days TO,Staff 19,Staff 19@nus.edu.sg,13/3/2025,14/3/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/15/2025 7:24 PM
+6/16/2025 2:25:04 AM,Apply for time off,Full Day,,,1 day TO,Staff 19,Staff 19@nus.edu.sg,17/3/2025,17/3/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/15/2025 7:25 PM
+6/16/2025 2:26:01 AM,Apply for time off,Full Day,,,2 days TO,Staff 19,Staff 19@nus.edu.sg,25/9/2025,26/9/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/15/2025 7:26 PM
+6/16/2025 2:26:33 AM,Apply for time off,Full Day,,,1 day TO,Staff 19,Staff 19@nus.edu.sg,29/9/2025,29/9/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/15/2025 7:26 PM
+6/16/2025 3:01:06 AM,Apply for time off,Full Day,,,Full Day ,Staff 15,Staff 15@nus.edu.sg,19/6/2025,19/6/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/15/2025 8:01 PM
+6/17/2025 6:37:48 AM,Apply for time off,PM,,,Family matter.,Staff 27,Staff 27@nus.edu.sg,25/6/2025,25/6/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/16/2025 11:37 PM
+6/17/2025 6:39:12 AM,Apply for time off,Full Day,,,Family matter.,Staff 27,Staff 27@nus.edu.sg,26/6/2025,27/6/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/16/2025 11:39 PM
+6/17/2025 6:40:05 AM,Record time off,,16/6/2025,5,E6 Power Trip,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,9/17/2025,6/16/2025 11:40 PM
+6/17/2025 6:40:14 AM,Apply for time off,Full Day,,,Family matter.,Staff 27,Staff 27@nus.edu.sg,1/7/2025,1/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/16/2025 11:40 PM
+6/18/2025 1:23:34 AM,Apply for time off,2 Hours,,,Afternoon,Staff 11,Staff 11@nus.edu.sg,20/6/2025,20/6/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/17/2025 6:23 PM
+6/18/2025 1:43:02 AM,Apply for time off,PM,,,Family matter.,Staff 27,Staff 27@nus.edu.sg,7/7/2025,7/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/17/2025 6:43 PM
+6/18/2025 2:00:37 AM,Record time off,,16/6/2025,5,E6 Incomer 2 EFR replacement,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,9/24/2025,6/17/2025 7:00 PM
+6/20/2025 9:05:02 AM,Apply for time off,Full Day,,,Full day ,Staff 15,Staff 15@nus.edu.sg,23/6/2025,23/6/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/20/2025 2:05 AM
+6/23/2025 2:23:04 AM,Apply for time off,Full Day,,,NA,Staff 1,Staff 1@nus.edu.sg,24/6/2025,24/6/2025,Pending,#N/A,#N/A,,6/22/2025 7:23 PM
+6/23/2025 3:11:59 AM,Record time off,,21/6/2025,6,DBS tree planting event,Staff 32,Staff 32@nus.edu.sg,,,Approved,#N/A,#N/A,9/23/2025,6/22/2025 8:12 PM
+6/23/2025 3:19:40 AM,Apply for time off,AM,,,,Staff 32,Staff 32@nus.edu.sg,30/6/2025,30/6/2025,Approved,#N/A,#N/A,,6/22/2025 8:19 PM
+6/23/2025 6:31:38 AM,Apply for time off,Full Day,,,Clearing time off,Staff 16,Staff 16@nus.edu.sg,24/6/2025,26/6/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/22/2025 11:31 PM
+6/24/2025 8:43:51 AM,Record time off,,30/6/2025,4,"Hi Mr. David, as instructed i'm claiming another 4 hours for last month OT exceeding claim limit",Staff 4,Staff 4@nus.edu.sg,,,Approved,Staff 5,Staff 5@nus.edu.sg,10/18/2025,6/24/2025 1:43 AM
+6/25/2025 2:05:32 AM,Apply for time off,PM,,,,Staff 45,Staff 45@nus.edu.sg,26/6/2025,26/6/2025,Approved,#N/A,#N/A,,6/24/2025 7:05 PM
+6/25/2025 7:19:52 AM,Apply for time off,AM,,,AM Time off,Staff 4,Staff 4@nus.edu.sg,26/6/2025,26/6/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,6/25/2025 12:19 AM
+6/26/2025 1:10:03 AM,Apply for time off,PM,,,,Staff 11,Staff 11@nus.edu.sg,4/7/2025,4/7/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/25/2025 6:10 PM
+6/26/2025 3:41:56 AM,Record time off,,20/6/2025,2,Joint test on fire alarm system with lift homing for E6 & E7 (Kone & C&W lift team),Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,9/26/2025,6/25/2025 8:42 PM
+6/26/2025 5:48:13 AM,Record time off,,21/6/2025,5,Facilitate lift HOTO for NUS IT. (9am to 2pm),Staff 31,Staff 31@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,9/30/2025,6/25/2025 10:48 PM
+6/26/2025 8:15:11 AM,Apply for time off,Full Day,,,1 Day TO,Staff 19,Staff 19@nus.edu.sg,30/6/2025,30/6/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/26/2025 1:15 AM
+6/26/2025 8:16:32 AM,Apply for time off,2 Hours,,,2 Hrs TO from 1600 - 1800,Staff 19,Staff 19@nus.edu.sg,1/7/2025,1/7/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/26/2025 1:16 AM
+6/27/2025 2:25:43 AM,Apply for time off,PM,,,,Staff 8,Staff 8@nus.edu.sg,30/6/2025,30/6/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,6/26/2025 7:25 PM
+6/30/2025 12:49:21 AM,Record time off,,28/6/2025,5,FC testing for EA,Staff 39,Staff 39@nus.edu.sg,,,Approved,#N/A,#N/A,9/30/2025,6/29/2025 5:49 PM
+6/30/2025 12:50:09 AM,Apply for time off,PM,,,,Staff 39,Staff 39@nus.edu.sg,30/6/2025,30/6/2025,Approved,#N/A,#N/A,,6/29/2025 5:50 PM
+6/30/2025 4:09:38 AM,Apply for time off,Full Day,,,Clearing time off,Staff 16,Staff 16@nus.edu.sg,2/7/2025,2/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,6/29/2025 9:09 PM
+6/30/2025 7:39:26 AM,Record time off,,29/6/2025,10,FIRE CERTIFICATION & POWER SHUTDOWN AT MD3 & MD4,Staff 47,Staff 47@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,10/6/2025,6/30/2025 12:39 AM
+6/30/2025 7:40:30 AM,Record time off,,28/6/2025,3,FIRE CERTIFICATION & POWER SHUTDOWN AT MD3 & MD4,Staff 47,Staff 47@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,10/6/2025,6/30/2025 12:40 AM
+6/30/2025 7:41:52 AM,Apply for time off,2 Hours,,,2 hours time off,Staff 47,Staff 47@nus.edu.sg,30/6/2025,30/6/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,6/30/2025 12:41 AM
+6/30/2025 11:22:44 AM,Record time off,,30/6/2025,3,Amount of time off hours earned for June 2025,Staff 16,Staff 16@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,9/30/2025,6/30/2025 4:22 AM
+7/1/2025 0:30,Record time off,,29/6/2025,4,EA FC 9AM-1PM,Staff 9,Staff 9@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/1/2025,6/30/2025 5:30 PM
+7/1/2025 0:31,Record time off,,29/6/2025,8,"EA HT, LT and transformer servicing. 1pm-9pm",Staff 9,Staff 9@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/1/2025,6/30/2025 5:31 PM
+7/1/2025 1:44,Record time off,,28/6/2025,9,EA FC/Electrical Shutdown 9am to 9pm,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/1/2025,6/30/2025 6:44 PM
+7/2/2025 6:35,Record time off,,28/6/2025,10,EA FC + Shutdown,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/2/2025,7/1/2025 23:35
+7/2/2025 6:35,Record time off,,28/6/2025,2,EA FC + Shutdown,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/2/2025,7/1/2025 23:35
+7/2/2025 6:36,Record time off,,28/6/2025,10,EA FC + Shutdown,Staff 48,Staff 48@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/2/2025,7/1/2025 23:36
+7/2/2025 6:36,Record time off,,28/6/2025,2,EA FC + Shutdown,Staff 48,Staff 48@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/2/2025,7/1/2025 23:36
+7/2/2025 9:51,Apply for time off,Full Day,,,,Staff 6,Staff 6@nus.edu.sg,18/7/2025,18/7/2025,Pending,Staff 39,Staff 39@nus.edu.sg,,7/2/2025 2:51
+7/3/2025 6:07,Apply for time off,2 Hours,,,Clear time off. 4pm-6pm,Staff 9,Staff 9@nus.edu.sg,3/7/2025,3/7/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,7/2/2025 23:07
+7/3/2025 9:27,Apply for time off,Full Day,,,Off,Staff 47,Staff 47@nus.edu.sg,4/7/2025,4/7/2025,Pending,Staff 10,Staff 10@nus.edu.sg,,7/3/2025 2:27
+7/3/2025 10:50,Record time off,,28/6/2025,6,MD3/4 Fire Certification and Power Shutdown ,Staff 19,Staff 19@nus.edu.sg,,,Pending,Staff 10,Staff 10@nus.edu.sg,,7/3/2025 3:51
+7/5/2025 13:25,Record time off,,4/7/2025,6,Central Library FC pre-testing 6pm to 10pm,Staff 22,Staff 22@nus.edu.sg,,,Approved,#N/A,#N/A,10/5/2025,7/5/2025 6:25
+7/5/2025 13:26,Record time off,,5/7/2025,3,Taking over inspection of ERC-Tembusu Linkway at UTown 11am to 1pm,Staff 22,Staff 22@nus.edu.sg,,,Approved,#N/A,#N/A,10/5/2025,7/5/2025 6:26
+7/6/2025 12:08,Record time off,,28/6/2025,3,FIRE CERTIFICATION & POWER SHUTDOWN AT MD3 & MD4,Staff 10,Staff 10@nus.edu.sg,,,Approved,#N/A,#N/A,10/6/2025,7/6/2025 5:08
+7/6/2025 12:09,Apply for time off,Full Day,,,,Staff 10,Staff 10@nus.edu.sg,7/7/2025,7/7/2025,Approved,#N/A,#N/A,,7/6/2025 5:09
+7/6/2025 12:08,Record time off,,28/6/2025,10,FIRE CERTIFICATION & POWER SHUTDOWN AT MD3 & MD4,Staff 10,Staff 10@nus.edu.sg,,,Approved,#N/A,#N/A,10/6/2025,7/6/2025 5:09
+7/7/2025 0:32,Apply for time off,PM,,,Clear time off,Staff 40,Staff 40@nus.edu.sg,9/7/2025,9/7/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,7/6/2025 17:32
+7/7/2025 0:41,Record time off,,16/6/2025,5,E6 relay replacement,Staff 24,Staff 24@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/7/2025,7/6/2025 17:41
+7/7/2025 0:53,Apply for time off,PM,,,PM time off,Staff 24,Staff 24@nus.edu.sg,17/7/2025,17/7/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,7/6/2025 17:53
+7/7/2025 6:14,Apply for time off,Full Day,,,Clear time off,Staff 40,Staff 40@nus.edu.sg,23/7/2025,23/7/2025,Pending,Staff 39,Staff 39@nus.edu.sg,,7/6/2025 23:14
+7/7/2025 6:41,Apply for time off,Full Day,,,Full day off,Staff 19,Staff 19@nus.edu.sg,10/7/2025,10/7/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,7/6/2025 23:41
+7/7/2025 9:01,Apply for time off,Full Day,,,1 day Time Off,Staff 42,Staff 42@nus.edu.sg,23/7/2025,23/7/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,7/7/2025 2:01
+7/7/2025 13:23,Apply for time off,Full Day,,,Clearing of time off,Staff 16,Staff 16@nus.edu.sg,8/7/2025,8/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,7/7/2025 6:23
+7/8/2025 1:50,Record time off,,30/5/2025,4,"Support for FC at Deck Canteen, AS4 & AS5",Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 3,Staff 3@nus.edu.sg,10/8/2025,7/7/2025 18:50
+7/8/2025 1:53,Record time off,,31/5/2025,8,Support for FC & Power Shutdown at AS7,Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 3,Staff 3@nus.edu.sg,10/8/2025,7/7/2025 18:53
+7/8/2025 7:40,Apply for time off,2 Hours,,,2 hours off,Staff 47,Staff 47@nus.edu.sg,8/7/2025,8/7/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,7/8/2025 0:40
+7/8/2025 10:01,Record time off,,4/7/2025,6,Central Library Pre FC testing.,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/8/2025,7/8/2025 3:01
+7/8/2025 10:06,Record time off,,5/7/2025,10,Genset delivery & hook up works.,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/8/2025,7/8/2025 3:06
+7/9/2025 9:11,Record time off,,30/6/2025,10,Excess of OT hrs for the month of June 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/9/2025,7/9/2025 2:11
+7/9/2025 9:13,Record time off,,30/6/2025,6,Excess of OT hrs for the month of June 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/9/2025,7/9/2025 2:13
+7/9/2025 9:21,Record time off,,30/6/2025,6,Excess of OT hrs for the month of June 2025.,Staff 27,Staff 27@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/9/2025,7/9/2025 2:21
+7/11/2025 0:41,Apply for time off,PM,,,Clearing time off,Staff 22,Staff 22@nus.edu.sg,11/7/2025,11/7/2025,Pending,#N/A,#N/A,,7/10/2025 17:41
+7/11/2025 0:58,Apply for time off,2 Hours,,,,Staff 43,Staff 43@nus.edu.sg,17/7/2025,17/7/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,7/10/2025 17:58
+7/14/2025 1:58:36 AM,Record time off,,12/7/2025,5,Pre FC at E8 and rectification of EA FC findings,Staff 48,Staff 48@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/14/2025,7/13/2025 6:58 PM
+7/14/2025 2:34:16 AM,Apply for time off,Full Day,,,Family matter.,Staff 27,Staff 27@nus.edu.sg,23/7/2025,23/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,7/13/2025 7:34 PM
+7/14/2025 3:10:16 AM,Record time off,,8/7/2025,4,installation of Prof Kai's lab chiller electrical supply.,Staff 38,Staff 38@nus.edu.sg,,,Pending,Staff 10,Staff 10@nus.edu.sg,,7/13/2025 8:10 PM
+7/14/2025 4:06:56 AM,Apply for time off,Full Day,,,,Staff 4,Staff 4@nus.edu.sg,15/7/2025,15/7/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,7/13/2025 9:07 PM
+7/14/2025 8:14:24 AM,Record time off,,11/7/2025,6,Commencement 2025,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/14/2025,7/14/2025 1:14 AM
+7/14/2025 8:18:57 AM,Apply for time off,2 Hours,,,,Staff 29,Staff 29@nus.edu.sg,9/7/2025,9/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,7/14/2025 1:19 AM
+7/14/2025 8:58:58 AM,Apply for time off,Full Day,,,Clearing time off,Staff 16,Staff 16@nus.edu.sg,16/7/2025,17/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,7/14/2025 1:59 AM
+7/14/2025 10:04:50 AM,Record time off,,12/7/2025,8,UHall Weekend Works,Staff 8,Staff 8@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/14/2025,7/14/2025 3:04 AM
+7/14/2025 11:22:58 AM,Apply for time off,Full Day,,,,Staff 30,Staff 30@nus.edu.sg,15/7/2025,15/7/2025,Approved,Staff 3,Staff 3@nus.edu.sg,,7/14/2025 4:23 AM
+7/15/2025 1:19:23 AM,Record time off,,28/6/2025,3,EA lectrical shutdown 6pm to 9pm,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/15/2025,7/14/2025 6:19 PM
+7/15/2025 1:22:05 AM,Record time off,,12/7/2025,5,Pre FC at E8 and EA FC rectification work,Staff 42,Staff 42@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/18/2025,7/14/2025 6:22 PM
+7/15/2025 2:39:31 AM,Apply for time off,PM,,,Clearance of Time off,Staff 7,Staff 7@nus.edu.sg,1/8/2025,1/8/2025,Approved,#N/A,#N/A,,7/14/2025 7:39 PM
+7/15/2025 2:40:49 AM,Apply for time off,PM,,,Clearance of Time Off,Staff 7,Staff 7@nus.edu.sg,8/8/2025,8/8/2025,Approved,#N/A,#N/A,,7/14/2025 7:40 PM
+7/15/2025 9:55:22 AM,Apply for time off,Full Day,,,Clearing time off-in-lieu,Staff 18,Staff 18@nus.edu.sg,28/7/2025,28/7/2025,Approved,Staff 3,Staff 3@nus.edu.sg,,7/15/2025 2:55 AM
+7/16/2025 3:14:57 AM,Apply for time off,PM,,,na,Staff 1,Staff 1@nus.edu.sg,18/7/2025,18/7/2025,Approved,#N/A,#N/A,,7/15/2025 8:15 PM
+7/16/2025 4:42:06 AM,Record time off,,18/7/2025,8,1st submission request not reached to Mr Koo. Re-apply time off,Staff 6,Staff 6@nus.edu.sg,,,Approved,Staff 39,Staff 39@nus.edu.sg,10/16/2025,7/15/2025 9:42 PM
+7/16/2025 4:42:53 AM,Apply for time off,Full Day,,,,Staff 6,Staff 6@nus.edu.sg,18/7/2025,18/7/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,7/15/2025 9:42 PM
+7/16/2025 10:31:46 AM,Apply for time off,PM,,,,Staff 48,Staff 48@nus.edu.sg,4/8/2025,4/8/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,7/16/2025 3:32 AM
+7/16/2025 10:32:10 AM,Apply for time off,PM,,,,Staff 48,Staff 48@nus.edu.sg,13/8/2025,13/8/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,7/16/2025 3:32 AM
+7/17/2025 8:35:32 AM,Record time off,,4/7/2025,6,Pre FC testing at Central Library,Staff 29,Staff 29@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/21/2025,7/17/2025 1:35 AM
+7/18/2025 6:43:42 AM,Apply for time off,Full Day,,,Clearance of Time Off,Staff 7,Staff 7@nus.edu.sg,22/7/2025,22/7/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,7/17/2025 11:43 PM
+7/18/2025 6:44:30 AM,Apply for time off,Full Day,,,Clearance of Time Off,Staff 7,Staff 7@nus.edu.sg,29/7/2025,29/7/2025,Approved,Staff 5,Staff 5@nus.edu.sg,,7/17/2025 11:44 PM
+7/18/2025 9:32:20 AM,Apply for time off,AM,,,AM Time Off,Staff 42,Staff 42@nus.edu.sg,21/7/2025,21/7/2025,Approved,Staff 39,Staff 39@nus.edu.sg,,7/18/2025 2:32 AM
+7/21/2025 3:00:51 AM,Apply for time off,PM,,,Attend to Family matters,Staff 37,Staff 37@nus.edu.sg,21/7/2025,21/7/2025,Pending,#N/A,#N/A,,7/20/2025 8:00 PM
+7/21/2025 4:22:53 AM,Apply for time off,PM,,,,Staff 29,Staff 29@nus.edu.sg,21/7/2025,21/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,7/20/2025 9:22 PM
+7/22/2025 3:32:30 AM,Apply for time off,PM,,,Family matter.,Staff 27,Staff 27@nus.edu.sg,25/7/2025,25/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,7/21/2025 8:32 PM
+7/22/2025 6:56:00 AM,Apply for time off,Full Day,,,clear time off,Staff 16,Staff 16@nus.edu.sg,23/7/2025,24/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,7/21/2025 11:56 PM
+7/23/2025 3:02:47 AM,Record time off,,19/7/2025,5,S9 FC,Staff 47,Staff 47@nus.edu.sg,,,Approved,Staff 10,Staff 10@nus.edu.sg,10/25/2025,7/22/2025 8:02 PM
+7/23/2025 4:03:59 AM,Apply for time off,2 Hours,,,,Staff 30,Staff 30@nus.edu.sg,23/7/2025,23/7/2025,Approved,Staff 3,Staff 3@nus.edu.sg,,7/22/2025 9:04 PM
+7/23/2025 8:03:19 AM,Apply for time off,PM,,,,Staff 11,Staff 11@nus.edu.sg,25/7/2025,25/7/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,7/23/2025 1:03 AM
+7/23/2025 8:04:07 AM,Apply for time off,2 Hours,,,,Staff 4,Staff 4@nus.edu.sg,23/7/2025,23/7/2025,Pending,Staff 5,Staff 5@nus.edu.sg,,7/23/2025 1:04 AM
+7/24/2025 2:02:23 AM,Record time off,,23/7/2025,2,"AS4-FC retest to FA & PA, 6-8pm",Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 3,Staff 3@nus.edu.sg,10/24/2025,7/23/2025 7:02 PM
+7/24/2025 5:16:02 AM,Apply for time off,PM,,,,Staff 29,Staff 29@nus.edu.sg,24/7/2025,24/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,7/23/2025 10:16 PM
+7/24/2025 7:28:40 AM,Apply for time off,2 Hours,,,clearing time off,Staff 47,Staff 47@nus.edu.sg,24/7/2025,24/7/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,7/24/2025 12:28 AM
+7/28/2025 5:17:06 AM,Apply for time off,Full Day,,,Clearing time off,Staff 16,Staff 16@nus.edu.sg,31/7/2025,31/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,7/27/2025 10:17 PM
+7/28/2025 8:53:34 AM,Record time off,,10/7/2025,6,NUS Commencement 2025 Standby,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/28/2025,7/28/2025 1:53 AM
+7/28/2025 8:53:58 AM,Record time off,,11/7/2025,6,NUS Commencement 2025 Standby,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/28/2025,7/28/2025 1:54 AM
+7/28/2025 8:54:52 AM,Record time off,,12/7/2025,15,NUS Commencement 2025 Standby,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/28/2025,7/28/2025 1:54 AM
+7/28/2025 8:55:25 AM,Record time off,,14/7/2025,6,NUS Commencement 2025 Standby,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/28/2025,7/28/2025 1:55 AM
+7/28/2025 8:55:50 AM,Record time off,,16/7/2025,6,NUS Commencement 2025 Standby,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/28/2025,7/28/2025 1:55 AM
+7/28/2025 8:56:14 AM,Record time off,,17/7/2025,6,NUS Commencement 2025 Standby,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/28/2025,7/28/2025 1:56 AM
+7/28/2025 8:56:36 AM,Record time off,,18/7/2025,6,NUS Commencement 2025 Standby,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/28/2025,7/28/2025 1:56 AM
+7/28/2025 8:56:58 AM,Record time off,,19/7/2025,15,NUS Commencement 2025 Standby,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/28/2025,7/28/2025 1:57 AM
+7/28/2025 8:57:18 AM,Record time off,,20/7/2025,15,NUS Commencement 2025 Standby,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/28/2025,7/28/2025 1:57 AM
+7/28/2025 8:57:34 AM,Record time off,,21/7/2025,6,NUS Commencement 2025 Standby,Staff 26,Staff 26@nus.edu.sg,,,Approved,Staff 22,Staff 22@nus.edu.sg,10/28/2025,7/28/2025 1:57 AM
+7/29/2025 12:56:39 AM,Apply for time off,PM,,,Clear Time off,Staff 47,Staff 47@nus.edu.sg,29/7/2025,29/7/2025,Approved,Staff 10,Staff 10@nus.edu.sg,,7/28/2025 5:56 PM
+7/29/2025 1:54:36 AM,Record time off,,25/7/2025,8,Com2 power shutdown & FC inspection ,Staff 36,Staff 36@nus.edu.sg,,,Approved,Staff 3,Staff 3@nus.edu.sg,10/29/2025,7/28/2025 6:58 PM
+7/29/2025 2:42:09 AM,Record time off,,25/7/2025,8,"FC support for HSSML, BIZ2 and COM2, and ACB replacement",Staff 3,Staff 3@nus.edu.sg,,,Approved,#N/A,#N/A,10/29/2025,7/28/2025 7:47 PM
+7/29/2025 2:47:22 AM,Record time off,,25/7/2025,8,Fire Cert and ACB replacement for COM2,Staff 37,Staff 37@nus.edu.sg,,,Approved,Staff 3,Staff 3@nus.edu.sg,10/29/2025,7/28/2025 7:56 PM
+7/29/2025 9:02:40 AM,Record time off,,25/7/2025,9,"FC_Com2, Biz 2, HSSML inspection cum COM2 LTBOARD ACB  replacement",Staff 30,Staff 30@nus.edu.sg,,,Approved,Staff 3,Staff 3@nus.edu.sg,10/29/2025,7/29/2025 2:02 AM
+7/29/2025 10:09:50 AM,Apply for time off,Full Day,,,Apply full day time off.,Staff 26,Staff 26@nus.edu.sg,30/7/2025,30/7/2025,Approved,Staff 22,Staff 22@nus.edu.sg,,7/29/2025 3:09 AM
+7/29/2025 10:50:06 PM,Apply for time off,PM,,,Med appt at SNEC,Staff 37,Staff 37@nus.edu.sg,30/7/2025,30/7/2025,Approved,Staff 3,Staff 3@nus.edu.sg,,7/29/2025 3:50 PM
+7/29/2025 10:58:46 PM,Apply for time off,2 Hours,,,Med Appt,Staff 37,Staff 37@nus.edu.sg,30/7/2025,30/7/2025,Approved,Staff 3,Staff 3@nus.edu.sg,,7/29/2025 3:58 PM
+7/30/2025 7:06:21 AM,Record time off,,25/7/2025,8,"FC at HSSML, BIZ2 & COM2 and Power Shutdown at COM2",Staff 18,Staff 18@nus.edu.sg,,,Approved,Staff 3,Staff 3@nus.edu.sg,10/30/2025,7/30/2025 12:06 AM
+7/31/2025 12:49:31 AM,Apply for time off,Full Day,,,Family matter.,Staff 27,Staff 27@nus.edu.sg,28/8/2025,28/8/2025,Pending,Staff 22,Staff 22@nus.edu.sg,,7/30/2025 5:49 PM
