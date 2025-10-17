@@ -106,36 +106,38 @@ def get_staff_records(staff_name):
         if records.empty:
             return jsonify({"error": "No records found for this staff"}), 404
         
-        earned_hours = records["hours_earned"].fillna(0).sum()
-        time_off_claims = records["hours_to_clear_num"].fillna(0).sum()
-        
-        return jsonify({
-            "earned_hours": float(earned_hours),
-            "time_off_claims": float(time_off_claims)
-        })
+        records = records[[
+            "request_type", "date_earned", "approval_status", "expiry_date",
+            "supervisor_name", "hours_earned", "leave_description"
+        ]].fillna("")
+
+        return jsonify(records.to_dict(orient="records"))
     
     try:
-        cursor = connection.cursor()
+        cursor = connection.cursor(dictionary=True)
         query = """
             SELECT 
-                COALESCE(SUM(hours_earned), 0) as earned_hours,
-                COALESCE(SUM(hours_to_clear_num), 0) as time_off_claims
-            FROM time_off_records 
+                request_type,
+                date_earned,
+                approval_status,
+                expiry_date,
+                supervisor_name,
+                hours_earned,
+                leave_description
+            FROM time_off_records
             WHERE LOWER(staff_name) = LOWER(%s)
+            ORDER BY date_earned DESC
         """
         cursor.execute(query, (staff_name,))
-        result = cursor.fetchone()
+        records = cursor.fetchall()
         
         cursor.close()
         connection.close()
         
-        if not result:
+        if not records:
             return jsonify({"error": "No records found for this staff"}), 404
         
-        return jsonify({
-            "earned_hours": float(result[0]),
-            "time_off_claims": float(result[1])
-        })
+        return jsonify(records)
         
     except Error as e:
         connection.close()
