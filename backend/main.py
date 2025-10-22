@@ -97,51 +97,113 @@ def get_supervisors():
 @app.route("/api/staff/<staff_name>/records", methods=["GET"])
 def get_staff_records(staff_name):
     connection = get_db_connection()
-    
-    if not connection:
-        # Fallback to CSV
-        df["staff_name"] = df["staff_name"].astype(str).str.strip()
-        records = df[df["staff_name"].str.lower() == staff_name.lower()]
-        
-        if records.empty:
-            return jsonify({"error": "No records found for this staff"}), 404
-        
-        records = records[[
-            "request_type", "date_earned", "approval_status", "expiry_date",
-            "supervisor_name", "hours_earned", "leave_description"
-        ]].fillna("")
 
-        return jsonify(records.to_dict(orient="records"))
-    
+    desired_cols = [
+        # common
+        "request_type", "approval_status", "supervisor_name", "leave_description",
+        # extra work
+        "hours_earned", "date_earned", "expiry_date",
+        # time off
+        "hours_to_clear_num", "hours_to_clear", "start_date", "end_date", "date_to_clear",
+        # optional/debug
+        "created_date", "responder_email", "supervisor_email",
+    ]
+
+    if not connection:
+        # CSV fallback
+        df_local = df.copy()
+        df_local["staff_name"] = df_local["staff_name"].astype(str).str.strip()
+        records = df_local[df_local["staff_name"].str.lower() == staff_name.lower()]
+        if records.empty:
+            return jsonify([])  # return empty list instead of 404 so FE can render
+
+        existing = [c for c in desired_cols if c in records.columns]
+        out = records[existing].fillna("")
+        return jsonify(out.to_dict(orient="records"))
+
     try:
         cursor = connection.cursor(dictionary=True)
         query = """
-            SELECT 
+            SELECT
                 request_type,
-                date_earned,
                 approval_status,
-                expiry_date,
                 supervisor_name,
+                leave_description,
                 hours_earned,
-                leave_description
+                date_earned,
+                expiry_date,
+                hours_to_clear_num,
+                hours_to_clear,
+                start_date,
+                end_date,
+                created_date,
+                responder_email,
+                supervisor_email
             FROM time_off_records
             WHERE LOWER(staff_name) = LOWER(%s)
-            ORDER BY date_earned DESC
+            ORDER BY COALESCE(start_date, date_earned, created_date) DESC
         """
         cursor.execute(query, (staff_name,))
         records = cursor.fetchall()
-        
+
         cursor.close()
         connection.close()
-        
-        if not records:
-            return jsonify({"error": "No records found for this staff"}), 404
-        
-        return jsonify(records)
-        
+
+        return jsonify(records or [])
+
     except Error as e:
-        connection.close()
+        if connection:
+            connection.close()
         return jsonify({"error": str(e)}), 500
+
+# @app.route("/api/staff/<staff_name>/records", methods=["GET"])
+# def get_staff_records(staff_name):
+#     connection = get_db_connection()
+    
+#     if not connection:
+#         # Fallback to CSV
+#         df["staff_name"] = df["staff_name"].astype(str).str.strip()
+#         records = df[df["staff_name"].str.lower() == staff_name.lower()]
+        
+#         if records.empty:
+#             return jsonify({"error": "No records found for this staff"}), 404
+        
+#         records = records[[
+#             "request_type", "date_earned", "approval_status", "expiry_date",
+#             "supervisor_name", "hours_earned", "leave_description"
+#         ]].fillna("")
+
+#         return jsonify(records.to_dict(orient="records"))
+    
+#     try:
+#         cursor = connection.cursor(dictionary=True)
+#         query = """
+#             SELECT 
+#                 request_type,
+#                 date_earned,
+#                 approval_status,
+#                 expiry_date,
+#                 supervisor_name,
+#                 hours_earned,
+#                 leave_description
+#             FROM time_off_records
+#             WHERE LOWER(staff_name) = LOWER(%s)
+#             ORDER BY date_earned DESC
+#         """
+#         cursor.execute(query, (staff_name,))
+#         records = cursor.fetchall()
+        
+#         cursor.close()
+#         connection.close()
+        
+#         if not records:
+#             return jsonify({"error": "No records found for this staff"}), 404
+        
+#         return jsonify(records)
+        
+#     except Error as e:
+#         connection.close()
+#         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/staff/<staff_name>/balance", methods=["GET"])
 def get_staff_balance(staff_name):
