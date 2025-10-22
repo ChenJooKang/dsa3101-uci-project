@@ -268,7 +268,8 @@ def create_extra_work(staff_id):
     if not data:
         return jsonify({"error": "No data provided"}), 400
 
-    required_fields = ["hours_earned", "date_earned"]
+    # required_fields = ["hours_earned", "date_earned"]
+    required_fields = ["hours_to_clear_num", "start_date"]
     missing_fields = [field for field in required_fields if field not in data]
     if missing_fields:
         return jsonify({"error": f"Missing required fields: {missing_fields}"}), 400
