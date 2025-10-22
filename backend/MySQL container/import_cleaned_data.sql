@@ -18,6 +18,8 @@ CREATE TABLE time_off_records (
   responder_email VARCHAR(120) NULL,
   start_date DATE NULL,
   end_date DATE NULL,
+  start_time TIME NULL,
+  end_time TIME NULL,
   approval_status VARCHAR(50) NULL,
   supervisor_name VARCHAR(100) NULL,
   supervisor_email VARCHAR(120) NULL,
