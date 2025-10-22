@@ -169,7 +169,7 @@ def get_staff_balance(staff_name):
         query = """
             SELECT 
                 COALESCE(SUM(hours_earned), 0) as earned_hours,
-                COALESCE(SUM(hours_to_clear_num), 0) as used_hours
+                COALESCE(SUM(CASE WHEN approval_status = 'Approved' THEN hours_to_clear_num ELSE 0 END), 0) as used_hours
             FROM time_off_records 
             WHERE LOWER(staff_name) = LOWER(%s)
         """
