@@ -60,6 +60,28 @@ def find_last_entry(staff_id):
         print(f"Error querying database: {e}")
         connection.close()
         return {}
+    
+def log_supervisor_action(record_id, supervisor_name, staff_name, action_type, reason=None):
+    """Log supervisor actions (approve/reject/auto actions)"""
+    connection = get_db_connection()
+    if not connection:
+        print("Failed to connect to DB while logging action")
+        return
+
+    try:
+        cursor = connection.cursor()
+        cursor.execute("""
+            INSERT INTO supervisor_action_history 
+            (record_id, supervisor_name, staff_name, action_type, action_reason)
+            VALUES (%s, %s, %s, %s, %s)
+        """, (record_id, supervisor_name, staff_name, action_type, reason))
+        connection.commit()
+        cursor.close()
+        connection.close()
+    except Error as e:
+        print(f"Error logging supervisor action: {e}")
+        connection.close()
+
 
 @app.route("/supervisors", methods=["GET"])
 def get_supervisors():
@@ -454,6 +476,93 @@ def create_time_off(staff_id):
     except Error as e:
         connection.close()
         return jsonify({"error": f"Failed to create entry: {str(e)}"}), 500
+
+@app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
+def approve_request(record_id):
+    """Approve time-off or extra-work request"""
+    data = request.get_json() or {}
+    supervisor_name = data.get("supervisor_name", "")
+    reason = data.get("reason", None)
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        # confirm existence
+        cursor.execute("SELECT staff_name, approval_status FROM time_off_records WHERE id = %s", (record_id,))
+        record = cursor.fetchone()
+
+        if not record:
+            return jsonify({"error": "Record not found"}), 404
+        if record["approval_status"] == "Approved":
+            return jsonify({"message": "Already approved"}), 200
+
+        # update approval status
+        cursor.execute("""
+            UPDATE time_off_records
+            SET approval_status = 'Approved',
+                approval_flag = 1
+            WHERE id = %s
+        """, (record_id,))
+        connection.commit()
+
+        # log supervisor action
+        log_supervisor_action(record_id, supervisor_name, record["staff_name"], "Approved", reason)
+
+        cursor.close()
+        connection.close()
+        return jsonify({"message": f"Record {record_id} approved successfully"}), 200
+
+    except Error as e:
+        connection.close()
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/supervisor/reject/<int:record_id>", methods=["POST"])
+def reject_request(record_id):
+    """Reject time-off or extra-work request"""
+    data = request.get_json() or {}
+    supervisor_name = data.get("supervisor_name", "")
+    reason = data.get("reason", None)
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        # confirm existence
+        cursor.execute("SELECT staff_name, approval_status FROM time_off_records WHERE id = %s", (record_id,))
+        record = cursor.fetchone()
+
+        if not record:
+            return jsonify({"error": "Record not found"}), 404
+        if record["approval_status"] == "Rejected":
+            return jsonify({"message": "Already rejected"}), 200
+
+        # update approval status
+        cursor.execute("""
+            UPDATE time_off_records
+            SET approval_status = 'Rejected',
+                approval_flag = 0
+            WHERE id = %s
+        """, (record_id,))
+        connection.commit()
+
+        # log supervisor action
+        log_supervisor_action(record_id, supervisor_name, record["staff_name"], "Rejected", reason)
+
+        cursor.close()
+        connection.close()
+        return jsonify({"message": f"Record {record_id} rejected successfully"}), 200
+
+    except Error as e:
+        connection.close()
+        return jsonify({"error": str(e)}), 500
+
 
 #########################################
 #   Management Dashboard API Endpoints  #
