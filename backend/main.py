@@ -435,6 +435,484 @@ def create_time_off(staff_id):
         connection.close()
         return jsonify({"error": f"Failed to create entry: {str(e)}"}), 500
 
+#########################################
+#   Management Dashboard API Endpoints  #
+#########################################
+
+@app.route("/api/management/statistics", methods=["GET"])
+def get_management_statistics():
+    """
+    Returns high-level KPI statistics:
+    - approved_count
+    - pending_count
+    - rejected_count
+    - utilisation_rate (%)
+    """
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        # --- Approved count ---
+        cursor.execute("""
+            SELECT COUNT(is_application) AS approved_count
+            FROM time_off_records
+            WHERE is_application = 1 AND approval_status = 'Approved';
+        """)
+        approved = cursor.fetchone()["approved_count"]
+
+        # --- Pending count ---
+        cursor.execute("""
+            SELECT COUNT(is_application) AS pending_count
+            FROM time_off_records
+            WHERE is_application = 1 AND approval_status = 'Pending';
+        """)
+        pending = cursor.fetchone()["pending_count"]
+
+        # --- Rejected count ---
+        cursor.execute("""
+            SELECT COUNT(is_application) AS rejected_count
+            FROM time_off_records
+            WHERE is_application = 1 AND approval_status = 'Rejected';
+        """)
+        rejected = cursor.fetchone()["rejected_count"]
+
+        # --- Utilisation rate ---
+        cursor.execute("""
+            SELECT 
+                ROUND(approved.approved_count / total.total_count * 100, 1) AS utilisation_rate
+            FROM 
+                (SELECT COUNT(is_application) AS approved_count
+                 FROM time_off_records
+                 WHERE is_application = 1 AND approval_status = 'Approved') AS approved,
+                (SELECT COUNT(is_application) AS total_count
+                 FROM time_off_records
+                 WHERE is_application = 1) AS total;
+        """)
+        utilisation = cursor.fetchone()["utilisation_rate"]
+
+        cursor.close()
+        connection.close()
+
+        return jsonify({
+            "approved_count": approved,
+            "pending_count": pending,
+            "rejected_count": rejected,
+            "utilisation_rate": utilisation
+        })
+
+    except Exception as e:
+        if connection.is_connected():
+            connection.close()
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/management/utilisation/supervisor", methods=["GET"])
+def get_utilisation_by_supervisor():
+    """
+    Returns total earned vs taken hours per supervisor.
+    
+    """
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        query = """
+            SELECT 
+                supervisor_name AS name,
+                SUM(CASE 
+                        WHEN request_type = 'Record time off' 
+                             AND approval_status = 'Approved' 
+                        THEN hours_earned 
+                        ELSE 0 
+                    END) AS total_earned,
+                SUM(CASE 
+                        WHEN request_type = 'Apply for time off' 
+                             AND approval_status = 'Approved' 
+                        THEN hours_to_clear_num 
+                        ELSE 0 
+                    END) AS total_taken
+            FROM time_off_records
+            GROUP BY supervisor_name
+            HAVING name != ''
+            ORDER BY name;
+        """
+
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        # utilisation rate
+        for row in rows:
+            earned = float(row["total_earned"] or 0)
+            taken = float(row["total_taken"] or 0)
+            row["utilisation_rate"] = round((taken / earned) * 100, 1) if earned > 0 else 0.0
+
+        cursor.close()
+        connection.close()
+
+        return jsonify(rows)
+
+    except Exception as e:
+        if connection.is_connected():
+            connection.close()
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/management/utilisation/staff", methods=["GET"])
+def get_utilisation_by_staff():
+    """
+    Returns total earned vs taken hours per staff.
+    
+    """
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        query = """
+            SELECT 
+                staff_name AS name,
+                SUM(CASE 
+                        WHEN request_type = 'Record time off' 
+                             AND approval_status = 'Approved' 
+                        THEN hours_earned 
+                        ELSE 0 
+                    END) AS total_earned,
+                SUM(CASE 
+                        WHEN request_type = 'Apply for time off' 
+                             AND approval_status = 'Approved' 
+                        THEN hours_to_clear_num 
+                        ELSE 0 
+                    END) AS total_taken
+            FROM time_off_records
+            GROUP BY staff_name
+            HAVING name != ''
+            ORDER BY name;
+        """
+
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        # utilisation rate
+        for row in rows:
+            earned = float(row["total_earned"] or 0)
+            taken = float(row["total_taken"] or 0)
+            row["utilisation_rate"] = round((taken / earned) * 100, 1) if earned > 0 else 0.0
+
+        cursor.close()
+        connection.close()
+
+        return jsonify(rows)
+
+    except Exception as e:
+        if connection.is_connected():
+            connection.close()
+        return jsonify({"error": str(e)}), 500
+
+## expiry breakdown
+    
+@app.route("/api/management/claim_status_summary", methods=["GET"])
+def get_claim_status_summary():
+    """
+    Returns count of records grouped by claim_status.
+    """
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+        query = """
+            SELECT claim_status, COUNT(claim_status) AS count
+            FROM earned_claim_status
+            GROUP BY claim_status;
+        """
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        cursor.close()
+        connection.close()
+
+        return jsonify(rows)
+
+    except Exception as e:
+        if connection.is_connected():
+            connection.close()
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/management/timeoff_per_month", methods=["GET"])
+def get_timeoff_per_month():
+    """
+    Returns approved time-off requests per month (grouped by year and month).
+    Uses the 'title' column as the date field (request date).
+    
+    """
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        query = """
+            SELECT 
+                MONTH(title) AS month, 
+                YEAR(title) AS year,
+                COUNT(*) AS approved_request_per_month
+            FROM time_off_records
+            WHERE request_type = 'Apply for time off'
+              AND approval_status = 'Approved'
+            GROUP BY year, month
+            ORDER BY month;
+        """
+
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        # Optionally add month name for easier frontend display
+        for row in rows:
+            try:
+                month_num = int(row["month"])
+                row["month_name"] = datetime.date(1900, month_num, 1).strftime("%B")
+            except Exception:
+                row["month_name"] = None
+
+        cursor.close()
+        connection.close()
+
+        return jsonify(rows)
+
+    except Exception as e:
+        if connection.is_connected():
+            connection.close()
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/management/pending_count", methods=["GET"])
+def get_pending_count_by_supervisor():
+    """
+    Returns the count of pending requests per supervisor.
+    
+    """
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        query = """
+            SELECT 
+                COUNT(approval_status) AS pending_count, 
+                supervisor_name
+            FROM time_off_records
+            WHERE approval_status = 'Pending' 
+              AND supervisor_name != ''
+            GROUP BY supervisor_name;
+        """
+
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        cursor.close()
+        connection.close()
+
+        return jsonify(rows)
+
+    except Exception as e:
+        if connection.is_connected():
+            connection.close()
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/management/config", methods=["GET", "POST"])
+def manage_config():
+    """
+    Update configuration - Save new configurations eg max staff per day = 3
+    GET  → Fetch all system configurations
+    POST → Update or create configuration (e.g., max staff per day)
+    """
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        # --- GET configurations ---
+        if request.method == "GET":
+            cursor.execute("SELECT config_key, config_value, updated_at FROM system_config")
+            rows = cursor.fetchall()
+            cursor.close()
+            connection.close()
+            return jsonify(rows)
+
+        # --- POST (update/create config) ---
+        elif request.method == "POST":
+            data = request.get_json()
+            if not data or "config_key" not in data or "config_value" not in data:
+                return jsonify({"error": "Missing config_key or config_value"}), 400
+
+            config_key = data["config_key"]
+            config_value = str(data["config_value"])
+
+            # Upsert logic
+            cursor.execute("""
+                INSERT INTO system_config (config_key, config_value)
+                VALUES (%s, %s)
+                ON DUPLICATE KEY UPDATE config_value = VALUES(config_value);
+            """, (config_key, config_value))
+
+            connection.commit()
+            cursor.close()
+            connection.close()
+
+            return jsonify({"message": f"Configuration '{config_key}' updated to {config_value}"}), 200
+
+    except Error as e:
+        if connection.is_connected():
+            connection.close()
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/management/mappings", methods=["GET"])
+def get_staff_supervisor_mappings():
+    """
+    Returns the mapping between staff and supervisors.
+    
+    """
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        query = """
+            SELECT DISTINCT 
+                staff_name, 
+                supervisor_name
+            FROM time_off_records
+            WHERE staff_name != '' AND supervisor_name != ''
+            ORDER BY supervisor_name, staff_name;
+        """
+
+        cursor.execute(query)
+        mappings = cursor.fetchall()
+
+        cursor.close()
+        connection.close()
+
+        # Optional: group by supervisor for easier frontend rendering
+        grouped = {}
+        for row in mappings:
+            sup = row["supervisor_name"]
+            staff = row["staff_name"]
+            grouped.setdefault(sup, []).append(staff)
+
+        return jsonify(grouped)
+
+    except Error as e:
+        if connection.is_connected():
+            connection.close()
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/management/fullview", methods=["GET"])
+def get_full_view():
+    """
+    Returns the full view of all records from earned_claim_status table.
+    Supports:
+        - Filters: status, staff, supervisor
+        - Pagination: page, limit
+        - Sorting: sort_by, order (asc/desc)
+    """
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        # --- Pagination defaults ---
+        page = int(request.args.get("page", 1))
+        limit = int(request.args.get("limit", 50))
+        offset = (page - 1) * limit
+
+        # --- Filters ---
+        approval_status = request.args.get("status", "").strip()
+        staff_name = request.args.get("staff", "").strip()
+        supervisor_name = request.args.get("supervisor", "").strip()
+
+        # --- Sorting ---
+        sort_by = request.args.get("sort_by", "staff_name").strip()
+        order = request.args.get("order", "asc").lower()
+        valid_sort_columns = [
+            "staff_name", "supervisor_name", "approval_status", "claim_status",
+            "hours_earned", "hours_used", "expiry_date"
+        ]
+
+        if sort_by not in valid_sort_columns:
+            sort_by = "staff_name"  # fallback default
+
+        if order not in ["asc", "desc"]:
+            order = "asc"
+
+        # --- Base query ---
+        query = "SELECT * FROM earned_claim_status WHERE 1=1"
+        params = []
+
+        if approval_status:
+            query += " AND LOWER(approval_status) = LOWER(%s)"
+            params.append(approval_status)
+        if staff_name:
+            query += " AND LOWER(staff_name) = LOWER(%s)"
+            params.append(staff_name)
+        if supervisor_name:
+            query += " AND LOWER(supervisor_name) = LOWER(%s)"
+            params.append(supervisor_name)
+
+        # --- Count total records ---
+        count_query = f"SELECT COUNT(*) AS total FROM ({query}) AS sub"
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(count_query, params)
+        total = cursor.fetchone()["total"]
+
+        # --- Sorting + Pagination ---
+        query += f" ORDER BY {sort_by} {order.upper()} LIMIT %s OFFSET %s"
+        params.extend([limit, offset])
+
+        cursor.execute(query, params)
+        rows = cursor.fetchall()
+
+        cursor.close()
+        connection.close()
+
+        total_pages = (total + limit - 1) // limit
+
+        return jsonify({
+            "page": page,
+            "limit": limit,
+            "total_records": total,
+            "total_pages": total_pages,
+            "sort_by": sort_by,
+            "order": order,
+            "data": rows
+        })
+
+    except Exception as e:
+        if connection.is_connected():
+            connection.close()
+        return jsonify({"error": str(e)}), 500
+
 
 if __name__ == "__main__":
     app.run(debug=True, port=8000)
