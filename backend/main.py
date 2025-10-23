@@ -382,6 +382,26 @@ def create_time_off(staff_id):
 
         balance_after_claim = -hours_to_clear_num
 
+# Daily capacity check
+MAX_DAILY_TIME_OFF = 2  
+
+        if start_date:
+            cursor.execute("""
+                SELECT COUNT(*) AS count
+                FROM time_off_records
+                WHERE start_date = %s
+                  AND approval_status IN ('Pending', 'Approved')
+            """, (start_date,))
+            result = cursor.fetchone()
+
+            if result and result["count"] >= MAX_DAILY_TIME_OFF:
+                cursor.close()
+                connection.close()
+                return jsonify({
+                    "error": f"Time-off limit reached for {start_date}. "
+                             f"Maximum {MAX_DAILY_TIME_OFF} requests allowed per day."
+                }), 400
+
         insert_query = """
             INSERT INTO time_off_records 
             (title, request_type, hours_to_clear, staff_name, supervisor_name, supervisor_email, responder_email,
