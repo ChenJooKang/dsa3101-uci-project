@@ -45,6 +45,16 @@ CREATE TABLE earned_claim_status (
   supervisor_name VARCHAR(100) NULL
 );
 
+CREATE TABLE supervisor_action_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  record_id INT NOT NULL,
+  staff_name VARCHAR(100),
+  supervisor_name VARCHAR(100),
+  action_type VARCHAR(50),  -- 'Approved', 'Rejected', etc.
+  action_reason VARCHAR(255) NULL,
+  action_timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
 -- 3. Import Data from CSV Files
 
 -- 3.1 Import time_off_records
