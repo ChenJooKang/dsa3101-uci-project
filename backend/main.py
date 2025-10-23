@@ -382,8 +382,8 @@ def create_time_off(staff_id):
 
         balance_after_claim = -hours_to_clear_num
 
-# Daily capacity check
-MAX_DAILY_TIME_OFF = 2  
+        # Daily capacity check
+        MAX_DAILY_TIME_OFF = 2  
 
         if start_date:
             cursor.execute("""
