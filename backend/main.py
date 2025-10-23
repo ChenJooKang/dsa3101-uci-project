@@ -435,6 +435,71 @@ def create_time_off(staff_id):
         connection.close()
         return jsonify({"error": f"Failed to create entry: {str(e)}"}), 500
 
+@app.route("/api/staff/<staff_name>/cancel", methods=["PATCH"])
+def cancel_pending_request(staff_name):
+    data = request.get_json()
+    if not data:
+        return jsonify({"error": "Missing JSON body"}), 400
+
+    request_type = data.get("request_type")
+    created_date = data.get("created_date")
+    leave_description = data.get("leave_description", "")
+
+    if not request_type or not created_date:
+        return jsonify({"error": "Missing 'request_type' or 'created_date'"}), 400
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        # Check if record exists and if status is pending
+        cursor.execute("""
+            SELECT approval_status 
+            FROM time_off_records
+            WHERE LOWER(staff_name) = LOWER(%s)
+              AND request_type = %s
+              AND created_date = %s
+              AND COALESCE(leave_description, '') = %s
+        """, (staff_name, request_type, created_date, leave_description))
+        record = cursor.fetchone()
+
+        if not record:
+            cursor.close()
+            connection.close()
+            return jsonify({"error": "Record not found"}), 404
+
+        if record["approval_status"].lower() != "pending":
+            cursor.close()
+            connection.close()
+            return jsonify({"error": "Only pending requests can be cancelled"}), 400
+
+        # Update status to cancelled
+        cursor.execute("""
+            UPDATE time_off_records
+            SET approval_status = 'Cancelled'
+            WHERE LOWER(staff_name) = LOWER(%s)
+              AND request_type = %s
+              AND created_date = %s
+              AND COALESCE(leave_description, '') = %s
+              AND approval_status = 'Pending'
+        """, (staff_name, request_type, created_date, leave_description))
+        connection.commit()
+
+        cursor.close()
+        connection.close()
+
+        return jsonify({
+            "message": f"Cancelled {request_type} entry created on {created_date}"
+        }), 200
+
+    except Error as e:
+        if connection.is_connected():
+            connection.close()
+        return jsonify({"error": f"Failed to cancel record: {e}"}), 500
+
 
 if __name__ == "__main__":
     app.run(debug=True, port=8000)
