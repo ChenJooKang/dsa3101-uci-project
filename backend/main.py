@@ -299,10 +299,10 @@ def create_extra_work(staff_id):
         insert_query = """
             INSERT INTO time_off_records 
             (title, request_type, staff_name, supervisor_name, supervisor_email, responder_email,
-            leave_type, hours_earned, date_earned, expiry_date, 
+            hours_earned, date_earned, expiry_date, 
             leave_description, approval_status, approval_flag, 
             is_application, created_date, hours_to_clear_num, start_time, end_time)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
 
         values = (
@@ -312,7 +312,6 @@ def create_extra_work(staff_id):
             data.get("supervisor_name", last_entry.get("supervisor_name", "")),
             data.get("supervisor_email", last_entry.get("supervisor_email", "")),
             data.get("responder_email", last_entry.get("responder_email", "")),
-            "Extra Work",
             data.get("hours_earned"),
             data.get("date_earned"),
             data.get("expiry_date"),
@@ -386,7 +385,7 @@ def create_time_off(staff_id):
         insert_query = """
             INSERT INTO time_off_records 
             (title, request_type, hours_to_clear, staff_name, supervisor_name, supervisor_email, responder_email,
-            leave_type, hours_earned, date_earned, expiry_date, 
+            hours_earned, date_earned, expiry_date, 
             leave_description, approval_status, approval_flag, 
             is_application, created_date, hours_to_clear_num, start_date, end_date, leave_duration_days, balance_after_claim,
             start_time, end_time)
@@ -402,7 +401,6 @@ def create_time_off(staff_id):
             data.get("supervisor_name", last_entry.get("supervisor_name", "")),
             data.get("supervisor_email", last_entry.get("supervisor_email", "")),
             data.get("responder_email", last_entry.get("responder_email", "")),
-            "Time Off",
             None,
             None,
             None,
