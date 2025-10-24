@@ -72,7 +72,7 @@ def show_calendar_tab(_unused_staff_id: int = 0):
     col1.metric(
         "🎯 Can Claim Now", 
         f"{claimable:.1f} h",
-        help="Currently available non-expired credits"
+        help="Currently unclaimed non-expired credits"
     )
     col2.metric(
         "📥 Valid Earned Hours", 
