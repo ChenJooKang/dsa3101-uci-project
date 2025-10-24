@@ -1,227 +1,438 @@
 # This file handles data fetching — all communication with backend.
-
+import os
+import requests
 import streamlit as st
-from datetime import date
 import pandas as pd
+from datetime import date as _date, datetime as _dt
 from .helpers import (
-    DATE_FMT, today, parse_date, add_months, days_until,
-    status_color, STATUS_MAP, COLOR_PALETTE, today
+    DATE_FMT, status_color, COLOR_PALETTE,
+    # optional imports below (remove if unused)
+    today, parse_date, add_months, days_until, STATUS_MAP
 )
-from datetime import timedelta
 
-# holds all the mock database logic (to be replaced by API calls later)
-def ensure_db():
-    if "db" not in st.session_state:
-        st.session_state.db = {"earned": [], "claims": [], "next_id": 1}
+API_BASE = os.getenv("UCI_API_BASE", "http://localhost:8000")
 
-def DB():
-    return st.session_state.db
+def _me_name() -> str:
+    # Set this once at login, e.g. st.session_state["staff_name"] = "Staff 31"
+    return (st.session_state.get("staff_name") or "Staff 31").strip()
 
-def _new_id():
-    db = DB()
-    nid = db["next_id"]
-    db["next_id"] += 1
-    return nid
+def _norm_date_yyyy_mm_dd(d):
+    if d is None:
+        return None
+    if isinstance(d, (_date, _dt)):
+        return d.strftime("%Y-%m-%d")
+    # assume string; trim to YYYY-MM-DD if needed
+    return str(d)[:10]
 
-# to be removed after connecting with real backend
-# Need to add GET /api/supervisors to fetch supervisor dynamically once backend API integrated
-def seed_data(staff_id: int):
-    db = DB()
-    if db["earned"] or db["claims"]:
-        return
-    d1 = today().replace(day=2)
-    d2 = today().replace(day=min(10, 28))
-    # Hardcoded dates
-    work_date = today() - timedelta(days=7)         # 1 week ago
-    approval_date = today() - timedelta(days=6)     # 6 days ago
-    expiry_date = approval_date + timedelta(days=90)
 
-    db["earned"].append({
-        "id": _new_id(), "staff_id": staff_id, "date": work_date, "hours": 3.0,
-        "status": "Approved",
-        "approval_date": approval_date,
-        "expiry_date": expiry_date,
-        "supervisor": "Jane Doe", "description": "Event duty",
-        "start_time": "18:00", "end_time": "20:00" }
-    )
+def _fmt_date_YMD(s):
+    """Parse many date formats → 'YYYY-MM-DD' or None."""
+    # Try standard YYYY-MM-DD format first
+    d = pd.to_datetime(s, format='%Y-%m-%d', errors="coerce")
     
-    db["earned"].append({
-        "id": _new_id(), "staff_id": staff_id, "date": d2, "hours": 2.5,
-        "status": "Pending", "expiry_date": add_months(d2, 3),
-        "supervisor": "John Tan", "description": "Open house",
-        "start_time": "18:00", "end_time": "20:00"
-    })
-    d3 = today().replace(day=min(18, 28))
-    db["claims"].append({
-        "id": _new_id(), "staff_id": staff_id, "date": d3, "duration_hours": 2.0,
-        "status": "Approved", "supervisor": "Jane Doe", "reason": "Errand",
-        "start_time": "18:00", "end_time": "20:00"
-    })
+    # If that fails, try dayfirst format (DD/MM/YYYY)
+    if pd.isnull(d):
+        d = pd.to_datetime(s, dayfirst=True, errors="coerce")
+    
+    return d.strftime(DATE_FMT) if pd.notnull(d) else None
 
-# # to replace with GET /balance 
-# def get_balance(staff_id: int):
-#     db = DB()
-#     earned = sum(e["hours"] for e in db["earned"] if e["staff_id"]==staff_id and e["status"]=="Approved")
-#     used   = sum(c["duration_hours"] for c in db["claims"] if c["staff_id"]==staff_id and c["status"]=="Approved")
-#     remaining = max(0.0, earned - used)
-#     expiring = []
-#     for e in db["earned"]:
-#         if e["staff_id"]==staff_id and e["status"] in {"Approved","Pending"}:
-#             dl = days_until(e["expiry_date"])
-#             if 0 <= dl <= 14:
-#                 expiring.append({"hours": e["hours"], "date": e["expiry_date"].strftime(DATE_FMT),
-#                                  "days_left": dl, "status": e["status"]})
-#     return {"earned": round(earned,2), "used": round(used,2),
-#             "remaining": round(remaining,2), "expiring_soon": expiring}
-def compute_expiry(e):
-    approval_base = e.get("approval_date", e["date"])
-    return approval_base + timedelta(days=90)
 
-def get_balance(staff_id: int):
-    db = DB()
-    earned = sum(e["hours"] for e in db["earned"] if e["staff_id"]==staff_id and e["status"]=="Approved")
-    used   = sum(c["duration_hours"] for c in db["claims"] if c["staff_id"]==staff_id and c["status"]=="Approved")
-    remaining = max(0.0, earned - used)
-    expiring = []
-    for e in db["earned"]:
-        if e["staff_id"] == staff_id and e["status"] in {"Approved", "Pending"}:
-            expiry_base = e.get("approval_date", e["date"])
-            expiry_date = expiry_base + timedelta(days=90)
-            dl = days_until(expiry_date)
-            if 0 <= dl <= 90:
-                expiring.append({
-                    "hours": e["hours"],
-                    "date": expiry_date.strftime(DATE_FMT),
-                    "days_left": dl,
-                    "status": e["status"]
-                })
+# Need to add GET /api/supervisors to fetch supervisor dynamically once backend API integrated
+def get_staff_supervisors() -> list[dict]:
+    """
+    Returns a list like:
+        [ {"supervisor_name": "Jane Doe", "supervisor_email": "jane@org.com"}, ... ]
+    Scoped to the currently logged-in staff.
+    Falls back to global /supervisors if needed.
+    """
+    me = _me_name()
 
-    return {
-    "earned": round(earned, 2),
-    "used": round(used, 2),
-    "remaining": round(remaining, 2),
-    "expiring_soon": expiring
-}
+    # 1) Try to derive from this staff’s records (best: shows only their actual supervisors)
+    try:
+        r = requests.get(f"{API_BASE}/api/staff/{requests.utils.quote(me)}/records", timeout=10)
+        r.raise_for_status()
+        recs = r.json() or []
+        if recs:
+            df = pd.DataFrame(recs)
+            cols = [c for c in ["supervisor_name", "supervisor_email"] if c in df.columns]
+            if cols:
+                out = (
+                    df[cols]
+                    .dropna(subset=["supervisor_name"])
+                    .drop_duplicates()
+                    .sort_values(by="supervisor_name")
+                    .to_dict(orient="records")
+                )
+                if out:
+                    return out
+    except Exception:
+        pass
 
-# ---- Capacity limit for time-off ----
-DAILY_TIMEOFF_LIMIT = 2
+    # 2) Fallback to global list from backend /supervisors (names only)
+    try:
+        r = requests.get(f"{API_BASE}/supervisors", timeout=10)
+        r.raise_for_status()
+        sup = r.json() or []  # [{'supervisor_name': '...'}]
+        # normalize to include email key for UI consistency
+        return [
+            {"supervisor_name": s.get("supervisor_name", ""), "supervisor_email": s.get("supervisor_email", "")}
+            for s in sup if s.get("supervisor_name")
+        ]
+    except Exception:
+        return []
+    
+def get_staff_records(staff_id: int) -> list[dict]:
+    """Fetch all records for the current staff member."""
+    me = _me_name()
+    try:
+        r = requests.get(f"{API_BASE}/api/staff/{requests.utils.quote(me)}/records", timeout=15)
+        r.raise_for_status()
+        return r.json() or []
+    except Exception:
+        return []
 
-def timeoff_count_on(day: date) -> int:
-    db = DB()
-    return sum(1 for c in db["claims"] if c["date"] == day and c.get("status") in {"Pending", "Approved"})
 
-# to replace with GET /check_capacity?date=YYYY-MM-DD to check backend if date is full
-def day_is_full(day: date) -> bool:
-    return timeoff_count_on(day) >= DAILY_TIMEOFF_LIMIT
+# -------------------- READS --------------------
 
-# ---- Calendar events & day details ----
 # to replace with GET/events to fetch all approved/pending/expired events for calendar
+def get_balance(staff_id: int):
+    me = _me_name()
+    r = requests.get(f"{API_BASE}/api/staff/{requests.utils.quote(me)}/balance", timeout=10)
+    r.raise_for_status()
+    data = r.json()
+    
+    # Handle both old and new response formats
+    return {
+        "earned": float(data.get("earned_hours") or data.get("earned", 0)),
+        "used": float(data.get("used_hours") or data.get("used", 0)),
+        "remaining": float(data.get("remaining_hours") or data.get("remaining", 0)),
+        "earned_hours": float(data.get("earned_hours") or data.get("earned", 0)),
+        "used_hours": float(data.get("used_hours") or data.get("used", 0)),
+        "total_approved_claims": float(data.get("total_approved_claims", 0)),
+        "remaining_hours": float(data.get("remaining_hours") or data.get("remaining", 0)),
+        "balance": float(data.get("balance", 0)),
+        "expired_hours": float(data.get("expired_hours", 0)),
+        "total_non_expired_hours": float(data.get("total_non_expired_hours", 0)),
+        "claimable_hours": float(data.get("claimable_hours", 0)),
+        "overclaimed_hours": float(data.get("overclaimed_hours", 0)),
+        "fifo_breakdown": data.get("fifo_breakdown", []),
+        "expiring_soon": data.get("expiring_soon", []),
+    }
+
 def get_calendar_events(staff_id: int):
-    db = DB()
+    """Fetch all calendar events for the staff member including earned hours, time off, and expiry markers."""
+    me = _me_name()
+    r = requests.get(f"{API_BASE}/api/staff/{requests.utils.quote(me)}/records", timeout=15)
+    r.raise_for_status()
+    recs = r.json()
+    
+    # Get capacity data
+    capacity_data = get_calendar_capacity()
+    fully_booked_dates = set(capacity_data.get("fully_booked_dates", []))
+    
     events = []
-    for e in db["earned"]:
-        if e["staff_id"] != staff_id: 
-            continue
-        label_status = "(pending)" if e["status"] == "Pending" else ""
+    
+    # Add fully booked date markers
+    for date_str in fully_booked_dates:
         events.append({
-            "title": f"💼 Earned {e['hours']}h {label_status}".strip(),
-            "start": e["date"].strftime(DATE_FMT),
-            "color": status_color(e["status"]),
+            "title": f"{STATUS_MAP['FullyBooked']['icon']} Fully Booked",
+            "start": date_str,
+            "color": STATUS_MAP["FullyBooked"]["color"],
+            "status": "FullyBooked",
         })
-        exp_label = "🕓 Expiry " + (f"(pending) {e['hours']}h" if e["status"]=="Pending" else f"{e['hours']}h")
-        events.append({
-            "title": exp_label,
-            "start": e["expiry_date"].strftime(DATE_FMT),
-            "color": COLOR_PALETTE["expiring_soon"],
-        })
-    for c in db["claims"]:
-        if c["staff_id"] != staff_id: 
-            continue
-        events.append({
-            "title": f"{STATUS_MAP[c['status']]['icon']} Time Off {c['duration_hours']}h",
-            "start": c["date"].strftime(DATE_FMT),
-            "color": status_color(c["status"])
-        })
-    # fully-booked flags (global)
-    counts = {}
-    for c in db["claims"]:
-        if c.get("status") in {"Pending", "Approved"}:
-            counts[c["date"]] = counts.get(c["date"], 0) + 1
-    for d, cnt in counts.items():
-        if cnt >= DAILY_TIMEOFF_LIMIT:
-            fb = STATUS_MAP["FullyBooked"]
-            events.append({"title": f"{fb['icon']} Fully booked ({cnt}/{DAILY_TIMEOFF_LIMIT})",
-                           "start": d.strftime(DATE_FMT), "color": fb["color"]})
+        
+    for rec in recs:
+        status = rec.get("approval_status", "Pending")
+        hours_earned = rec.get("hours_earned")
+        date_earned = rec.get("date_earned")
+        expiry_date = rec.get("expiry_date")
+
+        # Earned credits → on date_earned
+        if hours_earned and date_earned:
+            # Build title with status indicator
+            icon = STATUS_MAP.get(status, STATUS_MAP["Pending"])["icon"]
+            title = f"{icon} Earned {hours_earned}h"
+            
+            events.append({
+                "title": title,
+                "start": pd.to_datetime(date_earned).strftime(DATE_FMT),
+                "color": status_color(status),
+                "status": status,
+            })
+
+        # Only show expiry markers for approved credits
+        if hours_earned and expiry_date and status == "Approved":
+            events.append({
+                "title": f"{STATUS_MAP['Expiring']['icon']} Expiry {hours_earned}h",
+                "start": pd.to_datetime(expiry_date).strftime(DATE_FMT),
+                "color": STATUS_MAP["Expiring"]["color"],
+                "status": "Expiring",
+            })
+
+        # Time off events
+        if (rec.get("request_type") or "").strip() == "Apply for time off":
+            start = rec.get("start_date")
+            end = rec.get("end_date")
+            
+            if start:
+                start_fmt = _fmt_date_YMD(start)
+                if start_fmt:
+                    hrs = rec.get("hours_to_clear_num")
+                    
+                    # Build title with status indicator
+                    icon = STATUS_MAP.get(status, STATUS_MAP["Pending"])["icon"]
+                    title = f"{icon} Time Off"
+                    
+                    try:
+                        if hrs is not None:
+                            title += f" {float(hrs):.1f}h"
+                    except Exception:
+                        pass
+                    
+                    # Single day event
+                    if not end or start == end:
+                        events.append({
+                            "title": title,
+                            "start": start_fmt,
+                            "color": status_color(status),
+                            "status": status,
+                        })
+                    # Multi-day event  
+                    else:
+                        end_fmt = _fmt_date_YMD(end)
+                        if end_fmt:
+                            events.append({
+                                "title": title,
+                                "start": start_fmt,
+                                "end": end_fmt,
+                                "color": status_color(status),
+                                "status": status,
+                            })
+
     return events
 
 # to replace with GET/events?date=YYYY-MM-DD to fetch dday-specific events
-def get_day_events_df(staff_id: int, day: date):
-    db = DB()
-    rows = []
+def get_day_events_df(staff_id: int, day: _date):
+    me = _me_name()
+    r = requests.get(f"{API_BASE}/api/staff/{requests.utils.quote(me)}/records", timeout=15)
+    r.raise_for_status()
+    recs = r.json()
     ds = day.strftime(DATE_FMT)
-    for e in db["earned"]:
-        if e["staff_id"]==staff_id and e["date"].strftime(DATE_FMT)==ds:
-            rows.append({
-                "date": ds, "type":"Extra Work", "hours": e["hours"], "status": e["status"],
-                "supervisor": e.get("supervisor",""), "description": e.get("description",""),
-                "expiry_date": e["expiry_date"].strftime(DATE_FMT),
-                "start_time": e.get("start_time",""), "end_time": e.get("end_time",""),
-            })
-        if e["staff_id"]==staff_id and e["expiry_date"].strftime(DATE_FMT)==ds:
-            rows.append({
-                "date": ds, "type":"Expiry", "hours": e["hours"], "status": "ExpiringSoon",
-                "supervisor": "", "notes": "", "expiry_date": "", "start_time": "", "end_time": "",
-            })
-    for c in db["claims"]:
-        if c["staff_id"]==staff_id and c["date"].strftime(DATE_FMT)==ds:
-            rows.append({
-                "date": ds, "type":"Time Off", "hours": c["duration_hours"], "status": c["status"],
-                "supervisor": c.get("supervisor",""), "description": c.get("reason",""),
-                "expiry_date": "", "start_time": c.get("start_time",""), "end_time": c.get("end_time",""),
-            })
+    rows = []
+
+    for rec in recs:
+        status = rec.get("approval_status", "Pending")
+        supervisor = rec.get("supervisor_name", "") or ""
+        description = rec.get("leave_description", "") or ""
+
+        # Earned on selected day
+        if rec.get("date_earned"):
+            d = pd.to_datetime(rec["date_earned"]).strftime(DATE_FMT)
+            if d == ds:
+                rows.append({
+                    "date": ds,
+                    "type": "Extra Work",
+                    "hours": float(rec.get("hours_earned") or 0),
+                    "status": status,
+                    "supervisor": supervisor,
+                    "description": description,
+                    "expiry_date": pd.to_datetime(rec["expiry_date"]).strftime(DATE_FMT)
+                    if rec.get("expiry_date") else "",
+                    "start_time": "",
+                    "end_time": ""
+                })
+
+        # Expiry on selected day
+        if rec.get("expiry_date"):
+            d = pd.to_datetime(rec["expiry_date"]).strftime(DATE_FMT)
+            if d == ds:
+                rows.append({
+                    "date": ds,
+                    "type": "Expiry",
+                    "hours": float(rec.get("hours_earned") or 0),
+                    "status": "ExpiringSoon",
+                    "supervisor": "",
+                    "description": "",
+                    "expiry_date": "",
+                    "start_time": "",
+                    "end_time": ""
+                })
+        
+        # --- Time Off on selected day (using start_date/end_date) ---
+        if (rec.get("request_type") or "").strip() == "Apply for time off":
+            start = rec.get("start_date")
+            end = rec.get("end_date")
+            start_fmt = _fmt_date_YMD(start) if start else None
+            end_fmt = _fmt_date_YMD(end) if end else None
+            
+            # Check if the selected day falls within the time-off period
+            if start_fmt and end_fmt:
+                # Multi-day time off that includes the selected day
+                if start_fmt <= ds <= end_fmt:
+                    rows.append({
+                        "date": ds, "type": "Time Off",
+                        "hours": float(rec.get("hours_to_clear_num") or 0),
+                        "status": status, "supervisor": supervisor,
+                        "description": description,
+                        "expiry_date": "", "start_time": "", "end_time": ""
+                    })
+            elif start_fmt == ds:
+                # Single day time off on the selected day
+                rows.append({
+                    "date": ds, "type": "Time Off",
+                    "hours": float(rec.get("hours_to_clear_num") or 0),
+                    "status": status, "supervisor": supervisor,
+                    "description": description,
+                    "expiry_date": "", "start_time": "", "end_time": ""
+                })
+
     return pd.DataFrame(rows)
 
-# ---- Create records ----
+
+# -------------------- WRITES --------------------
+
 # to replace with POST /extra_work to submit extra duty record to execute the HTTP request
 # this function now implements the backend request
 def create_extra_work(payload: dict):
-    db = DB()
-    d = parse_date(payload["date_done"])
-    hours = float(payload["hours"])
-    rec = {
-        "id": _new_id(), "staff_id": payload["staff_id"], "date": d,
-        "hours": hours, "status": "Pending",
-        "expiry_date": add_months(d, 3),
-        "supervisor": payload.get("supervisor",""), "description": payload.get("description",""),
-        "start_time": payload.get("start_time",""), "end_time": payload.get("end_time",""),
+    """
+    POST /api/staff/<staff_id>/extra_work
+    Required: hours_earned (float), date_earned (YYYY-MM-DD)
+    Optional: supervisor_name, supervisor_email, responder_email, expiry_date, leave_description
+    """
+    
+    me = _me_name()
+    
+    hours_earned = float(payload["hours_earned"])
+    date_earned = _norm_date_yyyy_mm_dd(payload["date_earned"])
+    supervisor_name = payload.get("supervisor_name", "")
+    supervisor_email = payload.get("supervisor_email", "")
+    responder_email = payload.get("responder_email", "")
+    expiry_date = _norm_date_yyyy_mm_dd(payload.get("expiry_date"))
+
+    # If you want to auto-compute expiry (+90 days) when not provided:
+    if expiry_date is None and date_earned:
+        try:
+            expiry_date = add_months(_dt.strptime(date_earned, "%Y-%m-%d").date(), 3).strftime("%Y-%m-%d")
+        except Exception as e:
+            expiry_date = None
+
+    body = {
+        "hours_earned": hours_earned,
+        "date_earned": date_earned,
+        "supervisor_name": supervisor_name,
+        "supervisor_email": supervisor_email,
+        "responder_email": responder_email,
+        "expiry_date": expiry_date,
+        "leave_description": payload.get("leave_description", ""),
+        "start_time": payload.get("start_time"),  
+        "end_time": payload.get("end_time"),      
     }
-    db["earned"].append(rec)
-    return {"ok": True, "record_id": rec["id"], "expiry_date": rec["expiry_date"].strftime(DATE_FMT)}
+
+    url = f"{API_BASE}/api/staff/{requests.utils.quote(me)}/extra_work"
+
+    try:
+        resp = requests.post(url, json=body, timeout=15)
+        if not resp.ok:
+            # Try to extract clear error details
+            try:
+                err = resp.json()
+            except Exception:
+                err = {"error": resp.text or "HTTP error"}
+            return {
+                "ok": False,
+                "status": resp.status_code,
+                "message": err.get("message") or err.get("error") or "HTTP request failed",
+                "details": err,
+            }
+        return resp.json()  # {"message": "...", "id": <new_id>}
+    
+    except requests.RequestException as e:
+        return {"ok": False, "error": "NETWORK_ERROR", "message": str(e)}
+
 
 # to replace with POST /timeoff to submit time-off request
 def create_timeoff(payload: dict):
-    db = DB()
-    d = parse_date(payload["date"])
-    if day_is_full(d):
-        return {"ok": False, "error": "LIMIT",
-                "message": f"Fully booked: {d.strftime(DATE_FMT)} ({timeoff_count_on(d)}/{DAILY_TIMEOFF_LIMIT})."}
-    duration = float(payload["duration_hours"])
-    rec = {
-        "id": _new_id(), "staff_id": payload["staff_id"], "date": d,
-        "duration_hours": duration, "status": "Pending",
-        "supervisor": payload.get("supervisor",""), "reason": payload.get("reason",""),
-        "start_time": payload.get("start_time",""), "end_time": payload.get("end_time",""),
-    }
-    db["claims"].append(rec)
-    return {"ok": True, "claim_id": rec["id"], "status": "Pending"}
+    """
+    POST /api/staff/<staff_id>/time_off
+    Required: hours_to_clear_num (int/float), date_to_clear (YYYY-MM-DD)
+    Optional: hours_to_clear, start_date, end_date, supervisor_name, supervisor_email, responder_email
+    """
+    me = _me_name()
+    hours_to_clear_num = float(payload["hours_to_clear_num"])
+    date_to_clear = _norm_date_yyyy_mm_dd(payload["date_to_clear"])
 
-# replace w ith POST /approve_extra_work to approve an extra work record
-def approve_extra_work(record_id: int):
-    db = DB()
-    for rec in db["earned"]:
-        if rec["id"] == record_id:
-            rec["status"] = "Approved"
-            rec["approval_date"] = today()  # or any date
-            rec["expiry_date"] = add_months(today(), 3)
-            return {"ok": True}
-    return {"ok": False, "error": "Not found"}
+    body = {
+        "hours_to_clear": payload.get("hours_to_clear", ""),  # "Full Day"/"AM"/"PM"/"4 Hours"
+        "hours_to_clear_num": hours_to_clear_num,
+        "date_to_clear": date_to_clear,
+        "start_date": _norm_date_yyyy_mm_dd(payload.get("start_date")),
+        "end_date": _norm_date_yyyy_mm_dd(payload.get("end_date")),
+        "start_time": payload.get("start_time"),  # ← THIS LINE
+        "end_time": payload.get("end_time"),      # ← THIS LINE
+        "supervisor_name": payload.get("supervisor_name", ""),
+        "supervisor_email": payload.get("supervisor_email", ""),
+        "responder_email": payload.get("responder_email", ""),
+    }
+
+    url = f"{API_BASE}/api/staff/{requests.utils.quote(me)}/time_off"
+    try:
+        resp = requests.post(url, json=body, timeout=15)
+        resp.raise_for_status()
+        return resp.json()  # {"message": "...", "id": <new_id>}
+    except requests.HTTPError as e:
+        try:
+            return {"ok": False, **resp.json()}
+        except Exception:
+            return {"ok": False, "error": "HTTP_ERROR", "message": str(e)}
+    except Exception as e:
+        return {"ok": False, "error": "NETWORK_ERROR", "message": str(e)}
+
+
+# TIME OFF CAP PER DAY REMOVED BECAUSE NO BE SUPPORT YET
+def get_calendar_capacity(start_date=None, end_date=None):
+    """
+    Fetch dates that are fully booked.
+    Returns: {"max_capacity": int, "fully_booked_dates": [list of date strings]}
+    """
+    params = {}
+    if start_date:
+        params["start_date"] = start_date.strftime("%Y-%m-%d") if isinstance(start_date, _date) else start_date
+    if end_date:
+        params["end_date"] = end_date.strftime("%Y-%m-%d") if isinstance(end_date, _date) else end_date
+    
+    try:
+        r = requests.get(f"{API_BASE}/api/calendar/capacity", params=params, timeout=10)
+        r.raise_for_status()
+        return r.json()
+    except Exception as e:
+        print(f"Error fetching calendar capacity: {e}")
+        return {"max_capacity": 2, "fully_booked_dates": []}
+    
+
+# -------------------- PATCH --------------------
+def cancel_pending_request(record_id: int):
+    """
+    Cancel a pending request by ID.
+    PATCH /api/records/<record_id>/cancel
+    """
+    url = f"{API_BASE}/api/records/{record_id}/cancel"
+    
+    try:
+        resp = requests.patch(url, timeout=15)
+        
+        if not resp.ok:
+            try:
+                err = resp.json()
+            except Exception:
+                err = {"error": resp.text or "HTTP error"}
+            
+            return {
+                "ok": False,
+                "message": err.get("message") or err.get("error") or "Failed to cancel request"
+            }
+        
+        result = resp.json()
+        return {"ok": True, "message": result.get("message", "Request cancelled successfully")}
+        
+    except requests.RequestException as e:
+        return {"ok": False, "error": "NETWORK_ERROR", "message": str(e)}
