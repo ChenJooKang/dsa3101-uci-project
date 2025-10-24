@@ -355,9 +355,8 @@ def admin_page():
     page_content = "<h1>Admin Panel</h1><p>Only admins can see this page.</p>"
     return render_template_string(HTML_LAYOUT.replace('{% block content %}{% endblock %}', page_content))
 
-#Endpoints
+# ------ staff endpoints ------
 @app.route("/supervisors", methods=["GET"])
-@role_required('supervisor')
 def get_supervisors():
     connection = get_db_connection()
     
@@ -390,8 +389,73 @@ def get_supervisors():
         connection.close()
         return jsonify({"error": str(e)}), 500
 
+# @app.route("/api/staff/<staff_name>/records", methods=["GET"])
+# @role_required('admin')
+# def get_staff_records(staff_name):
+#     connection = get_db_connection()
+
+#     desired_cols = [
+#         # common
+#         "request_type", "approval_status", "supervisor_name", "leave_description",
+#         # extra work
+#         "hours_earned", "date_earned", "expiry_date",
+#         # time off
+#         "hours_to_clear_num", "hours_to_clear", "start_date", "end_date", "date_to_clear",
+#         # optional/debug
+#         "created_date", "responder_email", "supervisor_email",
+#     ]
+
+#     if not connection:
+#         # CSV fallback
+#         df_local = df.copy()
+#         df_local["staff_name"] = df_local["staff_name"].astype(str).str.strip()
+#         records = df_local[df_local["staff_name"].str.lower() == staff_name.lower()]
+#         if records.empty:
+#             return jsonify([])  # return empty list instead of 404 so FE can render
+
+#         existing = [c for c in desired_cols if c in records.columns]
+#         out = records[existing].fillna("")
+#         return jsonify(out.to_dict(orient="records"))
+
+#     try:
+#         cursor = connection.cursor(dictionary=True)
+#         query = """
+#             SELECT
+#                 request_type,
+#                 approval_status,
+#                 supervisor_name,
+#                 leave_description,
+#                 hours_earned,
+#                 date_earned,
+#                 expiry_date,
+#                 hours_to_clear_num,
+#                 hours_to_clear,
+#                 start_date,
+#                 end_date,
+#                 start_time,
+#                 end_time,
+#                 created_date,
+#                 responder_email,
+#                 supervisor_email
+#             FROM time_off_records
+#             WHERE LOWER(staff_name) = LOWER(%s)
+#             ORDER BY COALESCE(start_date, date_earned, created_date) DESC
+#         """
+#         cursor.execute(query, (staff_name,))
+#         records = cursor.fetchall()
+
+#         cursor.close()
+#         connection.close()
+
+#         return jsonify(records or [])
+
+#     except Error as e:
+#         if connection:
+#             connection.close()
+#         return jsonify({"error": str(e)}), 500
+
+# NEW
 @app.route("/api/staff/<staff_name>/records", methods=["GET"])
-@role_required('admin')
 def get_staff_records(staff_name):
     connection = get_db_connection()
 
@@ -412,7 +476,7 @@ def get_staff_records(staff_name):
         df_local["staff_name"] = df_local["staff_name"].astype(str).str.strip()
         records = df_local[df_local["staff_name"].str.lower() == staff_name.lower()]
         if records.empty:
-            return jsonify([])  # return empty list instead of 404 so FE can render
+            return jsonify([])
 
         existing = [c for c in desired_cols if c in records.columns]
         out = records[existing].fillna("")
@@ -422,6 +486,7 @@ def get_staff_records(staff_name):
         cursor = connection.cursor(dictionary=True)
         query = """
             SELECT
+                id,  
                 request_type,
                 approval_status,
                 supervisor_name,
@@ -437,10 +502,16 @@ def get_staff_records(staff_name):
                 end_time,
                 created_date,
                 responder_email,
-                supervisor_email
+                supervisor_email,
+                leave_duration_days
             FROM time_off_records
             WHERE LOWER(staff_name) = LOWER(%s)
-            ORDER BY COALESCE(start_date, date_earned, created_date) DESC
+            ORDER BY 
+                COALESCE(
+                    CAST(start_date AS DATETIME), 
+                    CAST(date_earned AS DATETIME), 
+                    created_date
+                ) DESC
         """
         cursor.execute(query, (staff_name,))
         records = cursor.fetchall()
@@ -448,131 +519,397 @@ def get_staff_records(staff_name):
         cursor.close()
         connection.close()
 
+        # Convert non-JSON-serializable types to strings
+        for record in records:
+            for key, value in record.items():
+                if value is None:
+                    record[key] = None
+                elif isinstance(value, datetime.datetime):
+                    record[key] = value.isoformat()
+                elif isinstance(value, datetime.date):
+                    record[key] = value.isoformat()
+                elif isinstance(value, datetime.time):
+                    # Handle datetime.time objects
+                    record[key] = value.strftime("%H:%M:%S")
+                elif isinstance(value, datetime.timedelta):
+                    # FIXED: Check if this is a time field (start_time/end_time)
+                    if key in ['start_time', 'end_time']:
+                        # Convert timedelta to HH:MM:SS format
+                        total_seconds = int(value.total_seconds())
+                        hours = total_seconds // 3600
+                        minutes = (total_seconds % 3600) // 60
+                        seconds = total_seconds % 60
+                        record[key] = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+                    else:
+                        # For other timedelta fields (like leave_duration_days), keep as days
+                        record[key] = value.days
+
         return jsonify(records or [])
 
     except Error as e:
-        if connection:
+        print(f"Error in get_staff_records: {e}")
+        import traceback
+        traceback.print_exc()
+        
+        if connection and connection.is_connected():
             connection.close()
         return jsonify({"error": str(e)}), 500
 
+# @app.route("/api/staff/<staff_name>/balance", methods=["GET"])
+# @role_required('admin')
+# def get_staff_balance(staff_name):
+#     connection = get_db_connection()
+    
+#     if not connection:
+#         # Fallback to CSV
+#         records = df[df["staff_name"].str.lower() == staff_name.lower()]
+        
+#         if records.empty:
+#             return jsonify({"error": "No records found for this staff"}), 404
+        
+#         earned = records[
+#             (records["request_type"].str.contains("Record", case=False, na=False)) &
+#             (records["approval_status"] == "Approved")
+#         ].copy()
+
+#         claims = records[
+#             (records["request_type"].str.contains("Apply", case=False, na=False)) &
+#             (records["approval_status"] == "Approved")
+#         ].copy()
+#     else:
+#         try:
+#             cursor = connection.cursor(dictionary=True)
+
+#             # Earned (approved extra work)
+#             cursor.execute("""
+#                 SELECT date_earned, expiry_date, hours_earned
+#                 FROM time_off_records
+#                 WHERE LOWER(staff_name) = LOWER(%s)
+#                   AND request_type = 'Record time off'
+#                   AND approval_status = 'Approved'
+#                 ORDER BY expiry_date ASC
+#             """, (staff_name,))
+#             earned = pd.DataFrame(cursor.fetchall())
+
+#             # Claimed (approved time off)
+#             cursor.execute("""
+#                 SELECT start_date, hours_to_clear_num
+#                 FROM time_off_records
+#                 WHERE LOWER(staff_name) = LOWER(%s)
+#                   AND request_type = 'Apply for time off'
+#                   AND approval_status = 'Approved'
+#                 ORDER BY start_date ASC
+#             """, (staff_name,))
+#             claims = pd.DataFrame(cursor.fetchall())
+
+#             cursor.close()
+#             connection.close()
+
+#         except Error as e:
+#             if connection.is_connected():
+#                 connection.close()
+#             return jsonify({"error": f"Database query failed: {e}"}), 500
+            
+#     if earned.empty:
+#         return jsonify({
+#             "earned_hours": 0,
+#             "used_hours": 0,
+#             "remaining_hours": 0,
+#             "expired_hours": 0,
+#             "fifo_breakdown": []
+#         })
+
+#     earned["remaining_hours"] = earned["hours_earned"].fillna(0)
+#     earned["expiry_date"] = pd.to_datetime(earned["expiry_date"], errors="coerce")
+
+#     used_total = 0
+#     results = []
+#     today = datetime.datetime.now().date()
+
+#     if not claims.empty:
+#         for _, claim in claims.iterrows():
+#             hours_to_clear = claim["hours_to_clear_num"]
+#             claim_date = claim["start_date"]
+
+#             for idx, row in earned.iterrows():
+#                 if hours_to_clear <= 0:
+#                     break
+#                 if pd.notna(row["expiry_date"]) and claim_date > row["expiry_date"]:
+#                     continue  # expired
+#                 if earned.at[idx, "remaining_hours"] > 0:
+#                     deduct = min(earned.at[idx, "remaining_hours"], hours_to_clear)
+#                     earned.at[idx, "remaining_hours"] -= deduct
+#                     hours_to_clear -= deduct
+#                     used_total += deduct
+#                     results.append({
+#                         "date_earned": str(row["date_earned"]),
+#                         "expiry_date": str(row["expiry_date"]),
+#                         "hours_deducted": deduct,
+#                         "remaining_hours_after": earned.at[idx, "remaining_hours"]
+#                     })
+
+#     earned_total = earned["hours_earned"].sum()
+#     remaining_total = earned["remaining_hours"].sum()
+
+#     # expired (unused past expiry)
+#     expired = earned[
+#         (earned["remaining_hours"] > 0) &
+#         (earned["expiry_date"].notna()) &
+#         (earned["expiry_date"].dt.date < today)
+#     ]
+#     expired_total = expired["remaining_hours"].sum()
+
+#     # valid (still claimable)
+#     claimable_total = remaining_total - expired_total
+
+#     return jsonify({
+#         "earned_hours": float(earned_total),
+#         "used_hours": float(used_total),
+#         "remaining_hours": float(remaining_total),
+#         "expired_hours": float(expired_total),
+#         "claimable_hours": float(claimable_total),
+#         "fifo_breakdown": results
+#     })                
+
+# NEW
 @app.route("/api/staff/<staff_name>/balance", methods=["GET"])
-@role_required('admin')
 def get_staff_balance(staff_name):
     connection = get_db_connection()
     
     if not connection:
-        # Fallback to CSV
-        records = df[df["staff_name"].str.lower() == staff_name.lower()]
-        
-        if records.empty:
-            return jsonify({"error": "No records found for this staff"}), 404
-        
-        earned = records[
-            (records["request_type"].str.contains("Record", case=False, na=False)) &
-            (records["approval_status"] == "Approved")
-        ].copy()
+        return jsonify({"error": "Database connection failed"}), 500
+    
+    try:
+        cursor = connection.cursor(dictionary=True)
 
-        claims = records[
-            (records["request_type"].str.contains("Apply", case=False, na=False)) &
-            (records["approval_status"] == "Approved")
-        ].copy()
-    else:
-        try:
-            cursor = connection.cursor(dictionary=True)
+        # Earned (approved extra work)
+        cursor.execute("""
+            SELECT id, date_earned, expiry_date, hours_earned
+            FROM time_off_records
+            WHERE LOWER(staff_name) = LOWER(%s)
+              AND request_type = 'Record time off'
+              AND approval_status = 'Approved'
+              AND hours_earned IS NOT NULL
+            ORDER BY expiry_date ASC, date_earned ASC, id ASC
+        """, (staff_name,))
+        earned_rows = cursor.fetchall()
 
-            # Earned (approved extra work)
-            cursor.execute("""
-                SELECT date_earned, expiry_date, hours_earned
-                FROM time_off_records
-                WHERE LOWER(staff_name) = LOWER(%s)
-                  AND request_type = 'Record time off'
-                  AND approval_status = 'Approved'
-                ORDER BY expiry_date ASC
-            """, (staff_name,))
-            earned = pd.DataFrame(cursor.fetchall())
+        # ONLY Approved claims
+        cursor.execute("""
+            SELECT id, start_date, hours_to_clear_num
+            FROM time_off_records
+            WHERE LOWER(staff_name) = LOWER(%s)
+              AND request_type = 'Apply for time off'
+              AND approval_status = 'Approved'
+              AND hours_to_clear_num IS NOT NULL
+            ORDER BY start_date ASC
+        """, (staff_name,))
+        claims_rows = cursor.fetchall()
 
-            # Claimed (approved time off)
-            cursor.execute("""
-                SELECT start_date, hours_to_clear_num
-                FROM time_off_records
-                WHERE LOWER(staff_name) = LOWER(%s)
-                  AND request_type = 'Apply for time off'
-                  AND approval_status = 'Approved'
-                ORDER BY start_date ASC
-            """, (staff_name,))
-            claims = pd.DataFrame(cursor.fetchall())
+        cursor.close()
+        connection.close()
 
-            cursor.close()
+        # Convert to DataFrames
+        earned = pd.DataFrame(earned_rows) if earned_rows else pd.DataFrame()
+        claims = pd.DataFrame(claims_rows) if claims_rows else pd.DataFrame()
+
+    except Error as e:
+        if connection and connection.is_connected():
             connection.close()
-
-        except Error as e:
-            if connection.is_connected():
-                connection.close()
-            return jsonify({"error": f"Database query failed: {e}"}), 500
+        print(f"Database error in get_staff_balance: {e}")
+        return jsonify({"error": f"Database query failed: {str(e)}"}), 500
             
     if earned.empty:
+        # If no earned credits but there are approved claims, all claims are overclaims
+        total_approved_claims = float(claims["hours_to_clear_num"].sum()) if not claims.empty else 0.0
         return jsonify({
-            "earned_hours": 0,
-            "used_hours": 0,
-            "remaining_hours": 0,
-            "expired_hours": 0,
+            "earned_hours": 0.0,
+            "used_hours": 0.0,
+            "total_approved_claims": round(total_approved_claims, 2),
+            "remaining_hours": 0.0,
+            "balance": round(-total_approved_claims, 2),
+            "expired_hours": 0.0,
+            "total_non_expired_hours": 0.0,
+            "claimable_hours": 0.0,
+            "overclaimed_hours": round(total_approved_claims, 2),
             "fifo_breakdown": []
         })
 
-    earned["remaining_hours"] = earned["hours_earned"].fillna(0)
+    # Ensure numeric types and date parsing
+    earned["hours_earned"] = pd.to_numeric(earned["hours_earned"], errors='coerce').fillna(0)
+    earned["remaining_hours"] = earned["hours_earned"].copy()
+    earned["used_hours"] = 0.0
+    earned["id"] = earned["id"].astype(int)
+    earned["date_earned"] = pd.to_datetime(earned["date_earned"], errors="coerce")
     earned["expiry_date"] = pd.to_datetime(earned["expiry_date"], errors="coerce")
 
-    used_total = 0
+    used_total = 0.0
+    total_approved_claims = 0.0  # Track ALL approved claims
+    overclaimed_total = 0.0  # Track hours that couldn't be allocated due to expiry
     results = []
     today = datetime.datetime.now().date()
 
+    # FIFO allocation: respect expiry dates
     if not claims.empty:
+        claims["hours_to_clear_num"] = pd.to_numeric(claims["hours_to_clear_num"], errors='coerce').fillna(0)
+        claims["start_date"] = pd.to_datetime(claims["start_date"], errors="coerce")
+        
+        # Calculate total approved claims
+        total_approved_claims = float(claims["hours_to_clear_num"].sum())
+        
         for _, claim in claims.iterrows():
-            hours_to_clear = claim["hours_to_clear_num"]
+            hours_to_clear = float(claim["hours_to_clear_num"])
             claim_date = claim["start_date"]
-
+            
+            if pd.isna(claim_date):
+                continue
+            
+            # Try to deduct from earned credits (FIFO order)
             for idx, row in earned.iterrows():
-                if hours_to_clear <= 0:
+                if hours_to_clear <= 1e-9:
                     break
-                if pd.notna(row["expiry_date"]) and claim_date > row["expiry_date"]:
-                    continue  # expired
-                if earned.at[idx, "remaining_hours"] > 0:
+                
+                # KEY: Can only claim if the credit hasn't expired at the time of the claim
+                if pd.notna(row["expiry_date"]) and claim_date.date() > row["expiry_date"].date():
+                    continue  # This credit expired before the claim - cannot use
+                
+                if earned.at[idx, "remaining_hours"] > 1e-9:
                     deduct = min(earned.at[idx, "remaining_hours"], hours_to_clear)
                     earned.at[idx, "remaining_hours"] -= deduct
+                    earned.at[idx, "used_hours"] += deduct
                     hours_to_clear -= deduct
                     used_total += deduct
+                    
                     results.append({
-                        "date_earned": str(row["date_earned"]),
-                        "expiry_date": str(row["expiry_date"]),
-                        "hours_deducted": deduct,
-                        "remaining_hours_after": earned.at[idx, "remaining_hours"]
+                        "earned_id": int(row["id"]),
+                        "date_earned": str(row["date_earned"].date()) if pd.notna(row["date_earned"]) else None,
+                        "expiry_date": str(row["expiry_date"].date()) if pd.notna(row["expiry_date"]) else None,
+                        "hours_deducted": round(float(deduct), 2),
+                        "remaining_hours_after": round(float(earned.at[idx, "remaining_hours"]), 2)
                     })
+            
+            # If hours_to_clear > 0 after trying all credits, this is an overclaim
+            if hours_to_clear > 1e-9:
+                overclaimed_total += hours_to_clear
 
-    earned_total = earned["hours_earned"].sum()
-    remaining_total = earned["remaining_hours"].sum()
+    # Calculate totals
+    earned_total = float(earned["hours_earned"].sum())
+    remaining_total = float(earned["remaining_hours"].sum())
+    
+    # Balance = earned - total approved claims (can be negative)
+    balance = earned_total - total_approved_claims
 
-    # expired (unused past expiry)
-    expired = earned[
-        (earned["remaining_hours"] > 0) &
+    # Expired hours = remaining hours from expired credits
+    expired_mask = (
         (earned["expiry_date"].notna()) &
-        (earned["expiry_date"].dt.date < today)
-    ]
-    expired_total = expired["remaining_hours"].sum()
+        (earned["expiry_date"].apply(lambda x: x.date() if pd.notna(x) else None) < today)
+    )
+    expired_remaining = float(earned[expired_mask]["remaining_hours"].sum())
 
-    # valid (still claimable)
-    claimable_total = remaining_total - expired_total
+    # Claimable = remaining hours from non-expired credits only (what can be used going forward)
+    non_expired_mask = (
+        (earned["expiry_date"].isna()) |
+        (earned["expiry_date"].apply(lambda x: x.date() if pd.notna(x) else None) >= today)
+    )
+    claimable_total = float(earned[non_expired_mask]["remaining_hours"].sum())
+    total_non_expired_earned = float(earned[non_expired_mask]["hours_earned"].sum())
 
     return jsonify({
-        "earned_hours": float(earned_total),
-        "used_hours": float(used_total),
-        "remaining_hours": float(remaining_total),
-        "expired_hours": float(expired_total),
-        "claimable_hours": float(claimable_total),
+        "earned_hours": round(earned_total, 2),
+        "used_hours": round(used_total, 2),  # Hours successfully allocated from earned credits
+        "total_approved_claims": round(total_approved_claims, 2),  # ALL approved claims
+        "remaining_hours": round(remaining_total, 2),  # Remaining from earned credits
+        "balance": round(balance, 2),  # Can be negative!
+        "expired_hours": round(expired_remaining, 2),
+        "total_non_expired_hours": round(total_non_expired_earned, 2),
+        "claimable_hours": round(claimable_total, 2),
+        "overclaimed_hours": round(overclaimed_total, 2),
         "fifo_breakdown": results
-    })                
+    })
 
+
+# @app.route("/api/staff/<staff_id>/extra_work", methods=["POST"])
+# @role_required('admin')
+# def create_extra_work(staff_id):
+#     """Create a new extra work/earned hours entry for a staff member"""
+
+#     last_entry = find_last_entry(staff_id)
+#     data = request.get_json()
+
+#     if not data:
+#         return jsonify({"error": "No data provided"}), 400
+
+#     # required_fields = ["hours_earned", "date_earned"]
+#     required_fields = ["hours_to_clear_num", "start_date"]
+#     missing_fields = [field for field in required_fields if field not in data]
+#     if missing_fields:
+#         return jsonify({"error": f"Missing required fields: {missing_fields}"}), 400
+
+#     connection = get_db_connection()
+#     if not connection:
+#         return jsonify({"error": "Database connection failed"}), 500
+
+#     try:
+#         cursor = connection.cursor()
+
+#         # Default expiry date logic: if none provided, add 3 months from date_earned (or today)
+#         date_earned = data.get("date_earned")
+#         if date_earned:
+#             date_earned_obj = datetime.datetime.strptime(date_earned, "%Y-%m-%d").date()
+#         else:
+#             date_earned_obj = datetime.date.today()
+
+#         expiry_date = data.get("expiry_date")
+#         if not expiry_date:
+#             expiry_date = (date_earned_obj + datetime.timedelta(days=90)).strftime("%Y-%m-%d")
+
+#         insert_query = """
+#             INSERT INTO time_off_records 
+#             (title, request_type, staff_name, supervisor_name, supervisor_email, responder_email,
+#             hours_earned, date_earned, expiry_date, 
+#             leave_description, approval_status, approval_flag, 
+#             is_application, created_date, hours_to_clear_num, start_time, end_time)
+#             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+#         """
+
+#         values = (
+#             datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+#             "Record time off",
+#             staff_id,
+#             data.get("supervisor_name", last_entry.get("supervisor_name", "")),
+#             data.get("supervisor_email", last_entry.get("supervisor_email", "")),
+#             data.get("responder_email", last_entry.get("responder_email", "")),
+#             data.get("hours_earned"),
+#             date_earned_obj.strftime("%Y-%m-%d"),
+#             expiry_date,
+#             data.get("leave_description", ""),
+#             "Pending",
+#             2,
+#             0,
+#             datetime.datetime.now(),
+#             None,
+#             data.get("start_time"),
+#             data.get("end_time")
+#         )
+
+#         cursor.execute(insert_query, values)
+#         connection.commit()
+#         new_id = cursor.lastrowid
+#         cursor.close()
+#         connection.close()
+
+#         return jsonify({
+#             "message": "Extra work entry created successfully",
+#             "id": new_id,
+#             "expiry_date": expiry_date  # optional — useful for frontend feedback
+#         }), 201
+
+#     except Error as e:
+#         connection.close()
+#         return jsonify({"error": f"Failed to create entry: {str(e)}"}), 500
+
+#  NEW  
 @app.route("/api/staff/<staff_id>/extra_work", methods=["POST"])
-@role_required('admin')
 def create_extra_work(staff_id):
     """Create a new extra work/earned hours entry for a staff member"""
 
@@ -582,8 +919,8 @@ def create_extra_work(staff_id):
     if not data:
         return jsonify({"error": "No data provided"}), 400
 
-    # required_fields = ["hours_earned", "date_earned"]
-    required_fields = ["hours_to_clear_num", "start_date"]
+    # FIX: Use the correct required fields for extra work
+    required_fields = ["hours_earned", "date_earned"]
     missing_fields = [field for field in required_fields if field not in data]
     if missing_fields:
         return jsonify({"error": f"Missing required fields: {missing_fields}"}), 400
@@ -594,25 +931,45 @@ def create_extra_work(staff_id):
 
     try:
         cursor = connection.cursor()
+        
+        # Calculate expiry date (3 months from date_earned)
+        date_earned_str = data.get("date_earned")
+        expiry_date = None
+        if date_earned_str:
+            try:
+                date_earned_dt = datetime.datetime.strptime(date_earned_str, "%Y-%m-%d")
+                expiry_date = (date_earned_dt + datetime.timedelta(days=90)).strftime("%Y-%m-%d")
+                print(f"DEBUG: Calculated expiry_date = {expiry_date}")
+            except Exception as e:
+                print(f"ERROR calculating expiry: {e}")
+         
+        # Convert time strings to proper format for MySQL - DO THIS BEFORE values tuple
+        start_time = data.get("start_time")
+        end_time = data.get("end_time")
 
-        # Default expiry date logic: if none provided, add 3 months from date_earned (or today)
-        date_earned = data.get("date_earned")
-        if date_earned:
-            date_earned_obj = datetime.datetime.strptime(date_earned, "%Y-%m-%d").date()
-        else:
-            date_earned_obj = datetime.date.today()
+        if start_time:
+            try:
+                start_time = datetime.datetime.strptime(start_time, "%H:%M:%S").time()
+            except Exception as e:
+                print(f"ERROR parsing start_time: {e}")
+                start_time = None
 
-        expiry_date = data.get("expiry_date")
-        if not expiry_date:
-            expiry_date = (date_earned_obj + datetime.timedelta(days=90)).strftime("%Y-%m-%d")
+        if end_time:
+            try:
+                end_time = datetime.datetime.strptime(end_time, "%H:%M:%S").time()
+            except Exception as e:
+                print(f"ERROR parsing end_time: {e}")
+                end_time = None
+
+        cursor = connection.cursor()
 
         insert_query = """
             INSERT INTO time_off_records 
             (title, request_type, staff_name, supervisor_name, supervisor_email, responder_email,
             hours_earned, date_earned, expiry_date, 
             leave_description, approval_status, approval_flag, 
-            is_application, created_date, hours_to_clear_num, start_time, end_time)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            is_application, created_date, start_time, end_time)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
 
         values = (
@@ -623,40 +980,234 @@ def create_extra_work(staff_id):
             data.get("supervisor_email", last_entry.get("supervisor_email", "")),
             data.get("responder_email", last_entry.get("responder_email", "")),
             data.get("hours_earned"),
-            date_earned_obj.strftime("%Y-%m-%d"),
-            expiry_date,
+            data.get("date_earned"),
+            # data.get("expiry_date"),
+            expiry_date, 
             data.get("leave_description", ""),
             "Pending",
             2,
             0,
             datetime.datetime.now(),
-            None,
-            data.get("start_time"),
-            data.get("end_time")
+            start_time,
+            end_time
         )
 
         cursor.execute(insert_query, values)
+        
         connection.commit()
+
         new_id = cursor.lastrowid
+
         cursor.close()
         connection.close()
 
         return jsonify({
             "message": "Extra work entry created successfully",
-            "id": new_id,
-            "expiry_date": expiry_date  # optional — useful for frontend feedback
+            "id": new_id
         }), 201
 
-    except Error as e:
-        connection.close()
+    except Exception as e:
+        print(f"\n!!! ERROR in create_extra_work: {e}")
+        import traceback
+        traceback.print_exc()
+        print("!!!\n")
+        
+        if connection:
+            connection.close()
         return jsonify({"error": f"Failed to create entry: {str(e)}"}), 500
-     
 
+# check which days are fully booked
+@app.route("/api/calendar/capacity", methods=["GET"])
+def get_calendar_capacity():
+    """
+    Returns dates that are at or near capacity.
+    Query params: start_date, end_date (optional, defaults to 3 months from today)
+    """
+    start_date = request.args.get("start_date", datetime.datetime.now().strftime("%Y-%m-%d"))
+    end_date = request.args.get("end_date", 
+                                (datetime.datetime.now() + datetime.timedelta(days=90)).strftime("%Y-%m-%d"))
+    
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+    
+    try:
+        cursor = connection.cursor(dictionary=True)
+        
+        # Use hardcoded max capacity for now (can make configurable later)
+        max_capacity = 2  # Maximum 2 staff per day
+        
+        # Count requests per day
+        query = """
+            SELECT 
+                start_date,
+                COUNT(*) as request_count
+            FROM time_off_records
+            WHERE start_date BETWEEN %s AND %s
+              AND approval_status IN ('Pending', 'Approved')
+              AND request_type = 'Apply for time off'
+            GROUP BY start_date
+            HAVING request_count >= %s
+        """
+        cursor.execute(query, (start_date, end_date, max_capacity))
+        fully_booked_dates = cursor.fetchall()
+        
+        cursor.close()
+        connection.close()
+        
+        # Format dates as strings
+        booked_dates_list = []
+        for row in fully_booked_dates:
+            if row["start_date"]:
+                date_str = row["start_date"].strftime("%Y-%m-%d") if hasattr(row["start_date"], 'strftime') else str(row["start_date"])
+                booked_dates_list.append(date_str)
+        
+        return jsonify({
+            "max_capacity": max_capacity,
+            "fully_booked_dates": booked_dates_list
+        })
+        
+    except Error as e:
+        print(f"Error in get_calendar_capacity: {e}")
+        import traceback
+        traceback.print_exc()
+        
+        if connection and connection.is_connected():
+            connection.close()
+        return jsonify({"error": str(e)}), 500
+
+
+# @app.route("/api/staff/<staff_id>/time_off", methods=["POST"])
+# @role_required('admin')
+# def create_time_off(staff_id):
+#     last_entry = find_last_entry(staff_id)
+#     data = request.get_json()
+
+#     if not data:
+#         return jsonify({"error": "No data provided"}), 400
+
+#     required_fields = ["hours_to_clear_num", "date_to_clear"]
+#     missing_fields = [field for field in required_fields if field not in data]
+#     if missing_fields:
+#         return jsonify({"error": f"Missing required fields: {missing_fields}"}), 400
+
+#     connection = get_db_connection()
+#     if not connection:
+#         return jsonify({"error": "Database connection failed"}), 500
+
+#     try:
+#         cursor = connection.cursor()
+
+#         hours_str = data.get("hours_to_clear", "").lower()
+#         if hours_str == "full day":
+#             hours_to_clear_num = 8
+#         elif "am" in hours_str or "pm" in hours_str:
+#             hours_to_clear_num = 4
+#         else:
+#             hours_to_clear_num = int(str(data.get("hours_to_clear_num", "0")).replace(" Hours", ""))
+
+#         start_date = data.get("start_date", "")
+#         end_date = data.get("end_date", "")
+#         leave_duration_days = None
+#         if start_date and end_date:
+#             leave_duration_days = (
+#                 datetime.datetime.strptime(end_date, "%Y-%m-%d").date() -
+#                 datetime.datetime.strptime(start_date, "%Y-%m-%d").date()
+#             ).days
+
+#         balance_after_claim = -hours_to_clear_num
+
+#         # Daily capacity check
+#         MAX_DAILY_TIME_OFF = 2  
+
+#         if start_date:
+#             cursor.execute("""
+#                 SELECT COUNT(*) AS count
+#                 FROM time_off_records
+#                 WHERE start_date = %s
+#                   AND approval_status IN ('Pending', 'Approved')
+#             """, (start_date,))
+#             result = cursor.fetchone()
+
+#             if result and result["count"] >= MAX_DAILY_TIME_OFF:
+#                 cursor.close()
+#                 connection.close()
+#                 return jsonify({
+#                     "error": f"Time-off limit reached for {start_date}. "
+#                              f"Maximum {MAX_DAILY_TIME_OFF} requests allowed per day."
+#                 }), 400
+
+#         insert_query = """
+#             INSERT INTO time_off_records 
+#             (title, request_type, hours_to_clear, staff_name, supervisor_name, supervisor_email, responder_email,
+#             hours_earned, date_earned, expiry_date, 
+#             leave_description, approval_status, approval_flag, 
+#             is_application, created_date, hours_to_clear_num, start_date, end_date, leave_duration_days, balance_after_claim,
+#             start_time, end_time)
+#             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+#         """
+
+
+#         values = (
+#             datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+#             "Apply for time off",
+#             data.get("hours_to_clear"),
+#             staff_id,
+#             data.get("supervisor_name", last_entry.get("supervisor_name", "")),
+#             data.get("supervisor_email", last_entry.get("supervisor_email", "")),
+#             data.get("responder_email", last_entry.get("responder_email", "")),
+#             None,
+#             None,
+#             None,
+#             None,
+#             "Pending",
+#             2,
+#             1,
+#             datetime.datetime.now(),
+#             hours_to_clear_num,
+#             start_date,
+#             end_date,
+#             leave_duration_days,
+#             balance_after_claim,
+#             data.get("start_time"),
+#             data.get("end_time")
+#         )
+
+#         cursor.execute(insert_query, values)
+#         connection.commit()
+
+#         new_id = cursor.lastrowid
+
+#         cursor.close()
+#         connection.close()
+
+#         return jsonify({
+#             "message": "Time off entry created successfully",
+#             "id": new_id
+#         }), 201
+
+#     except Error as e:
+#         connection.close()
+#         return jsonify({"error": f"Failed to create entry: {str(e)}"}), 500
+
+# NEW
 @app.route("/api/staff/<staff_id>/time_off", methods=["POST"])
-@role_required('admin')
 def create_time_off(staff_id):
-    last_entry = find_last_entry(staff_id)
-    data = request.get_json()
+    print(f"\n=== DEBUG: create_time_off called for staff_id={staff_id} ===")
+    
+    try:
+        last_entry = find_last_entry(staff_id)
+    except Exception as e:
+        print(f"ERROR in find_last_entry: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": f"Failed to find last entry: {str(e)}"}), 500
+    
+    try:
+        data = request.get_json()
+    except Exception as e:
+        print(f"ERROR parsing JSON: {e}")
+        return jsonify({"error": "Invalid JSON"}), 400
 
     if not data:
         return jsonify({"error": "No data provided"}), 400
@@ -664,31 +1215,34 @@ def create_time_off(staff_id):
     required_fields = ["hours_to_clear_num", "date_to_clear"]
     missing_fields = [field for field in required_fields if field not in data]
     if missing_fields:
+        print(f"ERROR: Missing fields: {missing_fields}")
         return jsonify({"error": f"Missing required fields: {missing_fields}"}), 400
 
     connection = get_db_connection()
     if not connection:
+        print("ERROR: Database connection failed")
         return jsonify({"error": "Database connection failed"}), 500
 
     try:
-        cursor = connection.cursor()
-
         hours_str = data.get("hours_to_clear", "").lower()
         if hours_str == "full day":
             hours_to_clear_num = 8
         elif "am" in hours_str or "pm" in hours_str:
             hours_to_clear_num = 4
         else:
-            hours_to_clear_num = int(str(data.get("hours_to_clear_num", "0")).replace(" Hours", ""))
+            hours_to_clear_num = float(str(data.get("hours_to_clear_num", "0")).replace(" Hours", ""))
 
         start_date = data.get("start_date", "")
         end_date = data.get("end_date", "")
         leave_duration_days = None
+        
         if start_date and end_date:
-            leave_duration_days = (
-                datetime.datetime.strptime(end_date, "%Y-%m-%d").date() -
-                datetime.datetime.strptime(start_date, "%Y-%m-%d").date()
-            ).days
+            try:
+                start_dt = datetime.datetime.strptime(start_date, "%Y-%m-%d").date()
+                end_dt = datetime.datetime.strptime(end_date, "%Y-%m-%d").date()
+                leave_duration_days = (end_dt - start_dt).days
+            except Exception as e:
+                print(f"ERROR calculating leave_duration_days: {e}")
 
         balance_after_claim = -hours_to_clear_num
 
@@ -696,6 +1250,7 @@ def create_time_off(staff_id):
         MAX_DAILY_TIME_OFF = 2  
 
         if start_date:
+            cursor = connection.cursor(dictionary=True)
             cursor.execute("""
                 SELECT COUNT(*) AS count
                 FROM time_off_records
@@ -703,15 +1258,38 @@ def create_time_off(staff_id):
                   AND approval_status IN ('Pending', 'Approved')
             """, (start_date,))
             result = cursor.fetchone()
+            cursor.close()
 
-            if result and result["count"] >= MAX_DAILY_TIME_OFF:
-                cursor.close()
+            count_val = result.get("count", 0) if result else 0
+            
+            if count_val >= MAX_DAILY_TIME_OFF:
                 connection.close()
+                print(f"ERROR: Daily limit reached for {start_date}")
                 return jsonify({
                     "error": f"Time-off limit reached for {start_date}. "
                              f"Maximum {MAX_DAILY_TIME_OFF} requests allowed per day."
                 }), 400
 
+        # Convert time strings to proper format for MySQL - DO THIS FIRST
+        start_time = data.get("start_time")
+        end_time = data.get("end_time")
+
+        if start_time:
+            try:
+                start_time = datetime.datetime.strptime(start_time, "%H:%M:%S").time()
+            except Exception as e:
+                print(f"ERROR parsing start_time: {e}")
+                start_time = None
+
+        if end_time:
+            try:
+                end_time = datetime.datetime.strptime(end_time, "%H:%M:%S").time()
+            except Exception as e:
+                print(f"ERROR parsing end_time: {e}")
+                end_time = None
+
+        cursor = connection.cursor()
+        
         insert_query = """
             INSERT INTO time_off_records 
             (title, request_type, hours_to_clear, staff_name, supervisor_name, supervisor_email, responder_email,
@@ -722,37 +1300,37 @@ def create_time_off(staff_id):
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
 
-
         values = (
-            datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "Apply for time off",
-            data.get("hours_to_clear"),
-            staff_id,
-            data.get("supervisor_name", last_entry.get("supervisor_name", "")),
-            data.get("supervisor_email", last_entry.get("supervisor_email", "")),
-            data.get("responder_email", last_entry.get("responder_email", "")),
-            None,
-            None,
-            None,
-            None,
-            "Pending",
-            2,
-            1,
-            datetime.datetime.now(),
-            hours_to_clear_num,
-            start_date,
-            end_date,
-            leave_duration_days,
-            balance_after_claim,
-            data.get("start_time"),
-            data.get("end_time")
+            datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),  # title
+            "Apply for time off",  # request_type
+            data.get("hours_to_clear"),  # hours_to_clear
+            staff_id,  # staff_name
+            data.get("supervisor_name", last_entry.get("supervisor_name", "") if last_entry else ""),  # supervisor_name
+            data.get("supervisor_email", last_entry.get("supervisor_email", "") if last_entry else ""),  # supervisor_email
+            data.get("responder_email", last_entry.get("responder_email", "") if last_entry else ""),  # responder_email
+            None,  # hours_earned
+            None,  # date_earned
+            None,  # expiry_date
+            data.get("leave_description", ""),  # leave_description
+            "Pending",  # approval_status
+            2,  # approval_flag
+            1,  # is_application
+            datetime.datetime.now(),  # created_date
+            hours_to_clear_num,  # hours_to_clear_num
+            start_date,  # start_date
+            end_date,  # end_date
+            leave_duration_days,  # leave_duration_days
+            balance_after_claim,  # balance_after_claim
+            start_time,
+            end_time
         )
-
+       
         cursor.execute(insert_query, values)
+        
         connection.commit()
 
         new_id = cursor.lastrowid
-
+        
         cursor.close()
         connection.close()
 
@@ -761,10 +1339,57 @@ def create_time_off(staff_id):
             "id": new_id
         }), 201
 
-    except Error as e:
-        connection.close()
+    except Exception as e:
+        print(f"\n!!! ERROR in create_time_off: {e}")
+        import traceback
+        traceback.print_exc()
+        print("!!!\n")
+        
+        if connection:
+            connection.close()
         return jsonify({"error": f"Failed to create entry: {str(e)}"}), 500
 
+# NEW
+@app.route("/api/records/<int:record_id>/cancel", methods=["PATCH"])
+def cancel_pending_request_by_id(record_id):
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+    
+    try:
+        cursor = connection.cursor(dictionary=True)
+        
+        # Check if record exists and is pending
+        cursor.execute("""
+            SELECT approval_status 
+            FROM time_off_records
+            WHERE id = %s
+        """, (record_id,))
+        
+        record = cursor.fetchone()
+        if not record:
+            return jsonify({"error": "Record not found"}), 404
+        
+        if record["approval_status"].lower() != "pending":
+            return jsonify({"error": "Only pending requests can be cancelled"}), 400
+        
+        # Update to cancelled
+        cursor.execute("""
+            UPDATE time_off_records
+            SET approval_status = 'Cancelled'
+            WHERE id = %s AND approval_status = 'Pending'
+        """, (record_id,))
+        
+        connection.commit()
+        return jsonify({"message": f"Cancelled record {record_id}"}), 200
+        
+    except Error as e:
+        return jsonify({"error": f"Failed to cancel: {e}"}), 500
+    finally:
+        if connection.is_connected():
+            connection.close() 
+
+# ------ supervisor endpoints ------
 @app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
 def approve_request(record_id):
     """Approve time-off or extra-work request"""
