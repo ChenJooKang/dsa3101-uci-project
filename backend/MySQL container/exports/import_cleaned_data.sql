@@ -51,8 +51,10 @@ CREATE TABLE supervisor_action_history (
   record_id INT NOT NULL,
   staff_name VARCHAR(100),
   supervisor_name VARCHAR(100),
-  action_type VARCHAR(50),  -- 'Approved', 'Rejected', etc.
+  action_type VARCHAR(50),  -- 'Approved', 'Rejected', 'Auto Extended', etc.
   action_reason VARCHAR(255) NULL,
+  old_expiry_date DATE NULL,
+  new_expiry_date DATE NULL,
   action_timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
