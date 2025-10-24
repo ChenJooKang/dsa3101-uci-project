@@ -5,7 +5,7 @@ import math
 from datetime import time as dtime
 from datetime import datetime, timedelta
 from .helpers import within_working_hours, DATE_FMT, set_notice, show_notice
-from .data import create_extra_work, create_timeoff, get_balance, timeoff_count_on, DAILY_TIMEOFF_LIMIT
+from .data import create_extra_work, create_timeoff, get_balance, get_staff_supervisors, get_calendar_capacity
 
 # Backend endpoints needed (to be integrated into data.py): 
 # - POST /api/staff/{id}/extra_work
@@ -48,120 +48,120 @@ def _twelve_hour_picker(label, default_h=9, default_m=0, default_period="AM", ke
     return t
 
 # ---- for AUTO CAP version ----
-# def _twelve_hour_end_picker_capped(
-#     label: str,
-#     start_dt: datetime,
-#     remaining_h: float,
-#     work_end_dt: datetime,
-#     key_prefix: str = "end",
-#     minute_step: int = 1,          # keep same minute granularity as your start picker
-#     default_h: int = 10,
-#     default_m: int = 0,
-#     default_period: str = "AM",
-# ):
-#     """
-#     End time picker rendered as (Hour, Minute, AM/PM) but with choices filtered so that
-#     only valid end times are selectable:
-#       - strictly > start_dt
-#       - ≤ start_dt + remaining_h
-#       - ≤ work_end_dt
-#     Returns a 24h dtime.
-#     """
+def _twelve_hour_end_picker_capped(
+    label: str,
+    start_dt: datetime,
+    remaining_h: float,
+    work_end_dt: datetime,
+    key_prefix: str = "end",
+    minute_step: int = 1,          # keep same minute granularity as your start picker
+    default_h: int = 10,
+    default_m: int = 0,
+    default_period: str = "AM",
+):
+    """
+    End time picker rendered as (Hour, Minute, AM/PM) but with choices filtered so that
+    only valid end times are selectable:
+      - strictly > start_dt
+      - ≤ start_dt + remaining_h
+      - ≤ work_end_dt
+    Returns a 24h dtime.
+    """
 
-#     # Bounds
-#     if remaining_h <= 0:
-#         # Nothing selectable—render disabled-looking boxes
-#         c1, c2, c3 = st.columns([0.4, 0.4, 0.2])
-#         with c1: st.selectbox(f"{label} — Hour", [f"—"], index=0, disabled=True, key=f"{key_prefix}_h_disabled")
-#         with c2: st.selectbox("Minute", [f"—"], index=0, disabled=True, key=f"{key_prefix}_m_disabled")
-#         with c3: st.selectbox("AM / PM", [f"—"], index=0, disabled=True, key=f"{key_prefix}_p_disabled")
-#         return start_dt.time()
+    # Bounds
+    if remaining_h <= 0:
+        # Nothing selectable—render disabled-looking boxes
+        c1, c2, c3 = st.columns([0.4, 0.4, 0.2])
+        with c1: st.selectbox(f"{label} — Hour", [f"—"], index=0, disabled=True, key=f"{key_prefix}_h_disabled")
+        with c2: st.selectbox("Minute", [f"—"], index=0, disabled=True, key=f"{key_prefix}_m_disabled")
+        with c3: st.selectbox("AM / PM", [f"—"], index=0, disabled=True, key=f"{key_prefix}_p_disabled")
+        return start_dt.time()
 
-#     min_end_dt = start_dt + timedelta(minutes=minute_step)                 # must be after start
-#     max_end_by_credits = start_dt + timedelta(hours=remaining_h)
-#     max_end_dt = min(max_end_by_credits, work_end_dt)                      # hard cap at 6 PM
+    min_end_dt = start_dt + timedelta(minutes=minute_step)                 # must be after start
+    max_end_by_credits = start_dt + timedelta(hours=remaining_h)
+    max_end_dt = min(max_end_by_credits, work_end_dt)                      # hard cap at 6 PM
 
-#     if min_end_dt >= max_end_dt:
-#         c1, c2, c3 = st.columns([0.4, 0.4, 0.2])
-#         with c1: st.selectbox(f"{label} — Hour",  [f"No valid"], index=0, disabled=True, key=f"{key_prefix}_h_none")
-#         with c2: st.selectbox("Minute",           [f"—"],      index=0, disabled=True, key=f"{key_prefix}_m_none")
-#         with c3: st.selectbox("AM / PM",          [f"—"],      index=0, disabled=True, key=f"{key_prefix}_p_none")
-#         return start_dt.time()
+    if min_end_dt >= max_end_dt:
+        c1, c2, c3 = st.columns([0.4, 0.4, 0.2])
+        with c1: st.selectbox(f"{label} — Hour",  [f"No valid"], index=0, disabled=True, key=f"{key_prefix}_h_none")
+        with c2: st.selectbox("Minute",           [f"—"],      index=0, disabled=True, key=f"{key_prefix}_m_none")
+        with c3: st.selectbox("AM / PM",          [f"—"],      index=0, disabled=True, key=f"{key_prefix}_p_none")
+        return start_dt.time()
 
-#     def _to_dt(h12: int, m: int, period: str) -> datetime:
-#         h24 = (h12 % 12) + (12 if period == "PM" else 0)
-#         if period == "AM" and h12 == 12: h24 = 0
-#         if period == "PM" and h12 == 12: h24 = 12
-#         return datetime.combine(start_dt.date(), dtime(h24, m))
+    def _to_dt(h12: int, m: int, period: str) -> datetime:
+        h24 = (h12 % 12) + (12 if period == "PM" else 0)
+        if period == "AM" and h12 == 12: h24 = 0
+        if period == "PM" and h12 == 12: h24 = 12
+        return datetime.combine(start_dt.date(), dtime(h24, m))
 
-#     # Which periods are even possible in the allowed range?
-#     period_options = []
-#     if _to_dt(11, 59, "AM") >= min_end_dt and _to_dt(12, 0, "AM") <= max_end_dt:  # any AM window overlap
-#         period_options.append("AM")
-#     if _to_dt(12, 0, "PM") <= max_end_dt and _to_dt(12, 0, "PM") >= min_end_dt or \
-#        _to_dt(1, 0,  "PM") <= max_end_dt:  # any PM window overlap
-#         # More robust: check if [min_end_dt, max_end_dt] intersects any PM time in the day
-#         if max(min_end_dt, _to_dt(12,0,"PM")) <= min(max_end_dt, _to_dt(11,59,"PM")):
-#             period_options.append("PM")
+    # Which periods are even possible in the allowed range?
+    period_options = []
+    if _to_dt(11, 59, "AM") >= min_end_dt and _to_dt(12, 0, "AM") <= max_end_dt:  # any AM window overlap
+        period_options.append("AM")
+    if _to_dt(12, 0, "PM") <= max_end_dt and _to_dt(12, 0, "PM") >= min_end_dt or \
+       _to_dt(1, 0,  "PM") <= max_end_dt:  # any PM window overlap
+        # More robust: check if [min_end_dt, max_end_dt] intersects any PM time in the day
+        if max(min_end_dt, _to_dt(12,0,"PM")) <= min(max_end_dt, _to_dt(11,59,"PM")):
+            period_options.append("PM")
 
-#     # Choose a period default that's valid
-#     cur_period = st.session_state.get(f"{key_prefix}_p", default_period)
-#     if cur_period not in period_options:
-#         cur_period = period_options[0]
+    # Choose a period default that's valid
+    cur_period = st.session_state.get(f"{key_prefix}_p", default_period)
+    if cur_period not in period_options:
+        cur_period = period_options[0]
 
-#     # Given a period, compute which hours are valid
-#     def _hour_has_any_minute(h12: int, period: str) -> bool:
-#         start_of_hour = _to_dt(h12, 0, period)
-#         end_of_hour   = _to_dt(h12, 59, period)
-#         latest_start  = max(min_end_dt, start_of_hour)
-#         earliest_end  = min(max_end_dt, end_of_hour)
-#         return latest_start <= earliest_end
+    # Given a period, compute which hours are valid
+    def _hour_has_any_minute(h12: int, period: str) -> bool:
+        start_of_hour = _to_dt(h12, 0, period)
+        end_of_hour   = _to_dt(h12, 59, period)
+        latest_start  = max(min_end_dt, start_of_hour)
+        earliest_end  = min(max_end_dt, end_of_hour)
+        return latest_start <= earliest_end
 
-#     hour_options = [h for h in range(1, 13) if _hour_has_any_minute(h, cur_period)]
-#     # Choose hour default from state or sane default
-#     cur_hour = st.session_state.get(f"{key_prefix}_h", default_h)
-#     if cur_hour not in hour_options:
-#         cur_hour = hour_options[0]
+    hour_options = [h for h in range(1, 13) if _hour_has_any_minute(h, cur_period)]
+    # Choose hour default from state or sane default
+    cur_hour = st.session_state.get(f"{key_prefix}_h", default_h)
+    if cur_hour not in hour_options:
+        cur_hour = hour_options[0]
 
-#     # For the chosen period+hour, find min/max minutes
-#     start_of_hour = _to_dt(cur_hour, 0, cur_period)
-#     end_of_hour   = _to_dt(cur_hour, 59, cur_period)
-#     min_allowed   = max(min_end_dt, start_of_hour)
-#     max_allowed   = min(max_end_dt, end_of_hour)
+    # For the chosen period+hour, find min/max minutes
+    start_of_hour = _to_dt(cur_hour, 0, cur_period)
+    end_of_hour   = _to_dt(cur_hour, 59, cur_period)
+    min_allowed   = max(min_end_dt, start_of_hour)
+    max_allowed   = min(max_end_dt, end_of_hour)
 
-#     # Build minute options with the requested step
-#     def _ceil_to_step(x: int, step: int) -> int:
-#         return step * math.ceil(x / step)
-#     min_minute = _ceil_to_step(min_allowed.minute if min_allowed >= start_of_hour else 0, minute_step)
-#     max_minute = max_allowed.minute if max_allowed <= end_of_hour else 59
-#     minute_options = list(range(min_minute, max_minute + 1, minute_step)) or [min_minute]
+    # Build minute options with the requested step
+    def _ceil_to_step(x: int, step: int) -> int:
+        return step * math.ceil(x / step)
+    min_minute = _ceil_to_step(min_allowed.minute if min_allowed >= start_of_hour else 0, minute_step)
+    max_minute = max_allowed.minute if max_allowed <= end_of_hour else 59
+    minute_options = list(range(min_minute, max_minute + 1, minute_step)) or [min_minute]
 
-#     cur_minute = st.session_state.get(f"{key_prefix}_m", default_m)
-#     if cur_minute not in minute_options:
-#         cur_minute = minute_options[0]
+    cur_minute = st.session_state.get(f"{key_prefix}_m", default_m)
+    if cur_minute not in minute_options:
+        cur_minute = minute_options[0]
 
-#     # --- Render the three widgets with *filtered* options (no invalid choices shown)
-#     c1, c2, c3 = st.columns([0.4, 0.4, 0.2])
-#     with c1:
-#         hour = st.selectbox(f"{label} — Hour", hour_options,
-#                             index=hour_options.index(cur_hour),
-#                             key=f"{key_prefix}_h")
-#     with c2:
-#         minute = st.selectbox("Minute", minute_options,
-#                               index=minute_options.index(cur_minute),
-#                               key=f"{key_prefix}_m")
-#     with c3:
-#         period = st.selectbox("AM / PM", period_options,
-#                               index=period_options.index(cur_period),
-#                               key=f"{key_prefix}_p")
+    # --- Render the three widgets with *filtered* options (no invalid choices shown)
+    c1, c2, c3 = st.columns([0.4, 0.4, 0.2])
+    with c1:
+        hour = st.selectbox(f"{label} — Hour", hour_options,
+                            index=hour_options.index(cur_hour),
+                            key=f"{key_prefix}_h")
+    with c2:
+        minute = st.selectbox("Minute", minute_options,
+                              index=minute_options.index(cur_minute),
+                              key=f"{key_prefix}_m")
+    with c3:
+        period = st.selectbox("AM / PM", period_options,
+                              index=period_options.index(cur_period),
+                              key=f"{key_prefix}_p")
 
-#     # Return a proper 24h time
-#     return _to_dt(hour, minute, period).time()
+    # Return a proper 24h time
+    return _to_dt(hour, minute, period).time()
 
 
 # ---- FORMS ----
-
 # Replace hardcoded list with get_supervisors() from data.py after backend connection.
+
 def extra_work_form(staff_id: int, selected_date=None):
     from datetime import datetime
 
@@ -181,207 +181,149 @@ def extra_work_form(staff_id: int, selected_date=None):
 
     with st.form("extra_work_form", clear_on_submit=False):
         desc = st.text_area("Duty / description", key="desc_rec")
-        supervisor_rec = st.selectbox("Supervisor", ["Jane Doe", "John Tan", "Mary Lim"], key="sup_rec")
-
-        submitted = st.form_submit_button("Submit Extra Work Record", disabled=not valid)
+        sup_list = get_staff_supervisors()
+        labels = [
+            (f"{s['supervisor_name']} ({s['supervisor_email']})" if s.get("supervisor_email") else s["supervisor_name"])
+            for s in sup_list
+        ] or ["— No supervisors found —"]
+        choice = st.selectbox("Supervisor", labels, key="sup_rec")
+        selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
+        
+        submitted = st.form_submit_button("Submit Extra Work Record", disabled=not valid, type="primary")
 
     if submitted:
         if not valid:
-            set_notice("extra", "error", "End time must be later than Start time.")
-            st.rerun()
-
+            st.toast("❌ End time must be later than Start time.", icon="❌")
+            return
+        
         payload = {
-            "staff_id": staff_id,
-            "date_done": selected_date.strftime(DATE_FMT),
-            "hours": round(duration, 2),
-            "description": desc,
-            "supervisor": supervisor_rec,
-            "start_time": start_t.strftime("%H:%M"),
-            "end_time": end_t.strftime("%H:%M"),
+            "hours_earned": round(duration, 2),
+            "date_earned": selected_date.strftime(DATE_FMT),
+            "leave_description": desc,
+            "supervisor_name": selected_sup.get("supervisor_name", ""),
+            "supervisor_email": selected_sup.get("supervisor_email", ""),
+            "start_time": start_t.strftime("%H:%M:00"),
+            "end_time": end_t.strftime("%H:%M:00"),
         }
+
         res = create_extra_work(payload)
-        if res["ok"]:
-            set_notice("extra", "success", f"Submitted successfully! Recorded as Pending (expires {res['expiry_date']}).")
-            st.session_state.cal_rev += 1
+        if res.get("ok") is False:
+            msg = res.get("message") or res.get("error") or "Failed to record."
+            st.toast(f"{msg}", icon="❌")
         else:
-            set_notice("extra", "error", "Failed to record.")
+            st.toast(f"{res.get('message', 'Submitted successfully!')}", icon="✅")
+            st.session_state.cal_rev += 1
+        
         st.rerun()
 
-    show_notice("extra", in_form=False)
 
-
-# Replace hardcoded list with get_supervisors() from data.py after backend connection.
-# error message shwon when exceed remaining credits version
 def time_off_form(staff_id: int, selected_date=None):
-    from datetime import datetime, timedelta  # local import to avoid file-level clashes
+    from datetime import datetime, timedelta, time as dtime
 
-    st.markdown("### Apply for Time Off")
+    st.markdown("### 🌴 Apply for Time Off")
+    
+    # Cache capacity check per session
+    if "capacity_check" not in st.session_state:
+        st.session_state.capacity_check = {}
+    
+    date_str = selected_date.strftime("%Y-%m-%d")
+    
+    # Only check capacity once per date in this session
+    if date_str not in st.session_state.capacity_check:
+        capacity_data = get_calendar_capacity()
+        fully_booked_dates = set(capacity_data.get("fully_booked_dates", []))
+        max_capacity = capacity_data.get("max_capacity", 2)
+        is_fully_booked = date_str in fully_booked_dates
+        st.session_state.capacity_check[date_str] = {
+            "is_fully_booked": is_fully_booked,
+            "max_capacity": max_capacity
+        }
+    
+    check = st.session_state.capacity_check[date_str]
+    
+    if check["is_fully_booked"]:
+        st.error(f"🚫 **This date is fully booked.** Maximum {check['max_capacity']} staff can take time-off per day.")
+        st.info("Please select a different date or contact your supervisor for exceptions.")
+        return
+    
+    # Time pickers OUTSIDE form for live feedback
+    start_t = _twelve_hour_picker("Start time", default_h=9, default_m=0, default_period="AM", key_prefix="start")
 
-    # --- Time pickers OUTSIDE the form so messages update live on change ---
-    start_t = _twelve_hour_picker("Start time", default_h=9,  default_m=0, default_period="AM", key_prefix="start")
-    end_t   = _twelve_hour_picker("End time",   default_h=10, default_m=0, default_period="AM", key_prefix="end")
-
-    # --- Balance & basic computations ---
+    # Balance
     bal = get_balance(staff_id)
-    remaining_h = float(bal.get("remaining", 0.0))
+    remaining_h = float(bal.get("claimable_hours", 0.0))  # Fixed: use claimable_hours
 
-    dt_start = datetime.combine(selected_date, start_t)
-    dt_end   = datetime.combine(selected_date, end_t)
+    # Workday bounds
+    work_start_dt = datetime.combine(selected_date, dtime(8, 0))
+    work_end_dt   = datetime.combine(selected_date, dtime(18, 0))
+    dt_start      = datetime.combine(selected_date, start_t)
+
+    # Auto-capped end-time picker
+    end_t = _twelve_hour_end_picker_capped(
+        label="End time",
+        start_dt=dt_start,
+        remaining_h=remaining_h,
+        work_end_dt=work_end_dt,
+        key_prefix="end",
+        minute_step=1,
+        default_h=10,
+        default_m=0,
+        default_period="AM",
+    )
+    dt_end = datetime.combine(selected_date, end_t)
     claimed_h = max(0.0, (dt_end - dt_start).total_seconds() / 3600.0)
 
+    # Validity checks
     end_after_start = dt_end > dt_start
-    within_hours = within_working_hours(start_t, end_t)  # 8:00–18:00 gate
+    within_hours = (dt_start >= work_start_dt) and (dt_end <= work_end_dt)
     exceeds_credits = (claimed_h - remaining_h) > 1e-9
 
-    # Latest allowable end time based on remaining credits
-    latest_allowable_end = (dt_start + timedelta(hours=remaining_h)).time()
-
-    # --- Guidance (live) ---
+    # Live guidance OUTSIDE form
     st.caption(f"You have **{remaining_h:.2f} h** remaining.")
-    st.caption(
-        f"If you start at **{dt_start.strftime('%I:%M %p')}**, "
-        f"the latest allowable end is **{latest_allowable_end.strftime('%I:%M %p')}**."
-    )
-    booked = timeoff_count_on(selected_date)
-    st.caption(f"Time-off booked for this date: **{booked}/{DAILY_TIMEOFF_LIMIT}**")
-
-    # --- NEW: show the requested duration ---
     if end_after_start:
         st.info(f"🕓 You are requesting **{claimed_h:.2f} h** of time-off.")
+    st.caption(
+        f"Applications are limited to **{work_start_dt.strftime('%I:%M %p')} – {work_end_dt.strftime('%I:%M %p')}**."
+    )
 
-    # --- Show BOTH messages when needed (no elif) ---
-    if not end_after_start or not within_hours:
-        st.warning("Please choose within **8:00 AM–6:00 PM** and ensure **End > Start**.")
-    if remaining_h > 0 and end_after_start and exceeds_credits:
-        st.error(
-            f"Selected duration **{claimed_h:.2f} h** exceeds your remaining credits "
-            f"(**{remaining_h:.2f} h**). Set end time to **{latest_allowable_end.strftime('%I:%M %p')}** or earlier."
-        )
-
-    # --- Non-time inputs + submit inside the form ---
+    # Supervisor selection + reason INSIDE form
     with st.form("timeoff_form", clear_on_submit=False):
-        supervisor_app = st.selectbox("Supervisor", ["Jane Doe", "John Tan", "Mary Lim"], key="sup_app")
+        sup_list = get_staff_supervisors()
+        labels = [
+            (f"{s['supervisor_name']} ({s['supervisor_email']})"
+             if s.get('supervisor_email') else s['supervisor_name'])
+            for s in sup_list
+        ] or ["— No supervisors found —"]
+        choice = st.selectbox("Supervisor", labels, key="sup_app")
+        selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
+
         reason = st.text_input("Reason (optional)", key="reason_app")
 
         submit_disabled = (remaining_h <= 0) or (not within_hours) or (not end_after_start) or exceeds_credits
-        submitted = st.form_submit_button("Submit Time-Off Request", disabled=submit_disabled)
+        submitted = st.form_submit_button("Submit Time-Off Request", disabled=submit_disabled, type="primary")
 
-    # --- On submit: revalidate and save ---
+    # Submit handler
     if submitted:
-        # Recompute defensively (use the picker-combined values if present)
-        dt_start = datetime.combine(selected_date, st.session_state.get("start_time", start_t) or start_t)
-        dt_end   = datetime.combine(selected_date, st.session_state.get("end_time",   end_t)   or end_t)
-        claimed_h = max(0.0, (dt_end - dt_start).total_seconds() / 3600.0)
-
-        end_after_start = dt_end > dt_start
-        within_hours = within_working_hours(dt_start.time(), dt_end.time())
-        exceeds_credits = (claimed_h - remaining_h) > 1e-9
-
-        if (remaining_h <= 0) or (not within_hours) or (not end_after_start) or exceeds_credits:
-            set_notice("timeoff", "error", "Invalid request: check working hours, order, and remaining credits.")
-            st.rerun()
-
         payload = {
-            "staff_id": staff_id,
-            "date": selected_date.strftime(DATE_FMT),
-            "duration_hours": round(claimed_h, 2),
-            "reason": reason,
-            "supervisor": supervisor_app,
-            "start_time": dt_start.strftime("%H:%M"),
-            "end_time": dt_end.strftime("%H:%M"),
+            "hours_to_clear": f"{round(claimed_h, 2)} Hours",
+            "hours_to_clear_num": round(claimed_h, 2),
+            "date_to_clear": selected_date.strftime(DATE_FMT),
+            "start_date": selected_date.strftime(DATE_FMT),
+            "end_date": selected_date.strftime(DATE_FMT),
+            "start_time": dt_start.strftime("%H:%M:00"),
+            "end_time": dt_end.strftime("%H:%M:00"),
+            "supervisor_name": selected_sup.get("supervisor_name", ""),
+            "supervisor_email": selected_sup.get("supervisor_email", ""),
+            "responder_email": "",
+            "leave_description": reason or "",
         }
+
         res = create_timeoff(payload)
-        if res["ok"]:
-            set_notice("timeoff", "success", "Submitted successfully! Your time-off request is now Pending.")
-            st.session_state.cal_rev += 1
+        if res.get("ok") is False:
+            msg = res.get("message") or res.get("error") or "Failed to submit request."
+            st.toast(f"{msg}", icon="❌")
         else:
-            if res.get("error") == "LIMIT":
-                set_notice("timeoff", "error", res.get("message", "This date is fully booked."))
-            else:
-                set_notice("timeoff", "error", "Failed to submit request.")
+            st.toast(f"{res.get('message', 'Submitted successfully! Your time-off is now Pending.')}", icon="✅")
+            st.session_state.cal_rev += 1
+        
         st.rerun()
-
-    show_notice("timeoff", in_form=False)
-
-
-# ---- form for AUTO CAP version ----
-# def time_off_form(staff_id: int, selected_date=None):
-#     from datetime import datetime, timedelta
-
-#     st.markdown("### 🌴 Apply for Time Off")
-
-#     # Start time (your existing 12h picker)
-#     start_t = _twelve_hour_picker("Start time", default_h=9, default_m=0, default_period="AM", key_prefix="start")
-
-#     # Balance & bounds
-#     bal = get_balance(staff_id)
-#     remaining_h = float(bal.get("remaining", 0.0))
-
-#     work_start_dt = datetime.combine(selected_date, dtime(8, 0))
-#     work_end_dt   = datetime.combine(selected_date, dtime(18, 0))
-#     dt_start      = datetime.combine(selected_date, start_t)
-
-#     # NEW: End time with same Hour/Minute/AM-PM look, but only valid choices
-#     end_t = _twelve_hour_end_picker_capped(
-#         label="End time",
-#         start_dt=dt_start,
-#         remaining_h=remaining_h,
-#         work_end_dt=work_end_dt,
-#         key_prefix="end",
-#         minute_step=1,          # make it match your start picker granularity
-#         default_h=10,
-#         default_m=0,
-#         default_period="AM",
-#     )
-
-#     dt_end = datetime.combine(selected_date, end_t)
-
-#     # ---- (the rest of your logic: captions, warnings, submit, save) ----
-#     def _hours(a, b): return max(0.0, (b - a).total_seconds() / 3600.0)
-#     claimed_h        = max(0.0, _hours(dt_start, dt_end))
-#     end_after_start  = dt_end > dt_start
-#     within_hours     = (dt_start >= work_start_dt) and (dt_end <= work_end_dt)
-
-#     st.caption(f"You have **{remaining_h:.2f} h** remaining.")
-#     latest_by_credits = (dt_start + timedelta(hours=remaining_h))
-#     st.caption(
-#         f"If you start at **{dt_start.strftime('%I:%M %p')}**, the credits cap is "
-#         f"**{latest_by_credits.strftime('%I:%M %p')}**, and working-hours cap is "
-#         f"**{work_end_dt.strftime('%I:%M %p')}**."
-#     )
-#     booked = timeoff_count_on(selected_date)
-#     st.caption(f"Time-off booked for this date: **{booked}/{DAILY_TIMEOFF_LIMIT}**")
-
-#     if not end_after_start or not within_hours:
-#         st.warning("Please choose within **8:00 AM–6:00 PM** and ensure **End > Start**.")
-
-#     with st.form("timeoff_form", clear_on_submit=False):
-#         supervisor_app = st.selectbox("Supervisor", ["Jane Doe", "John Tan", "Mary Lim"], key="sup_app")
-#         reason = st.text_input("Reason (optional)", key="reason_app")
-
-#         submit_disabled = (remaining_h <= 0) or (not end_after_start) or (not within_hours)
-#         submitted = st.form_submit_button("Submit Time-Off Request", disabled=submit_disabled)
-
-#     if submitted:
-#         # revalidate + save (same as before)
-#         payload = {
-#             "staff_id": staff_id,
-#             "date": selected_date.strftime(DATE_FMT),
-#             "duration_hours": round(claimed_h, 2),
-#             "reason": reason,
-#             "supervisor": supervisor_app,
-#             "start_time": dt_start.strftime("%H:%M"),
-#             "end_time": dt_end.strftime("%H:%M"),
-#         }
-#         res = create_timeoff(payload)
-#         if res["ok"]:
-#             set_notice("timeoff", "success", "Submitted successfully! Your time-off request is now Pending.")
-#             st.session_state.cal_rev += 1
-#         else:
-#             if res.get("error") == "LIMIT":
-#                 set_notice("timeoff", "error", res.get("message", "This date is fully booked."))
-#             else:
-#                 set_notice("timeoff", "error", "Failed to submit request.")
-#         st.rerun()
-
-#     show_notice("timeoff", in_form=False)
