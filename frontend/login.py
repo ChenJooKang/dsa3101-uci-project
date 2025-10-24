@@ -1,91 +1,113 @@
 import streamlit as st
-from views.staff_app.main import show_main #to import from a new folder
+import mysql.connector
+from mysql.connector import Error
+from views.staff_app.main import show_main
 
-st.set_page_config(page_title="UCI Time-Off", layout="wide") #to set the name of the tab
+st.set_page_config(page_title="UCI Time-Off", layout="wide")
 
-# to replace with real backend auth (Flask/FastAPI) later
-USERS = {
-    "alice": {"password": "123", "role": "staff"},
-    "bob":   {"password": "123", "role": "staff"},
+# --------------------- DB CONFIG ---------------------
+DB_CONFIG = {
+    'host': 'localhost',
+    'port': 5003,
+    'user': 'root',
+    'password': 'password',
+    'database': 'uci'
 }
 
-def hide_sidebar():
-    st.markdown("<style>section[data-testid='stSidebar']{display:none;}</style>",
-                unsafe_allow_html=True)
+def get_db_connection():
+    """Connect to MySQL (returns connection or None)."""
+    try:
+        conn = mysql.connector.connect(**DB_CONFIG)
+        if conn.is_connected():
+            return conn
+    except Error as e:
+        print(f"Database connection error: {e}")
+        return None
 
+
+# --------------------- HELPERS ---------------------
+def _normalize_staff_name(s: str) -> str:
+    """
+    Accepts 'staff 5', 'Staff 5', or just '5' and returns 'Staff 5'.
+    Defaults to 'Staff 31' if blank or invalid.
+    """
+    s = (s or "").strip()
+    if not s:
+        return "Staff 31"
+    if s.isdigit():
+        return f"Staff {int(s)}"
+    s = s.title()
+    if not s.startswith("Staff "):
+        parts = s.split()
+        if parts and parts[-1].isdigit():
+            return f"Staff {int(parts[-1])}"
+        return "Staff 31"
+    return s
+
+
+def fetch_valid_staff_names() -> list[str]:
+    """Fetch all unique staff names from the database."""
+    conn = get_db_connection()
+    if not conn:
+        return []  # fail safe if DB down
+
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT DISTINCT staff_name FROM time_off_records WHERE staff_name IS NOT NULL;")
+        names = [r[0].strip() for r in cursor.fetchall() if r[0]]
+        cursor.close()
+        conn.close()
+        return sorted(set(names))
+    except Error as e:
+        print(f"Error fetching staff names: {e}")
+        return []
+
+
+def hide_sidebar():
+    st.markdown("<style>section[data-testid='stSidebar']{display:none;}</style>", unsafe_allow_html=True)
+
+
+# --------------------- LOGIN PAGE ---------------------
 def login_page():
     hide_sidebar()
     st.title("🔐 UCI Time-Off Login")
-    u = st.text_input("Username")
-    p = st.text_input("Password", type="password")
-    if st.button("Login"):
-        rec = USERS.get(u.strip().lower())
-        if rec and p == rec["password"]:
-            st.session_state.update({
-                "authenticated": True,
-                "user": u.strip().lower(),
-                "role": rec["role"],
-                "route": "staff"
-            })
-            st.rerun()
-        else:
-            st.error("Invalid credentials.")
 
+    st.caption("Login using your Staff ID (e.g., 'Staff 5' or just '5').")
+
+    u = st.text_input("Username (e.g., 'Staff 5' or just '5')").strip()
+    p = st.text_input("Password", type="password")
+
+    if st.button("Login"):
+        staff_name = _normalize_staff_name(u)
+        valid_staff = fetch_valid_staff_names()
+
+        if not valid_staff:
+            st.error("Unable to fetch staff names from the database. Please check your DB connection.")
+            return
+
+        if staff_name not in valid_staff:
+            st.error(f"'{staff_name}' is not a registered staff name.")
+            return
+
+        if p != "123":
+            st.error("Invalid password. Please try again.")
+            return
+
+        # ✅ Successful login
+        st.session_state.update({
+            "authenticated": True,
+            "user": staff_name.lower(),
+            "role": "staff",
+            "route": "staff",
+            "staff_name": staff_name,
+            "user_email": f"{staff_name.lower().replace(' ', '')}@example.com",
+        })
+        st.success(f"Welcome, {staff_name}!")
+        st.rerun()
+
+
+# --------------------- ROUTER ---------------------
 if not st.session_state.get("authenticated"):
     login_page()
 else:
     show_main()
-
-# # login.py
-# import streamlit as st
-# from views.frontend_calendar import render_staff  # ← import from the new folder
-
-# st.set_page_config(page_title="UCI Time-Off", layout="wide")
-
-# # Hide sidebar ONLY on the login page
-# def hide_sidebar():
-#     st.markdown(
-#         "<style>section[data-testid='stSidebar']{display:none;}</style>",
-#         unsafe_allow_html=True,
-#     )
-
-# # Mock users
-# USERS = {
-#     "alice": {"password": "123", "role": "staff"},
-#     "bob":   {"password": "123", "role": "staff"},
-# }
-
-# def ensure_db():
-#     if "db" not in st.session_state:
-#         st.session_state.db = {"earned": [], "claims": [], "next_id": 1}
-
-# def login_page():
-#     hide_sidebar()
-#     st.title("🔐 UCI Time-Off Login")
-#     u = st.text_input("Username")
-#     p = st.text_input("Password", type="password")
-#     if st.button("Login"):
-#         rec = USERS.get(u.strip().lower())
-#         if rec and p == rec["password"]:
-#             st.session_state.authenticated = True
-#             st.session_state.user = u.strip().lower()   # <-- save username
-#             st.session_state.role = rec["role"]
-#             st.session_state.route = "staff"            # <-- route to staff
-#             ensure_db()
-#             st.rerun()
-#         else:
-#             st.error("Invalid credentials.")
-
-# # ---- Simple router ----
-# route = st.session_state.get("route", "login") \
-#         if not st.session_state.get("authenticated") \
-#         else st.session_state.get("route", "staff")
-
-# if route == "login":
-#     login_page()
-# else:
-#     # authenticated staff view
-#     if not st.session_state.get("authenticated"):
-#         st.session_state.route = "login"
-#         st.rerun()
-#     render_staff()
