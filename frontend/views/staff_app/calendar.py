@@ -1,22 +1,19 @@
-
-
 import streamlit as st
 import pandas as pd
-from datetime import datetime, date
+from datetime import datetime, date, time as dtime
 from streamlit_calendar import calendar
 
+# from .data import get_balance, get_calendar_events, get_day_events_df, _me_name, get_calendar_capacity
 from .data import (
-    ensure_db, seed_data, get_balance, get_calendar_events, get_day_events_df,
+    get_balance, 
+    get_calendar_events, 
+    get_day_events_df, 
+    _me_name, 
+    get_calendar_capacity,
+    get_staff_records
 )
-from .helpers import legend, DATE_FMT
-from .forms import extra_work_form
-import streamlit as st
-from datetime import date
-from streamlit_calendar import calendar
-from .data import get_calendar_events, get_day_events_df
 from .forms import extra_work_form, time_off_form
 from .helpers import legend, status_icon, fmt_ampm
-
 
 def _init_session_defaults():
     if "cal_rev" not in st.session_state:
@@ -38,16 +35,60 @@ def _to_local_date(iso: str):
         except Exception:
             return None
 
-def show_calendar_tab(STAFF_ID):
-    st.title("Calendar 📅")
-    bal = get_balance(STAFF_ID)
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Earned", f"{bal['earned']} h")
-    c2.metric("Used", f"{bal['used']} h")
-    c3.metric("Remaining", f"{bal['remaining']} h")
+def show_calendar_tab(_unused_staff_id: int = 0):
+    staff_label = _me_name()
+    st.title(f"Calendar 📅 — {staff_label}")
+    
+    # Initialize session state FIRST
+    _init_session_defaults()  
+
+    # KPIs from backend
+    bal = get_balance(_unused_staff_id)
+    
+    # Extract metrics
+    claimable = float(bal.get("claimable_hours", 0.0))
+    total_non_expired = float(bal.get("total_non_expired_hours", 0.0))
+    
+    used_non_expired = total_non_expired - claimable
+    
+    # Calculate pending counts from records
+    recs = get_staff_records(_unused_staff_id)  # You'll need to add this import/function
+    
+    pending_earned = sum(
+        float(r.get("hours_earned") or 0.0)
+        for r in recs
+        if r.get("approval_status") == "Pending" and (r.get("hours_earned") not in (None, "", "0", 0))
+    )
+    
+    pending_claims = sum(
+        float(r.get("hours_to_clear_num") or 0.0)
+        for r in recs
+        if r.get("approval_status") == "Pending" and r.get("request_type") == "Apply for time off"
+    )
+    
+    # Display 5 columns: 3 balance metrics + 2 pending metrics
+    col1, col2, col3, col4, col5 = st.columns(5)
+    
+    col1.metric(
+        "🎯 Can Claim Now", 
+        f"{claimable:.1f} h",
+        help="Currently available non-expired credits"
+    )
+    col2.metric(
+        "📥 Valid Earned Hours", 
+        f"{total_non_expired:.1f} h",
+        help="Total non-expired credits"
+    )
+    col3.metric(
+        "📤 Already Used", 
+        f"{used_non_expired:.1f} h",
+        help="Claimed valid credits"
+    )
+    col4.metric("⏳ Pending Extra Work", f"{pending_earned:.1f} h")
+    col5.metric("⏳ Pending Time-Off", f"{pending_claims:.1f} h")
+    
     st.divider()
 
-    _init_session_defaults()
     cal_options = {
         "initialView": "dayGridMonth",
         "views": {
@@ -78,7 +119,7 @@ def show_calendar_tab(STAFF_ID):
         legend(compact=True)
     with right:
         cal_selection = calendar(
-            events=get_calendar_events(STAFF_ID),
+            events=get_calendar_events(_unused_staff_id),
             options=cal_options,
             key=f"fullcalendar_{st.session_state.cal_rev}",
         )
@@ -106,10 +147,23 @@ def show_calendar_tab(STAFF_ID):
         st.rerun()
 
     selected_date = st.session_state.selected_date
-    st.markdown(f"#### 📍 Selected: **{selected_date.strftime('%d %b %Y')}**")
 
-    # Day details
-    day_df = get_day_events_df(STAFF_ID, selected_date)
+    # Check capacity for selected date
+    capacity_data = get_calendar_capacity()
+    fully_booked_dates = set(capacity_data.get("fully_booked_dates", []))
+    max_capacity = capacity_data.get("max_capacity", 2)
+    date_str = selected_date.strftime("%Y-%m-%d")
+    is_fully_booked = date_str in fully_booked_dates
+    
+    # Header with capacity indicator
+    if is_fully_booked:
+        st.markdown(f"#### 📍 Selected: **{selected_date.strftime('%d %b %Y')}** 🚫 Fully Booked")
+        st.warning(f"This date has reached the maximum capacity of {max_capacity} time-off requests.")
+    else:
+        st.markdown(f"#### 📍 Selected: **{selected_date.strftime('%d %b %Y')}**")
+
+    # Day details (backend)
+    day_df = get_day_events_df(_unused_staff_id, selected_date)
     if day_df.empty:
         st.info("No records on this date yet.")
     else:
@@ -122,8 +176,13 @@ def show_calendar_tab(STAFF_ID):
                 if r.get("description"): st.markdown(f"**Description:** {r['description']}")
                 if r['type'] == "Extra Work" and r.get("expiry_date"):
                     st.markdown(f"**Info:** Expires {r['expiry_date']}")
-
+    
     st.divider()
+    show_actions_fragment(_unused_staff_id, selected_date)
+
+# Create a new fragment function for the actions section
+@st.fragment
+def show_actions_fragment(_unused_staff_id: int, selected_date):
     st.subheader("✏️ Actions")
     action = st.selectbox(
         "Choose an action for this date",
@@ -131,20 +190,7 @@ def show_calendar_tab(STAFF_ID):
         key="selected_action"
     )
     if action == "Record Extra Work":
-        extra_work_form(STAFF_ID, selected_date)
+        extra_work_form(_unused_staff_id, selected_date)
     elif action == "Apply for Time Off":
-        time_off_form(STAFF_ID, selected_date)
-
-
-def _to_local_date(iso: str):
-    from datetime import datetime, date
-    if not isinstance(iso, str) or not iso.strip():
-        return None
-    try:
-        dt_utc = datetime.fromisoformat(iso.replace("Z", "+00:00"))
-        return dt_utc.astimezone().date()
-    except Exception:
-        try:
-            return date.fromisoformat(iso.split("T")[0])
-        except Exception:
-            return None
+        time_off_form(_unused_staff_id, selected_date)
+    
