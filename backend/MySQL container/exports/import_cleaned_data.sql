@@ -4,6 +4,7 @@ USE uci;
 
 DROP TABLE IF EXISTS time_off_records;
 DROP TABLE IF EXISTS earned_claim_status;
+DROP TABLE IF EXISTS supervisor_action_history;
 
 -- 2. Create Tables
 
@@ -18,6 +19,8 @@ CREATE TABLE time_off_records (
   responder_email VARCHAR(120) NULL,
   start_date DATE NULL,
   end_date DATE NULL,
+  start_time TIME NULL,
+  end_time TIME NULL,
   approval_status VARCHAR(50) NULL,
   supervisor_name VARCHAR(100) NULL,
   supervisor_email VARCHAR(120) NULL,
@@ -41,6 +44,16 @@ CREATE TABLE earned_claim_status (
   claim_status VARCHAR(50) NULL,
   approval_status VARCHAR(20) NULL,
   supervisor_name VARCHAR(100) NULL
+);
+
+CREATE TABLE supervisor_action_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  record_id INT NOT NULL,
+  staff_name VARCHAR(100),
+  supervisor_name VARCHAR(100),
+  action_type VARCHAR(50),  -- 'Approved', 'Rejected', etc.
+  action_reason VARCHAR(255) NULL,
+  action_timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 3. Import Data from CSV Files
