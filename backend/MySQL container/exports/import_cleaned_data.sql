@@ -5,6 +5,7 @@ USE uci;
 DROP TABLE IF EXISTS time_off_records;
 DROP TABLE IF EXISTS earned_claim_status;
 DROP TABLE IF EXISTS supervisor_action_history;
+DROP TABLE IF EXISTS users;
 
 -- 2. Create Tables
 
@@ -57,6 +58,15 @@ CREATE TABLE supervisor_action_history (
   new_expiry_date DATE NULL,
   action_timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE users (
+	id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    password_hash VARCHAR(256) NOT NULL,
+    -- ENUM is used to restrict the values to just these 3 categories
+    user_role ENUM('staff', 'supervisor', 'admin') NOT NULL
+);
+
 
 -- 3. Import Data from CSV Files
 
@@ -133,4 +143,5 @@ SET
 
 SELECT 
   (SELECT COUNT(*) FROM time_off_records) AS time_off_records_rows,
-  (SELECT COUNT(*) FROM earned_claim_status) AS earned_claim_status_rows;
+  (SELECT COUNT(*) FROM earned_claim_status) AS earned_claim_status_rows,
+  (SELECT COUNT(*) FROM users) AS users_rows;
