@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS earned_claim_status;
 -- 2. Create Tables
 
 CREATE TABLE time_off_records (
+  id INT AUTO_INCREMENT PRIMARY KEY,
   title VARCHAR(255) NULL,
   request_type VARCHAR(100) NULL,
   hours_to_clear VARCHAR(50) NULL,
