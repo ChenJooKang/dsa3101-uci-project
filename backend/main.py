@@ -61,7 +61,15 @@ def find_last_entry(staff_id):
         connection.close()
         return {}
     
-def log_supervisor_action(record_id, supervisor_name, staff_name, action_type, reason=None):
+def log_supervisor_action(
+    record_id,
+    supervisor_name,
+    staff_name,
+    action_type,
+    reason=None,
+    old_expiry_date=None,
+    new_expiry_date=None
+):
     """Log supervisor actions (approve/reject/auto actions)"""
     connection = get_db_connection()
     if not connection:
@@ -72,9 +80,17 @@ def log_supervisor_action(record_id, supervisor_name, staff_name, action_type, r
         cursor = connection.cursor()
         cursor.execute("""
             INSERT INTO supervisor_action_history 
-            (record_id, supervisor_name, staff_name, action_type, action_reason)
-            VALUES (%s, %s, %s, %s, %s)
-        """, (record_id, supervisor_name, staff_name, action_type, reason))
+            (record_id, supervisor_name, staff_name, action_type, action_reason, old_expiry_date, new_expiry_date)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, (
+            record_id,
+            supervisor_name,
+            staff_name,
+            action_type,
+            reason,
+            old_expiry_date,
+            new_expiry_date
+        ))
         connection.commit()
         cursor.close()
         connection.close()
@@ -318,6 +334,17 @@ def create_extra_work(staff_id):
     try:
         cursor = connection.cursor()
 
+        # Default expiry date logic: if none provided, add 3 months from date_earned (or today)
+        date_earned = data.get("date_earned")
+        if date_earned:
+            date_earned_obj = datetime.datetime.strptime(date_earned, "%Y-%m-%d").date()
+        else:
+            date_earned_obj = datetime.date.today()
+
+        expiry_date = data.get("expiry_date")
+        if not expiry_date:
+            expiry_date = (date_earned_obj + datetime.timedelta(days=90)).strftime("%Y-%m-%d")
+
         insert_query = """
             INSERT INTO time_off_records 
             (title, request_type, staff_name, supervisor_name, supervisor_email, responder_email,
@@ -335,8 +362,8 @@ def create_extra_work(staff_id):
             data.get("supervisor_email", last_entry.get("supervisor_email", "")),
             data.get("responder_email", last_entry.get("responder_email", "")),
             data.get("hours_earned"),
-            data.get("date_earned"),
-            data.get("expiry_date"),
+            date_earned_obj.strftime("%Y-%m-%d"),
+            expiry_date,
             data.get("leave_description", ""),
             "Pending",
             2,
@@ -349,15 +376,14 @@ def create_extra_work(staff_id):
 
         cursor.execute(insert_query, values)
         connection.commit()
-
         new_id = cursor.lastrowid
-
         cursor.close()
         connection.close()
 
         return jsonify({
             "message": "Extra work entry created successfully",
-            "id": new_id
+            "id": new_id,
+            "expiry_date": expiry_date  # optional — useful for frontend feedback
         }), 201
 
     except Error as e:
@@ -562,7 +588,123 @@ def reject_request(record_id):
     except Error as e:
         connection.close()
         return jsonify({"error": str(e)}), 500
+    
+@app.route("/api/supervisor/auto_reject", methods=["POST"])
+def auto_reject_pending_requests():
+    """
+    Automatically reject requests that are pending for more than 7 days.
+    Marks as 'Auto Rejected' and log action.
+    """
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
 
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        query = """
+            SELECT id, staff_name, approval_status, created_date
+            FROM time_off_records
+            WHERE approval_status = 'Pending'
+              AND created_date < DATE_SUB(NOW(), INTERVAL 7 DAY)
+        """
+        cursor.execute(query)
+        old_pending = cursor.fetchall()
+
+        if not old_pending:
+            cursor.close()
+            connection.close()
+            return jsonify({"message": "No pending records older than 7 days."}), 200
+
+        # Update all those records to Auto Rejected
+        cursor.execute("""
+            UPDATE time_off_records
+            SET approval_status = 'Auto Rejected', approval_flag = 0
+            WHERE approval_status = 'Pending'
+              AND created_date < DATE_SUB(NOW(), INTERVAL 7 DAY)
+        """)
+        connection.commit()
+
+        # Log actions
+        for record in old_pending:
+            log_supervisor_action(
+                record_id=record["id"],
+                supervisor_name="System Auto",
+                staff_name=record["staff_name"],
+                action_type="Auto Rejected",
+                reason="Pending >7 days"
+            )
+
+        cursor.close()
+        connection.close()
+        return jsonify({"message": f"{len(old_pending)} requests auto-rejected."}), 200
+
+    except Error as e:
+        connection.close()
+        return jsonify({"error": str(e)}), 500
+    
+@app.route("/api/supervisor/auto_extend", methods=["POST"])
+def auto_extend_expiring_records():
+    """
+    Automatically extend expiry date by +7 days for earned hours expiring within a week.
+    Keeps requests in Pending state.
+    """
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        query = """
+            SELECT id, staff_name, expiry_date
+            FROM time_off_records
+            WHERE request_type = 'Record time off'
+              AND approval_status = 'Pending'
+              AND expiry_date IS NOT NULL
+              AND expiry_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+        """
+        cursor.execute(query)
+        to_extend = cursor.fetchall()
+
+        if not to_extend:
+            cursor.close()
+            connection.close()
+            return jsonify({"message": "No expiring records found."}), 200
+
+        updated_count = 0
+
+        for record in to_extend:
+            old_expiry = record["expiry_date"]
+            new_expiry = old_expiry + datetime.timedelta(days=7)
+
+            # Update expiry date
+            cursor.execute("""
+                UPDATE time_off_records
+                SET expiry_date = %s
+                WHERE id = %s
+            """, (new_expiry, record["id"]))
+            connection.commit()
+
+            # Log the change
+            log_supervisor_action(
+                record_id=record["id"],
+                supervisor_name="System Auto",
+                staff_name=record["staff_name"],
+                action_type="Auto Extended",
+                reason="Expiry extended by 7 days",
+                old_expiry_date=old_expiry,
+                new_expiry_date=new_expiry
+            )
+            updated_count += 1
+
+        cursor.close()
+        connection.close()
+        return jsonify({"message": f"{updated_count} records auto-extended."}), 200
+
+    except Error as e:
+        connection.close()
+        return jsonify({"error": str(e)}), 500
 
 #########################################
 #   Management Dashboard API Endpoints  #
