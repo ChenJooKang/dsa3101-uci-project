@@ -49,7 +49,8 @@ SOURCE /var/lib/mysql-files/import_cleaned_data.sql;
   - Username: `root`
   - Password: `password`
 - Click Test Connection --> it should say *"Successfully made the MySQL connection"*
-- Click **OK** to save the connection and then open it
+- Click **OK** to save the connection and then open it  
+- Once inside the db on MySQL Workbench, remember to run `USE uci` first before running any queries
  
 ## Data Cleaning and Feature Engineering
 

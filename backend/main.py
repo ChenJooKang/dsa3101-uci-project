@@ -5,6 +5,12 @@ import mysql.connector
 from mysql.connector import Error
 
 app = Flask(__name__)
+app.secret_key = 'password123'
+
+#Admin auth
+from flask import Flask, request, redirect, url_for, session, render_template_string, flash
+from werkzeug.security import generate_password_hash, check_password_hash
+from functools import wraps
 
 # CSV fallback (for now)
 DATA = "../data/processed/cleaned_time_off_data.csv"
@@ -99,7 +105,259 @@ def log_supervisor_action(
         connection.close()
 
 
+
+#Admin auth
+#Define the privilege levels as a dictionary with ascending values
+PRIVILEGE_LEVELS = {
+    'staff': 1,
+    'supervisor': 2,
+    'admin': 3
+}
+
+#Make our own decorator for specifying which role can access which endpoint
+def role_required(required_role):
+    """
+    This is a "decorator" function. It wraps other functions (like our page routes)
+    to check for user roles before running them.
+    
+    It checks if:
+    1. The user is logged in.
+    2. The user's role has a privilege level GREATER THAN OR EQUAL TO
+       the required privilege level.
+    """
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            # 1. Check if user is logged in
+            if 'user_id' not in session or 'role' not in session:
+                flash('Please log in to access this page.', 'warning')
+                return redirect(url_for('login'))
+
+            # 2. Check if user has sufficient privilege
+            user_role = session.get('role')
+            if user_role not in PRIVILEGE_LEVELS:
+                flash('Invalid user role.', 'danger')
+                return redirect(url_for('login')) # Or a forbidden page
+
+            user_privilege = PRIVILEGE_LEVELS[user_role]
+            required_privilege = PRIVILEGE_LEVELS.get(required_role, 99) # Default to a high number if role invalid
+
+            if user_privilege < required_privilege:
+                flash('You do not have permission to access this page.', 'danger')
+                return redirect(url_for('index')) # Redirect to a safe page
+
+            # If all checks pass, run the original route function
+            return f(*args, **kwargs)
+        return decorated_function
+    return decorator
+
+# --- Simple HTML Templates (for demonstration) ---
+# In a real app, you would put these in separate .html files and use render_template()
+
+HTML_LAYOUT = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Role-Based App</title>
+    <style>
+        body { font-family: sans-serif; margin: 2em; }
+        nav { background: #eee; padding: 1em; border-radius: 8px; }
+        nav a { margin-right: 1em; }
+        .flash { padding: 1em; margin: 1em 0; border-radius: 8px; }
+        .flash.warning { background: #fff3cd; }
+        .flash.danger { background: #f8d7da; }
+        .flash.success { background: #d4edda; }
+        .content { margin-top: 1em; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="{{ url_for('index') }}">Home</a>
+        {% if 'user_id' in session %}
+            <a href="{{ url_for('dashboard') }}">Dashboard (Staff)</a>
+            <a href="{{ url_for('supervisor_page') }}">Supervisor Page</a>
+            <a href="{{ url_for('admin_page') }}">Admin Page</a>
+            <span>Logged in as: <strong>{{ session.username }} ({{ session.role }})</strong></span>
+            <a href="{{ url_for('logout') }}" style="float: right;">Logout</a>
+        {% else %}
+            <a href="{{ url_for('login') }}">Login</a>
+            <a href="{{ url_for('register') }}">Register</a>
+        {% endif %}
+    </nav>
+    <div class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>
+"""
+
+HTML_INDEX = HTML_LAYOUT.replace('{% block content %}{% endblock %}', "<h1>Welcome!</h1><p>This is the public home page.</p>")
+
+HTML_LOGIN = HTML_LAYOUT.replace('{% block content %}{% endblock %}', """
+<h2>Login</h2>
+<form method="POST">
+    <label>Username:</label><br>
+    <input type="text" name="username" required><br>
+    <label>Password:</label><br>
+    <input type="password" name="password" required><br><br>
+    <input type="submit" value="Login">
+</form>
+""")
+
+HTML_REGISTER = HTML_LAYOUT.replace('{% block content %}{% endblock %}', """
+<h2>Register</h2>
+<p>Note: In a real app, you would likely not let users choose their own role during registration.
+This would be set by an admin. This is just for demonstration.</p>
+<form method="POST">
+    <label>Username:</label><br>
+    <input type="text" name="username" required><br>
+    <label>Password:</label><br>
+    <input type="password" name="password" required><br>
+    <label>Role:</label><br>
+    <select name="role">
+        <option value="staff">Staff</option>
+        <option value="supervisor">Supervisor</option>
+        <option value="admin">Admin</option>
+    </select><br><br>
+    <input type="submit" value="Register">
+</form>
+""")
+
+#Example login routes
+@app.route('/')
+def index():
+    return render_template_string(HTML_INDEX)
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        user_role = request.form['role']
+
+        # Ensure role is valid
+        if user_role not in PRIVILEGE_LEVELS:
+            flash('Invalid role selected.', 'danger')
+            return redirect(url_for('register'))
+
+        # Use werkzeug to create a hash of the password
+        password_hash = generate_password_hash(password)
+
+        conn = get_db_connection()
+        if not conn:
+            flash('Database connection failed.', 'danger')
+            return redirect(url_for('register'))
+
+        cursor = conn.cursor()
+        try:
+            # --- SQL Injection Protection ---
+            # We pass the values as a separate tuple (username, password_hash, level)
+            # The connector safely "escapes" them, preventing SQL Injection attacks.
+            # NEVER use f-strings or string concatenation to build queries with user input.
+            query = "INSERT INTO users (username, password_hash, user_role) VALUES (%s, %s, %s)"
+            cursor.execute(query, (username, password_hash, user_role))
+            conn.commit()
+            flash('Registration successful! Please log in.', 'success')
+            return redirect(url_for('login'))
+        
+        except Error as e:
+            if e.errno == 1062: # Error code for "Duplicate entry"
+                flash('Username already exists.', 'danger')
+            else:
+                flash(f'An error occurred: {e}', 'danger')
+            return redirect(url_for('register'))
+        
+        finally:
+            cursor.close()
+            conn.close()
+
+    return render_template_string(HTML_REGISTER)
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+
+        conn = get_db_connection()
+        if not conn:
+            flash('Database connection failed.', 'danger')
+            return redirect(url_for('login'))
+        
+        # We use a dictionary cursor to get results as Python dicts
+        cursor = conn.cursor(dictionary=True)
+        
+        try:
+            query = "SELECT * FROM users WHERE username = %s"
+            cursor.execute(query, (username,))
+            user = cursor.fetchone() # Get one user
+
+            if user and check_password_hash(user['password_hash'], password):
+                # --- Session Management ---
+                # Password is correct! We store user info in the "session".
+                # Flask securely stores this on the server and gives the user a cookie.
+                session['user_id'] = user['id']
+                session['username'] = user['username']
+                session['role'] = user['user_role']
+                
+                flash(f'Welcome back, {user["username"]}!', 'success')
+                return redirect(url_for('dashboard'))
+            else:
+                flash('Invalid username or password.', 'danger')
+                return redirect(url_for('login'))
+        
+        except Error as e:
+            flash(f'An error occurred: {e}', 'danger')
+            return redirect(url_for('login'))
+        
+        finally:
+            cursor.close()
+            conn.close()
+
+    return render_template_string(HTML_LOGIN)
+
+@app.route('/logout')
+def logout():
+    # Clear the user's data from the session
+    session.pop('user_id', None)
+    session.pop('username', None)
+    session.pop('role', None)
+    flash('You have been logged out.', 'success')
+    return redirect(url_for('index'))
+
+# --- Protected Routes ---
+# We use our @role_required() decorator to protect these pages.
+
+@app.route('/dashboard')
+@role_required('staff') # Requires 'staff' (level 1) or higher
+def dashboard():
+    page_content = "<h1>Staff Dashboard</h1><p>Welcome! All logged-in staff, supervisors, and admins can see this page.</p>"
+    return render_template_string(HTML_LAYOUT.replace('{% block content %}{% endblock %}', page_content))
+
+@app.route('/supervisor')
+@role_required('supervisor') # Requires 'supervisor' (level 2) or higher
+def supervisor_page():
+    page_content = "<h1>Supervisor Page</h1><p>Only supervisors and admins can see this page.</p>"
+    return render_template_string(HTML_LAYOUT.replace('{% block content %}{% endblock %}', page_content))
+
+@app.route('/admin')
+@role_required('admin') # Requires 'admin' (level 3) only
+def admin_page():
+    page_content = "<h1>Admin Panel</h1><p>Only admins can see this page.</p>"
+    return render_template_string(HTML_LAYOUT.replace('{% block content %}{% endblock %}', page_content))
+
+#Endpoints
 @app.route("/supervisors", methods=["GET"])
+@role_required('supervisor')
 def get_supervisors():
     connection = get_db_connection()
     
@@ -133,6 +391,7 @@ def get_supervisors():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/staff/<staff_name>/records", methods=["GET"])
+@role_required('admin')
 def get_staff_records(staff_name):
     connection = get_db_connection()
 
@@ -197,6 +456,7 @@ def get_staff_records(staff_name):
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/staff/<staff_name>/balance", methods=["GET"])
+@role_required('admin')
 def get_staff_balance(staff_name):
     connection = get_db_connection()
     
@@ -312,6 +572,7 @@ def get_staff_balance(staff_name):
     })                
 
 @app.route("/api/staff/<staff_id>/extra_work", methods=["POST"])
+@role_required('admin')
 def create_extra_work(staff_id):
     """Create a new extra work/earned hours entry for a staff member"""
 
@@ -392,6 +653,7 @@ def create_extra_work(staff_id):
      
 
 @app.route("/api/staff/<staff_id>/time_off", methods=["POST"])
+@role_required('admin')
 def create_time_off(staff_id):
     last_entry = find_last_entry(staff_id)
     data = request.get_json()
@@ -711,6 +973,7 @@ def auto_extend_expiring_records():
 #########################################
 
 @app.route("/api/management/statistics", methods=["GET"])
+@role_required('admin')
 def get_management_statistics():
     """
     Returns high-level KPI statistics:
@@ -780,6 +1043,7 @@ def get_management_statistics():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/utilisation/supervisor", methods=["GET"])
+@role_required('admin')
 def get_utilisation_by_supervisor():
     """
     Returns total earned vs taken hours per supervisor.
@@ -834,6 +1098,7 @@ def get_utilisation_by_supervisor():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/utilisation/staff", methods=["GET"])
+@role_required('admin')
 def get_utilisation_by_staff():
     """
     Returns total earned vs taken hours per staff.
@@ -890,6 +1155,7 @@ def get_utilisation_by_staff():
 ## expiry breakdown
     
 @app.route("/api/management/claim_status_summary", methods=["GET"])
+@role_required('admin')
 def get_claim_status_summary():
     """
     Returns count of records grouped by claim_status.
@@ -920,6 +1186,7 @@ def get_claim_status_summary():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/timeoff_per_month", methods=["GET"])
+@role_required('admin')
 def get_timeoff_per_month():
     """
     Returns approved time-off requests per month (grouped by year and month).
@@ -968,6 +1235,7 @@ def get_timeoff_per_month():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/pending_count", methods=["GET"])
+@role_required('admin')
 def get_pending_count_by_supervisor():
     """
     Returns the count of pending requests per supervisor.
@@ -1005,6 +1273,7 @@ def get_pending_count_by_supervisor():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/config", methods=["GET", "POST"])
+@role_required('admin')
 def manage_config():
     """
     Update configuration - Save new configurations eg max staff per day = 3
@@ -1055,6 +1324,7 @@ def manage_config():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/mappings", methods=["GET"])
+@role_required('admin')
 def get_staff_supervisor_mappings():
     """
     Returns the mapping between staff and supervisors.
@@ -1099,6 +1369,7 @@ def get_staff_supervisor_mappings():
 
 
 @app.route("/api/management/fullview", methods=["GET"])
+@role_required('admin')
 def get_full_view():
     """
     Returns the full view of all records from earned_claim_status table.
@@ -1184,6 +1455,7 @@ def get_full_view():
             connection.close()
         return jsonify({"error": str(e)}), 500
 
-
 if __name__ == "__main__":
     app.run(debug=True, port=8000)
+
+print("main.py is running")
