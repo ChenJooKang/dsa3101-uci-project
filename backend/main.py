@@ -1,16 +1,12 @@
 import datetime
-from flask import Flask, jsonify, request
-import pandas as pd
+from flask import Flask, jsonify, request, redirect, url_for, session, render_template_string, flash
+from functools import wraps
 import mysql.connector
-from mysql.connector import Error
+import pandas as pd
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 app.secret_key = 'password123'
-
-#Admin auth
-from flask import Flask, request, redirect, url_for, session, render_template_string, flash
-from werkzeug.security import generate_password_hash, check_password_hash
-from functools import wraps
 
 # CSV fallback (for now)
 DATA = "../data/processed/cleaned_time_off_data.csv"
@@ -103,8 +99,6 @@ def log_supervisor_action(
     except Error as e:
         print(f"Error logging supervisor action: {e}")
         connection.close()
-
-
 
 #Admin auth
 #Define the privilege levels as a dictionary with ascending values
@@ -334,9 +328,7 @@ def logout():
     flash('You have been logged out.', 'success')
     return redirect(url_for('index'))
 
-# --- Protected Routes ---
-# We use our @role_required() decorator to protect these pages.
-
+#Demo of authentication-required pages
 @app.route('/dashboard')
 @role_required('staff') # Requires 'staff' (level 1) or higher
 def dashboard():
@@ -1668,7 +1660,6 @@ def get_management_statistics():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/utilisation/supervisor", methods=["GET"])
-@role_required('admin')
 def get_utilisation_by_supervisor():
     """
     Returns total earned vs taken hours per supervisor.
@@ -2082,5 +2073,3 @@ def get_full_view():
 
 if __name__ == "__main__":
     app.run(debug=True, port=8000)
-
-print("main.py is running")
