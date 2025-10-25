@@ -42,3 +42,5 @@ typing_extensions==4.15.0
 
 streamlit==1.49.1
 mysql-connector-python==9.2.0
+
+streamlit-calendar
