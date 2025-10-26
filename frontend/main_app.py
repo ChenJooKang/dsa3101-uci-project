@@ -14,7 +14,7 @@ sys.path.extend([
 # --- Import each role interface ---
 import main as staff_app              # staff_app/main.py
 import app as supervisor_app          # supervisor_app/app.py
-import management2 as management_app  # management/management2.py
+import management as management_app  # management/management.py
 
 
 # --- Setup session (temporary placeholder for now) ---
@@ -70,3 +70,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
