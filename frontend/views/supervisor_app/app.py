@@ -1,3 +1,4 @@
+#main app 
 import streamlit as st
 from helpers import (
     api_login, api_logout, get_fullview, normalize_records, _ss
@@ -44,3 +45,4 @@ elif nav == "👥 Team Overview":     team.render(RAW)
 elif nav == "📅 Calendar":          cal.render(RAW)
 elif nav == "📋 History":           history.render(RAW)
 else:                               supervisor_own.render(RAW, TEAM)
+
