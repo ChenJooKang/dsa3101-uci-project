@@ -286,7 +286,7 @@ def get_day_events_df(staff_id: int, day: _date):
                     "expiry_date": "", "start_time": "", "end_time": ""
                 })
 
-    return pd.DataFrame(rows)
+    # return pd.DataFrame(rows)
 
 
 # -------------------- WRITES --------------------
@@ -409,6 +409,15 @@ def get_calendar_capacity(start_date=None, end_date=None):
         return {"max_capacity": 2, "fully_booked_dates": []}
     
 
+def send_extra_work(payload, staff_id):
+    """Send the payload to Flask backend via POST request."""
+    url = f"{API_URL}/{staff_id}/extra_work"
+    try:
+        response = requests.post(url, json=payload)
+        return response.json()
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    
 # -------------------- PATCH --------------------
 def cancel_pending_request(record_id: int):
     """

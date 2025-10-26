@@ -33,7 +33,8 @@ CREATE TABLE time_off_records (
   is_application TINYINT NULL,
   balance_after_claim DECIMAL(8,2) NULL,
   cumulative_balance DECIMAL(8,2) NULL,
-  approval_flag TINYINT NULL
+  approval_flag TINYINT NULL,
+  attachment_path VARCHAR(255)
 );
 
 CREATE TABLE earned_claim_status (
@@ -68,6 +69,13 @@ CREATE TABLE users (
     user_role ENUM('staff', 'supervisor', 'admin') NOT NULL
 );
 
+CREATE TABLE notifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    staff_name VARCHAR(100),
+    message TEXT,
+    is_read BOOLEAN DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
 -- 3. Import Data from CSV Files
 

@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from datetime import datetime, date, time as dtime
+from datetime import datetime, timedelta, date, time as dtime
 from streamlit_calendar import calendar
 
 # from .data import get_balance, get_calendar_events, get_day_events_df, _me_name, get_calendar_capacity
@@ -41,6 +41,7 @@ def show_calendar_tab(_unused_staff_id: int = 0):
     
     # Initialize session state FIRST
     _init_session_defaults()  
+
 
     # KPIs from backend
     bal = get_balance(_unused_staff_id)
@@ -146,6 +147,20 @@ def show_calendar_tab(_unused_staff_id: int = 0):
         st.session_state.selected_action = "— Pick an action —"
         st.rerun()
 
+    # Manual date selection (optional input)
+    st.markdown("### 📅 Select a date manually")
+    manual_date = st.date_input(
+        "Or pick a date manually:",
+        value=st.session_state.selected_date,
+        key="manual_date_picker"
+    )
+
+    # If user changes date manually
+    if manual_date != st.session_state.selected_date:
+        st.session_state.selected_date = manual_date
+        st.session_state.selected_action = "— Pick an action —"
+        st.rerun()
+
     selected_date = st.session_state.selected_date
 
     # Check capacity for selected date
@@ -164,7 +179,7 @@ def show_calendar_tab(_unused_staff_id: int = 0):
 
     # Day details (backend)
     day_df = get_day_events_df(_unused_staff_id, selected_date)
-    if day_df.empty:
+    if day_df is None or day_df.empty:
         st.info("No records on this date yet.")
     else:
         for _, r in day_df.iterrows():

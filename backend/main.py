@@ -24,7 +24,18 @@ DB_CONFIG = {
     'password': 'password',
     'database': 'uci'
 }
-
+# ----------------- Notification helper ----------------- NEW
+def create_notification(staff_name, message):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO notifications (staff_name, message) VALUES (%s, %s)",
+        (staff_name, message)
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
+# -------------------------------------------------------
 def get_db_connection():
     """Create and return a database connection"""
     try:
@@ -1389,7 +1400,76 @@ def cancel_pending_request_by_id(record_id):
         if connection.is_connected():
             connection.close() 
 
+# ----------------- Staff endpoints -----------------
+@app.route("/api/staff/notifications/<staff_name>", methods=["GET"])
+def get_notifications(staff_name):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute(
+        "SELECT * FROM notifications WHERE staff_name = %s ORDER BY created_at DESC",
+        (staff_name,)
+    )
+    notifications = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return jsonify(notifications)
+# -------------------------------------------------------
+
 # ------ supervisor endpoints ------
+# @app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
+# def approve_request(record_id):
+#     """Approve time-off or extra-work request"""
+#     data = request.get_json() or {}
+#     supervisor_name = data.get("supervisor_name", "")
+#     reason = data.get("reason", None)
+
+#     connection = get_db_connection()
+#     if not connection:
+#         return jsonify({"error": "Database connection failed"}), 500
+
+#     try:
+#         cursor = connection.cursor(dictionary=True)
+
+#         # confirm existence
+#         cursor.execute("SELECT staff_name, approval_status FROM time_off_records WHERE id = %s", (record_id,))
+#         record = cursor.fetchone()
+
+#         if not record:
+#             return jsonify({"error": "Record not found"}), 404
+#         if record["approval_status"] == "Approved":
+#             return jsonify({"message": "Already approved"}), 200
+
+#         # update approval status
+#         cursor.execute("""
+#             UPDATE time_off_records
+#             SET approval_status = 'Approved',
+#                 approval_flag = 1
+#             WHERE id = %s
+#         """, (record_id,))
+#         connection.commit()
+
+#         # log supervisor action
+#         log_supervisor_action(record_id, supervisor_name, record["staff_name"], "Approved", reason)
+
+#         cursor.close()
+#         connection.close()
+#         return jsonify({"message": f"Record {record_id} approved successfully"}), 200
+
+#     except Error as e:
+#         connection.close()
+#         return jsonify({"error": str(e)}), 500
+
+#NEW - TO FETCH RECORDS FROM STAFF VIEW, NOT SURE IF NEED TO CHANGE
+@app.route("/api/staff/<staff_id>/records", methods=["GET"])
+def get_extra_work_records(staff_id):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM time_off_records WHERE staff_name=%s ORDER BY date_earned DESC", (staff_id,))
+    records = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return jsonify(records)
+#NEW
 @app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
 def approve_request(record_id):
     """Approve time-off or extra-work request"""
@@ -1425,6 +1505,11 @@ def approve_request(record_id):
         # log supervisor action
         log_supervisor_action(record_id, supervisor_name, record["staff_name"], "Approved", reason)
 
+        # create notification for staff NEWLY ADDED
+        create_notification(
+            staff_name=record["staff_name"],
+            message=f"Your request #{record_id} has been approved by {supervisor_name}.")
+
         cursor.close()
         connection.close()
         return jsonify({"message": f"Record {record_id} approved successfully"}), 200
@@ -1432,6 +1517,50 @@ def approve_request(record_id):
     except Error as e:
         connection.close()
         return jsonify({"error": str(e)}), 500
+
+
+# @app.route("/api/supervisor/reject/<int:record_id>", methods=["POST"])
+# def reject_request(record_id):
+#     """Reject time-off or extra-work request"""
+#     data = request.get_json() or {}
+#     supervisor_name = data.get("supervisor_name", "")
+#     reason = data.get("reason", None)
+
+#     connection = get_db_connection()
+#     if not connection:
+#         return jsonify({"error": "Database connection failed"}), 500
+
+#     try:
+#         cursor = connection.cursor(dictionary=True)
+
+#         # confirm existence
+#         cursor.execute("SELECT staff_name, approval_status FROM time_off_records WHERE id = %s", (record_id,))
+#         record = cursor.fetchone()
+
+#         if not record:
+#             return jsonify({"error": "Record not found"}), 404
+#         if record["approval_status"] == "Rejected":
+#             return jsonify({"message": "Already rejected"}), 200
+
+#         # update approval status
+#         cursor.execute("""
+#             UPDATE time_off_records
+#             SET approval_status = 'Rejected',
+#                 approval_flag = 0
+#             WHERE id = %s
+#         """, (record_id,))
+#         connection.commit()
+
+#         # log supervisor action
+#         log_supervisor_action(record_id, supervisor_name, record["staff_name"], "Rejected", reason)
+
+#         cursor.close()
+#         connection.close()
+#         return jsonify({"message": f"Record {record_id} rejected successfully"}), 200
+
+#     except Error as e:
+#         connection.close()
+#         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/supervisor/reject/<int:record_id>", methods=["POST"])
 def reject_request(record_id):
@@ -1467,6 +1596,12 @@ def reject_request(record_id):
 
         # log supervisor action
         log_supervisor_action(record_id, supervisor_name, record["staff_name"], "Rejected", reason)
+
+        # create notification for staff
+        create_notification(
+            staff_name=record["staff_name"],
+            message=f"Your request #{record_id} has been rejected by {supervisor_name}."
+        )
 
         cursor.close()
         connection.close()
