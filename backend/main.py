@@ -1,4 +1,4 @@
-import datetime
+from datetime import datetime, timedelta, date
 from flask import Flask, jsonify, request
 import pandas as pd
 import mysql.connector
@@ -1470,6 +1470,17 @@ def get_extra_work_records(staff_id):
     conn.close()
     return jsonify(records)
 #NEW
+def _jsonify_rows(rows):
+    out = []
+    for r in rows:
+        d = dict(r)
+        # make dates serializable
+        for k, v in d.items():
+            if isinstance(v, (date, datetime)):
+                d[k] = v.isoformat()
+        out.append(d)
+    return out
+
 @app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
 def approve_request(record_id):
     """Approve time-off or extra-work request"""
@@ -1728,6 +1739,136 @@ def auto_extend_expiring_records():
         connection.close()
         return jsonify({"error": str(e)}), 500
 
+@app.route("/api/supervisor/fullview", methods=["GET"])
+@role_required('supervisor')
+def api_supervisor_fullview():
+    """All records visible to THIS supervisor, with optional filters/sort."""
+    supervisor_name = session.get('username')  # who is logged in
+    status  = (request.args.get("status") or "").strip()        # e.g. Pending/Approved/Rejected
+    staff   = (request.args.get("staff") or "").strip()
+    sort_by = (request.args.get("sort_by") or "expiry_date").strip().lower()
+    order   = "DESC" if request.args.get("order","asc").lower() == "desc" else "ASC"
+
+    sort_map = {
+        "created": "created_date", "created_date": "created_date",
+        "from": "start_date", "to": "end_date",
+        "expiry": "expiry_date", "expiry_date": "expiry_date",
+        "id": "id", "employee": "staff_name", "staff_name": "staff_name"
+    }
+    sort_col = sort_map.get(sort_by, "expiry_date")
+
+    conn = get_db_connection()
+    if not conn:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cur = conn.cursor(dictionary=True)
+        where = ["supervisor_name = %s"]
+        params = [supervisor_name]
+        if status:
+            where.append("approval_status = %s"); params.append(status)
+        if staff:
+            where.append("LOWER(staff_name) = LOWER(%s)"); params.append(staff)
+
+        sql = f"""
+            SELECT
+                id,
+                staff_name,
+                supervisor_name,
+                request_type,
+                approval_status,
+                created_date,
+                start_date,
+                end_date,
+                expiry_date,
+                hours_earned,
+                hours_to_clear_num AS hours_to_clear,
+                leave_description
+            FROM time_off_records
+            WHERE {' AND '.join(where)}
+            ORDER BY {sort_col} {order}
+        """
+        cur.execute(sql, params)
+        rows = cur.fetchall()
+        cur.close(); conn.close()
+        return jsonify(_jsonify_rows(rows))
+    except Exception as e:
+        if conn and conn.is_connected(): conn.close()
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/supervisor/utilisation", methods=["GET"])
+@role_required('supervisor')
+def api_supervisor_utilisation():
+    """Utilisation summary for THIS supervisor's team."""
+    supervisor_name = session.get('username')
+    conn = get_db_connection()
+    if not conn:
+        return jsonify({"error": "Database connection failed"}), 500
+    try:
+        cur = conn.cursor(dictionary=True)
+        cur.execute("""
+            SELECT
+              supervisor_name AS name,
+              SUM(CASE WHEN request_type='Record time off'
+                        AND approval_status='Approved'
+                       THEN COALESCE(hours_earned,0) ELSE 0 END) AS earned_hours,
+              SUM(CASE WHEN request_type='Apply for time off'
+                        AND approval_status='Approved'
+                       THEN COALESCE(hours_to_clear_num,0) ELSE 0 END) AS used_hours
+            FROM time_off_records
+            WHERE supervisor_name = %s
+            GROUP BY supervisor_name
+        """, (supervisor_name,))
+        rows = cur.fetchall()
+        for r in rows:
+            e = float(r.get("earned_hours") or 0)
+            u = float(r.get("used_hours") or 0)
+            r["cleared_hours"]   = max(0.0, e - u)
+            r["available_hours"] = r["cleared_hours"]
+            r["utilisation_rate"] = (u / e * 100.0) if e > 0 else 0.0
+        cur.close(); conn.close()
+        return jsonify(_jsonify_rows(rows))
+    except Exception as e:
+        if conn and conn.is_connected(): conn.close()
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/supervisor/staff/<staff_name>/records", methods=["GET"])
+@role_required('supervisor')
+def api_supervisor_staff_records(staff_name):
+    """Records for a specific staff under THIS supervisor (for 'My Stats' or detail views)."""
+    supervisor_name = session.get('username')
+    conn = get_db_connection()
+    if not conn:
+        return jsonify({"error": "Database connection failed"}), 500
+    try:
+        cur = conn.cursor(dictionary=True)
+        cur.execute("""
+            SELECT
+                id,
+                staff_name,
+                supervisor_name,
+                request_type,
+                approval_status,
+                created_date,
+                start_date,
+                end_date,
+                expiry_date,
+                hours_earned,
+                hours_to_clear_num AS hours_to_clear,
+                leave_description
+            FROM time_off_records
+            WHERE LOWER(staff_name) = LOWER(%s) AND supervisor_name = %s
+            ORDER BY COALESCE(CAST(start_date AS DATETIME), created_date) DESC
+        """, (staff_name, supervisor_name))
+        rows = cur.fetchall()
+        cur.close(); conn.close()
+        return jsonify(_jsonify_rows(rows))
+    except Exception as e:
+        if conn and conn.is_connected(): conn.close()
+        return jsonify({"error": str(e)}), 500
+    
 #########################################
 #   Management Dashboard API Endpoints  #
 #########################################
