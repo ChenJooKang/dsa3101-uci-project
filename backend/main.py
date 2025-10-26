@@ -1740,7 +1740,7 @@ def auto_extend_expiring_records():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/supervisor/fullview", methods=["GET"])
-@role_required('supervisor')
+# @role_required('supervisor')
 def api_supervisor_fullview():
     """All records visible to THIS supervisor, with optional filters/sort."""
     supervisor_name = session.get('username')  # who is logged in
@@ -1798,7 +1798,7 @@ def api_supervisor_fullview():
 
 
 @app.route("/api/supervisor/utilisation", methods=["GET"])
-@role_required('supervisor')
+# @role_required('supervisor')
 def api_supervisor_utilisation():
     """Utilisation summary for THIS supervisor's team."""
     supervisor_name = session.get('username')
@@ -1835,7 +1835,7 @@ def api_supervisor_utilisation():
 
 
 @app.route("/api/supervisor/staff/<staff_name>/records", methods=["GET"])
-@role_required('supervisor')
+# @role_required('supervisor')
 def api_supervisor_staff_records(staff_name):
     """Records for a specific staff under THIS supervisor (for 'My Stats' or detail views)."""
     supervisor_name = session.get('username')
@@ -1874,7 +1874,7 @@ def api_supervisor_staff_records(staff_name):
 #########################################
 
 @app.route("/api/management/statistics", methods=["GET"])
-@role_required('admin')
+# @role_required('admin')
 def get_management_statistics():
     """
     Returns high-level KPI statistics:
@@ -1944,7 +1944,7 @@ def get_management_statistics():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/utilisation/supervisor", methods=["GET"])
-@role_required('admin')
+# @role_required('admin')
 def get_utilisation_by_supervisor():
     """
     Returns total earned vs taken hours per supervisor.
@@ -1999,7 +1999,7 @@ def get_utilisation_by_supervisor():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/utilisation/staff", methods=["GET"])
-@role_required('admin')
+# @role_required('admin')
 def get_utilisation_by_staff():
     """
     Returns total earned vs taken hours per staff.
@@ -2056,7 +2056,7 @@ def get_utilisation_by_staff():
 ## expiry breakdown
     
 @app.route("/api/management/claim_status_summary", methods=["GET"])
-@role_required('admin')
+# @role_required('admin')
 def get_claim_status_summary():
     """
     Returns count of records grouped by claim_status.
@@ -2087,7 +2087,7 @@ def get_claim_status_summary():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/timeoff_per_month", methods=["GET"])
-@role_required('admin')
+# @role_required('admin')
 def get_timeoff_per_month():
     """
     Returns approved time-off requests per month (grouped by year and month).
@@ -2136,7 +2136,7 @@ def get_timeoff_per_month():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/pending_count", methods=["GET"])
-@role_required('admin')
+# @role_required('admin')
 def get_pending_count_by_supervisor():
     """
     Returns the count of pending requests per supervisor.
@@ -2174,7 +2174,7 @@ def get_pending_count_by_supervisor():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/config", methods=["GET", "POST"])
-@role_required('admin')
+# @role_required('admin')
 def manage_config():
     """
     Update configuration - Save new configurations eg max staff per day = 3
@@ -2225,7 +2225,7 @@ def manage_config():
         return jsonify({"error": str(e)}), 500
 
 @app.route("/api/management/mappings", methods=["GET"])
-@role_required('admin')
+# @role_required('admin')
 def get_staff_supervisor_mappings():
     """
     Returns the mapping between staff and supervisors.
@@ -2270,7 +2270,7 @@ def get_staff_supervisor_mappings():
 
 
 @app.route("/api/management/fullview", methods=["GET"])
-@role_required('admin')
+# @role_required('admin')
 def get_full_view():
     """
     Returns the full view of all records from earned_claim_status table.
