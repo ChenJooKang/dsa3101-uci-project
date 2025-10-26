@@ -28,10 +28,6 @@ docker exec -it uci-db bash
 mysql -u root -p
 ```
 - Key in `password`
-- Select Database:
-```
-USE uci;
-```
 - Run import script:
 ```
 SOURCE /var/lib/mysql-files/import_cleaned_data.sql;

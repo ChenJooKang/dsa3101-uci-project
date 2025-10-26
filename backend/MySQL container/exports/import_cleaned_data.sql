@@ -6,6 +6,8 @@ DROP TABLE IF EXISTS time_off_records;
 DROP TABLE IF EXISTS earned_claim_status;
 DROP TABLE IF EXISTS supervisor_action_history;
 DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS notifications;
+DROP TABLE IF EXISTS global_settings;
 
 -- 2. Create Tables
 
@@ -75,6 +77,12 @@ CREATE TABLE notifications (
     message TEXT,
     is_read BOOLEAN DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE global_settings (
+	id INT AUTO_INCREMENT PRIMARY KEY,
+    setting_key VARCHAR(100) NOT NULL UNIQUE,
+    setting_value VARCHAR(100)
 );
 
 -- 3. Import Data from CSV Files
@@ -149,8 +157,8 @@ SET
   remaining_hours = NULLIF(@remaining_hours, '');
 
 -- 4. Verification Queries (optional)
+SHOW TABLES;
 
 SELECT 
   (SELECT COUNT(*) FROM time_off_records) AS time_off_records_rows,
-  (SELECT COUNT(*) FROM earned_claim_status) AS earned_claim_status_rows,
-  (SELECT COUNT(*) FROM users) AS users_rows;
+  (SELECT COUNT(*) FROM earned_claim_status) AS earned_claim_status_rows;

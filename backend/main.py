@@ -2390,7 +2390,61 @@ def get_full_view():
             connection.close()
         return jsonify({"error": str(e)}), 500
 
+#Create endpoint for getting or saving admin settings
+@app.route('/admin/settings', methods=['GET', 'POST'])
+# @role_required('admin')
+def admin_settings():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+        if request.method == 'POST':
+            data = request.get_json()
+
+            if not data:
+                return jsonify({"error": "No data provided"}), 400
+
+            min_hours = data.get('min_hours')
+            max_staff_day = data.get('max_staff_day')
+            expiry_months = data.get('expiry_months')
+            notify_days = data.get('notify_days')
+
+            try:
+                # Use an "UPDATE" query to save each setting
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (min_hours, 'min_hours'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (max_staff_day, 'max_staff_day'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (expiry_months, 'expiry_months'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (notify_days, 'notify_days'))
+                # Apply all the queries
+                conn.commit()
+                flash('Settings updated successfully!', 'success')
+            except Error as e:
+                flash(f'Error saving settings: {e}', 'danger')
+            finally:
+                cursor.close()
+                conn.close()
+            
+        elif request.method == 'GET':
+            #Select all the settings and values from table
+            cursor.execute("SELECT setting_key, setting_value FROM global_settings")
+            #Executes select query and returns a list of tuples
+            settings_list = cursor.fetchall()
+            # Ensure that the table actually had data
+            if not settings_list:
+                return jsonify({"error": "No settings found or settings not defined yet"}), 400
+            # Convert the list of tuples into dict, but note that this only works if it's tuples of 2
+            settings_dict = dict(settings_list)
+            return jsonify(settings_dict)
+            cursor.close()
+            conn.close()
+
+    except Error as e:
+        conn.close()
+        return jsonify({"error": str(e)}), 500
+
 if __name__ == "__main__":
     app.run(debug=True, port=8000)
-
-print("main.py is running")
