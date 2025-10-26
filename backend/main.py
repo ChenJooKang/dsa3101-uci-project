@@ -2351,17 +2351,68 @@ def get_staff_supervisor_mappings():
         if connection.is_connected():
             connection.close()
         return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/management/fullview", methods=["GET"])
-# @role_required('admin')
-def get_full_view():
+    
+@app.route("/api/management/timeoff_trends", methods=["GET"])
+def get_timeoff_trends():
     """
-    Returns the full view of all records from earned_claim_status table.
-    Supports:
-        - Filters: status, staff, supervisor
-        - Pagination: page, limit
-        - Sorting: sort_by, order (asc/desc)
+    Returns staff time-off trends grouped by:
+      - Day of week
+      - Week of month
+
+    Used for the Management Dashboard heatmap.
+    """
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        query = """
+            SELECT
+                DAYNAME(start_date) AS day_of_week,
+                CEIL(DAYOFMONTH(start_date) / 7) AS week_of_month,
+                SUM(cumulative_balance - balance_after_claim) AS total_hours_taken,
+                COUNT(DISTINCT staff_name) AS unique_staff
+            FROM time_off_records
+            WHERE approval_status = 'Approved'
+              AND start_date IS NOT NULL
+            GROUP BY day_of_week, week_of_month
+            ORDER BY 
+                FIELD(day_of_week, 'Monday','Tuesday','Wednesday','Thursday','Friday'),
+                week_of_month;
+        """
+
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        formatted = []
+        for row in rows:
+            formatted.append({
+                "day_of_week": row["day_of_week"],
+                "week_of_month": int(row["week_of_month"]),
+                "total_hours_taken": float(row["total_hours_taken"]) if row["total_hours_taken"] is not None else 0.0,
+                "unique_staff": int(row["unique_staff"]) if row["unique_staff"] is not None else 0
+            })
+
+        return jsonify(formatted)
+
+    except Exception as e:
+        print(f"Error fetching time-off trends: {e}")
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cursor.close()
+        connection.close()
+
+@app.route("/api/management/stats", methods=["GET"])
+def get_management_summary():
+    """
+    Returns high-level summary metrics for the Management Dashboard:
+    - avg_utilisation (%)
+    - total_hours_taken
+    - pending_requests
+    - approval_rate (%)
     """
 
     connection = get_db_connection()
@@ -2369,95 +2420,289 @@ def get_full_view():
         return jsonify({"error": "Database connection failed"}), 500
 
     try:
-        # --- Pagination defaults ---
-        page = int(request.args.get("page", 1))
-        limit = int(request.args.get("limit", 50))
-        offset = (page - 1) * limit
-
-        # --- Filters ---
-        approval_status = request.args.get("status", "").strip()
-        staff_name = request.args.get("staff", "").strip()
-        supervisor_name = request.args.get("supervisor", "").strip()
-
-        # --- Sorting ---
-        sort_by = request.args.get("sort_by", "staff_name").strip()
-        order = request.args.get("order", "asc").lower()
-        valid_sort_columns = [
-            "staff_name", "supervisor_name", "approval_status", "claim_status",
-            "hours_earned", "hours_used", "expiry_date"
-        ]
-
-        if sort_by not in valid_sort_columns:
-            sort_by = "staff_name"  # fallback default
-
-        if order not in ["asc", "desc"]:
-            order = "asc"
-
-        # --- Base query ---
-        query = "SELECT * FROM earned_claim_status WHERE 1=1"
-        params = []
-
-        if approval_status:
-            query += " AND LOWER(approval_status) = LOWER(%s)"
-            params.append(approval_status)
-        if staff_name:
-            query += " AND LOWER(staff_name) = LOWER(%s)"
-            params.append(staff_name)
-        if supervisor_name:
-            query += " AND LOWER(supervisor_name) = LOWER(%s)"
-            params.append(supervisor_name)
-
-        # --- Count total records ---
-        count_query = f"SELECT COUNT(*) AS total FROM ({query}) AS sub"
         cursor = connection.cursor(dictionary=True)
-        cursor.execute(count_query, params)
-        total = cursor.fetchone()["total"]
 
-        # --- Sorting + Pagination ---
-        query += f" ORDER BY {sort_by} {order.upper()} LIMIT %s OFFSET %s"
-        params.extend([limit, offset])
+        # Run a single SQL query for all four metrics
+        cursor.execute("""
+            SELECT
+                ROUND(SUM(hours_used) / SUM(hours_earned) * 100, 1) AS avg_utilisation,
+                SUM(hours_used) AS total_hours_taken,
+                SUM(CASE WHEN approval_status = 'Pending' THEN 1 ELSE 0 END) AS pending_requests,
+                ROUND(
+                    (SUM(CASE WHEN approval_status = 'Approved' THEN 1 ELSE 0 END) / 
+                     COUNT(*)) * 100, 1
+                ) AS approval_rate
+            FROM earned_claim_status;
+        """)
+        
+        result = cursor.fetchone()
 
-        cursor.execute(query, params)
-        rows = cursor.fetchall()
+        # Handle None values gracefully
+        summary = {
+            "avg_utilisation": float(result["avg_utilisation"] or 0),
+            "total_hours_taken": float(result["total_hours_taken"] or 0),
+            "pending_requests": int(result["pending_requests"] or 0),
+            "approval_rate": float(result["approval_rate"] or 0)
+        }
 
+        return jsonify(summary)
+
+    except Exception as e:
+        print(f"Error fetching management summary: {e}")
+        return jsonify({"error": str(e)}), 500
+
+    finally:
         cursor.close()
         connection.close()
 
-        total_pages = (total + limit - 1) // limit
 
-        return jsonify({
-            "page": page,
-            "limit": limit,
-            "total_records": total,
-            "total_pages": total_pages,
-            "sort_by": sort_by,
-            "order": order,
-            "data": rows
-        })
-
-    except Exception as e:
-        if connection.is_connected():
-            connection.close()
-        return jsonify({"error": str(e)}), 500
-
-#Create endpoint for getting or saving admin settings
-@app.route('/admin/settings', methods=['GET', 'POST'])
-# @role_required('admin')
-def admin_settings():
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+@app.route("/api/management/timeoff_density", methods=["GET"])
+def get_timeoff_density():
+    """
+    Returns total time-off hours and unique staff counts per month.
+    Used for 'Time-Off Density by Month' bar chart.
+    """
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
 
     try:
-        if request.method == 'POST':
-            data = request.get_json()
+        cursor = connection.cursor(dictionary=True)
 
-            if not data:
-                return jsonify({"error": "No data provided"}), 400
+        query = """
+            SELECT
+                YEAR(start_date) AS yr,
+                MONTH(start_date) AS mth,
+                MONTHNAME(start_date) AS month_name,
+                SUM(cumulative_balance - balance_after_claim) AS total_hours_taken,
+                COUNT(DISTINCT staff_name) AS unique_staff
+            FROM time_off_records
+            WHERE approval_status = 'Approved'
+              AND start_date IS NOT NULL
+            GROUP BY yr, mth, month_name
+            ORDER BY yr, mth;
+        """
 
-            min_hours = data.get('min_hours')
-            max_staff_day = data.get('max_staff_day')
-            expiry_months = data.get('expiry_months')
-            notify_days = data.get('notify_days')
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        formatted = []
+        for row in rows:
+            formatted.append({
+                "year": int(row["yr"]),
+                "month_number": int(row["mth"]),
+                "month_name": row["month_name"],
+                "total_hours_taken": float(row["total_hours_taken"]) if row["total_hours_taken"] else 0.0,
+                "unique_staff": int(row["unique_staff"]) if row["unique_staff"] else 0
+            })
+
+        return jsonify(formatted)
+
+    except Exception as e:
+        print(f"Error fetching time-off density: {e}")
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cursor.close()
+        connection.close()
+
+@app.route("/api/management/expiry_timeline", methods=["GET"])
+def get_expiry_timeline():
+    """
+    Returns expiry and at-risk (≤ N days) leave hour trends by month.
+    Optional query param:
+      - window (int): number of days ahead to consider as 'at risk' (default = 14)
+    """
+    # Get user-specified window or default to 14 days
+    window = int(request.args.get("window", 14))
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        # --- 1️⃣ Hours Expiring per Month ---
+        expiry_query = """
+            SELECT
+                DATE_FORMAT(expiry_date, '%Y-%m-01') AS expiry_month,
+                YEAR(expiry_date) AS yr,
+                MONTHNAME(expiry_date) AS month_name,
+                SUM(remaining_hours) AS hours_expiring
+            FROM earned_claim_status
+            WHERE approval_status = 'Approved'
+              AND expiry_date IS NOT NULL
+            GROUP BY expiry_month, yr, month_name
+            ORDER BY expiry_month;
+        """
+        cursor.execute(expiry_query)
+        expiry_data = cursor.fetchall()
+
+        # --- 2️⃣ At-Risk Hours (within next N days) ---
+        at_risk_query = f"""
+            SELECT
+                SUM(remaining_hours) AS at_risk_hours
+            FROM earned_claim_status
+            WHERE approval_status = 'Approved'
+              AND expiry_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL {window} DAY);
+        """
+        cursor.execute(at_risk_query)
+        at_risk_result = cursor.fetchone()
+        at_risk_hours = float(at_risk_result["at_risk_hours"] or 0)
+
+        # --- 3️⃣ Format JSON output ---
+        formatted = []
+        for row in expiry_data:
+            formatted.append({
+                "expiry_month": row["expiry_month"],       # e.g. "2025-10-01"
+                "year": int(row["yr"]),
+                "month_name": row["month_name"],
+                "hours_expiring": float(row["hours_expiring"] or 0),
+                "at_risk_hours": at_risk_hours if row["expiry_month"] == datetime.now().strftime("%Y-%m-01") else 0
+            })
+
+        return jsonify(formatted)
+
+    except Exception as e:
+        print(f"Error fetching expiry timeline: {e}")
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cursor.close()
+        connection.close()
+
+@app.route("/api/management/staff_summary", methods=["GET"])
+def get_staff_balance_summary():
+    """
+    Returns staff balances & expiry summary for either Active or Historical view.
+    Cleans negative expiry days and adds a readable expiry status.
+    """
+    view = request.args.get("view", "active")  # default to active
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        # Base SQL
+        query = """
+            SELECT 
+                staff_name,
+                date_earned,
+                hours_earned,
+                hours_used,
+                remaining_hours AS hours_remaining,
+                expiry_date,
+                DATEDIFF(expiry_date, CURDATE()) AS days_to_expire
+            FROM earned_claim_status
+        """
+
+        # Filter by view type
+        if view == "active":
+            query += """
+                WHERE remaining_hours > 0
+                AND expiry_date > CURDATE()
+            """
+        elif view == "historical":
+            query += """
+                WHERE remaining_hours = 0
+                OR expiry_date <= CURDATE()
+            """
+
+        query += " ORDER BY staff_name, date_earned;"
+
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        formatted = []
+        for r in rows:
+            days = int(r["days_to_expire"]) if r["days_to_expire"] is not None else 0
+
+            # Clean logic: if expired, set days_to_expire to 0
+            expiry_status = "Active" if days > 0 else "Expired"
+            cleaned_days = days if days > 0 else 0
+
+            formatted.append({
+                "staff_name": r["staff_name"],
+                "date_earned": r["date_earned"].strftime("%Y-%m-%d") if r["date_earned"] else None,
+                "hours_earned": float(r["hours_earned"] or 0),
+                "hours_used": float(r["hours_used"] or 0),
+                "hours_remaining": float(r["hours_remaining"] or 0),
+                "expiry_date": r["expiry_date"].strftime("%Y-%m-%d %H:%M:%S") if r["expiry_date"] else None,
+                "days_to_expire": cleaned_days,
+                "expiry_status": expiry_status
+            })
+
+        return jsonify(formatted)
+
+    except Exception as e:
+        print(f"Error fetching staff summary: {e}")
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+
+@app.route("/api/management/overview", methods=["GET"])
+# @role_required('admin')
+def get_full_earned_claim_status():
+    """
+    Returns all records from earned_claim_status table
+    formatted as JSON for frontend table rendering, including leave_description.
+    """
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT 
+                staff_name,
+                date_earned,
+                expiry_date,
+                hours_earned,
+                hours_used,
+                remaining_hours,
+                claim_status,
+                approval_status,
+                supervisor_name,
+                leave_description
+            FROM earned_claim_status;
+        """)
+        rows = cursor.fetchall()
+
+        formatted_rows = []
+        for row in rows:
+            formatted_rows.append({
+                "staff_name": row["staff_name"],
+                "date_earned": row["date_earned"].strftime("%Y-%m-%d") if row["date_earned"] else None,
+                "expiry_date": row["expiry_date"].strftime("%Y-%m-%d") if row["expiry_date"] else None,
+                "hours_earned": f"{row['hours_earned']:.2f}" if row["hours_earned"] is not None else "0.00",
+                "hours_used": f"{row['hours_used']:.2f}" if row["hours_used"] is not None else "0.00",
+                "remaining_hours": f"{row['remaining_hours']:.2f}" if row["remaining_hours"] is not None else "0.00",
+                "claim_status": row["claim_status"],
+                "approval_status": row["approval_status"],
+                "supervisor_name": row["supervisor_name"].strip() if row["supervisor_name"] else None,
+                "leave_description": row["leave_description"] if row["leave_description"] else None
+            })
+
+        return jsonify(formatted_rows)
+
+    except Exception as e:
+        print(f"Error fetching earned_claim_status: {e}")
+        return jsonify({"error": str(e)}), 500
+
+    finally:
+        cursor.close()
+        connection.close()
+
+if __name__ == "__main__":
+    app.run(debug=True, port=8000)
 
             try:
                 # Use an "UPDATE" query to save each setting
