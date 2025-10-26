@@ -1,0 +1,322 @@
+# helpers.py
+from __future__ import annotations
+import streamlit as st
+import requests
+import pandas as pd
+from urllib.parse import urlparse
+from datetime import date
+import re
+from calendar import monthrange
+import os
+
+# =========================================
+# Session init
+# =========================================
+def _ss(k, v):
+    if k not in st.session_state:
+        st.session_state[k] = v
+    return st.session_state[k]
+
+def ensure_state():
+    _ss("backend_url", os.getenv("BACKEND_URL", "http://localhost:8000")) 
+    _ss("http_session", None)
+    _ss("logged_in", False)
+    _ss("username", None)
+    _ss("role", None)
+    _ss("main_view", "📊 Dashboard")
+    _ss("remarks", {})
+    _ss("cal_mode", "Month")
+    _ss("cal_ref", date.today())
+
+ensure_state()
+
+def _http() -> requests.Session:
+    if st.session_state.http_session is None:
+        s = requests.Session()
+        s.headers.update({"Accept": "application/json"})
+        st.session_state.http_session = s
+    return st.session_state.http_session
+
+def _is_json(resp: requests.Response) -> bool:
+    return "application/json" in (resp.headers.get("Content-Type","").lower())
+
+def _peek(resp: requests.Response, n=160) -> str:
+    try:
+        return resp.text[:n]
+    except Exception:
+        return ""
+
+# =========================================
+# API helpers 
+# =========================================
+def api_get(path: str, params: dict | None = None):
+    base = st.session_state.backend_url.rstrip("/")
+    try:
+        r = _http().get(f"{base}{path}", params=params or {}, timeout=12, allow_redirects=False)
+        if r.status_code in (301,302,303,307,308):
+            st.error(f"GET {path} redirected — not authenticated.")
+            return None
+        r.raise_for_status()
+        if "application/json" not in (r.headers.get("Content-Type","").lower()):
+            st.error(f"GET {path} returned non-JSON ({r.headers.get('Content-Type')}). First bytes:\n{_peek(r)}")
+            return None
+        t = (r.text or "").strip()
+        return {} if not t else r.json()
+    except requests.RequestException as e:
+        st.error(f"API GET {path} failed: {e}")
+        return None
+    except ValueError as e:
+        st.error(f"API GET {path} JSON parse failed: {e}\n{_peek(r)}")
+        return None
+
+def api_post(path: str, json_body: dict | None = None):
+    base = st.session_state.backend_url.rstrip("/")
+    try:
+        r = _http().post(f"{base}{path}", json=json_body or {}, timeout=12, allow_redirects=False)
+        if r.status_code in (301,302,303,307,308):
+            st.error(f"POST {path} redirected — please login in the sidebar.")
+            return None
+        r.raise_for_status()
+        if not _is_json(r):
+            st.error(f"POST {path} returned non-JSON ({r.headers.get('Content-Type')}). First bytes:\n{_peek(r)}")
+            return None
+        t = (r.text or "").strip()
+        return {} if not t else r.json()
+    except requests.RequestException as e:
+        st.error(f"API POST {path} failed: {e}")
+        return None
+    except ValueError as e:
+        st.error(f"API POST {path} JSON parse failed: {e}")
+        return None
+
+def api_login(username: str, password: str):
+    base = st.session_state.backend_url.rstrip("/")
+    try:
+        r = _http().post(
+            f"{base}/login",
+            data={"username": username, "password": password},
+            timeout=12,
+            allow_redirects=False
+        )
+        if r.status_code not in (200,302):
+            return False, f"Login failed (HTTP {r.status_code}). {_peek(r)}"
+        if "session" not in _http().cookies.get_dict():
+            _http().get(f"{base}/", timeout=10)
+        if "session" in _http().cookies.get_dict():
+            st.session_state.logged_in = True
+            st.session_state.username = username
+            st.session_state.role = "supervisor"
+            return True, "Login successful."
+        return False, "Login did not return a session cookie."
+    except Exception as e:
+        return False, f"Login error: {e}"
+
+def api_logout():
+    base = st.session_state.backend_url.rstrip("/")
+    try:
+        _http().post(f"{base}/logout", timeout=6)
+    except Exception:
+        pass
+    finally:
+        st.session_state.http_session = None
+        st.session_state.logged_in = False
+        st.session_state.username = None
+        st.session_state.role = None
+
+def get_fullview():
+    return api_get("/api/supervisor/fullview")
+
+def get_supervisor_staff_records(staff_name: str):
+    return api_get(f"/api/supervisor/staff/{staff_name}/records")
+
+# =========================================
+# Normalization
+# =========================================
+def normalize_records(rows) -> pd.DataFrame:
+    if not isinstance(rows, list) or not rows:
+        return pd.DataFrame(columns=[
+            "Req ID","Employee","Supervisor","Type","status","Created","From","To","Expiry",
+            "Earned (h)","Used (h)","Leave Description","attachment_url"
+        ])
+
+    df = pd.DataFrame(rows).copy()
+
+    # unify attachment column to `attachment_url`
+    att_aliases = ["attachment_url", "attachment", "attachment_path", "file_url", "file_path", "document_url"]
+    att_src = next((a for a in att_aliases if a in df.columns), None)
+    if att_src:
+        df["attachment_url"] = df[att_src]
+
+    rename = {
+        "id":"Req ID",
+        "staff_name":"Employee",
+        "supervisor_name":"Supervisor",
+        "request_type":"Type",
+        "approval_status":"status",
+        "created_date":"Created",
+        "start_date":"From",
+        "end_date":"To",
+        "expiry_date":"Expiry",
+        "hours_earned":"Earned (h)",
+        "hours_to_clear":"Used (h)",
+        "hours_to_clear_num":"Used (h)",
+    }
+    df = df.rename(columns=rename)
+
+    # coerce types
+    for c in ["Created","From","To","Expiry"]:
+        if c in df.columns:
+            df[c] = pd.to_datetime(df[c], errors="coerce")
+    for c in ["Earned (h)","Used (h)"]:
+        if c in df.columns:
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+
+    # ensure columns exist
+    for c in ["Req ID","Employee","Supervisor","Type","status","Created","From","To","Expiry",
+              "Earned (h)","Used (h)","Leave Description","attachment_url"]:
+        if c not in df.columns:
+            df[c] = None
+
+    return df
+
+# =========================================
+# Helpers/UI bits
+# =========================================
+STAFF_NUM_RE = re.compile(r".*?(\d+)$")
+def _staff_num(name: str) -> int:
+    if not name: return 10**9
+    m = STAFF_NUM_RE.match(str(name).strip())
+    return int(m.group(1)) if m else 10**9
+
+def compute_personal_balance_from_raw(raw_df: pd.DataFrame, person: str) -> dict:
+    if raw_df is None or raw_df.empty or not person:
+        return {"earned": 0.0, "used": 0.0, "available": 0.0, "util": 0.0}
+    df = raw_df.copy()
+    df["Employee"] = df.get("Employee", df.get("staff_name"))
+    df["Type"] = df.get("Type", df.get("request_type"))
+    df["status"] = df.get("status", df.get("approval_status"))
+    df["Earned (h)"] = pd.to_numeric(df.get("Earned (h)", df.get("hours_earned")), errors="coerce")
+    df["Used (h)"] = pd.to_numeric(df.get("Used (h)", df.get("hours_to_clear")), errors="coerce")
+    mine = df[df["Employee"].astype(str).str.lower() == str(person).lower()]
+    if mine.empty: return {"earned": 0.0, "used": 0.0, "available": 0.0, "util": 0.0}
+    lower = mine["status"].astype(str).str.lower()
+    is_record = mine["Type"].astype(str).str.contains("record time off", case=False, na=False)
+    is_apply  = mine["Type"].astype(str).str.contains("apply for time off", case=False, na=False)
+    earned = float(mine[is_record & (lower == "approved")]["Earned (h)"].fillna(0).sum())
+    used   = float(mine[is_apply  & (lower == "approved")]["Used (h)"].fillna(0).sum())
+    avail  = max(0.0, earned - used)
+    util   = (used / earned * 100.0) if earned > 0 else 0.0
+    return {"earned": earned, "used": used, "available": avail, "util": util}
+
+def fmt1(v):
+    try:
+        if v is None: return "—"
+        if isinstance(v, str) and not v.strip(): return "—"
+        if isinstance(v, (float,int)) and pd.isna(v): return "—"
+        v = float(v)
+        if pd.isna(v): return "—"
+        return f"{v:.1f}"
+    except Exception:
+        return "—"
+
+def fmt_pct(v):
+    try:
+        if v is None: return "—"
+        v = float(v)
+        if pd.isna(v): return "—"
+        return f"{v:.1f}%"
+    except Exception:
+        return "—"
+
+def fmt_date(dt):
+    try:
+        if pd.isna(dt): return "—"
+        return (dt.date() if hasattr(dt, "date") else dt).isoformat()
+    except Exception:
+        return "—"
+
+def df_filter_ui(df: pd.DataFrame, key_prefix: str = "") -> pd.DataFrame:
+    with st.container():
+        top = st.columns([2,1,1,1,1,1])
+        q = top[0].text_input("Search", key=f"{key_prefix}_q", placeholder="Search any text…").strip()
+        f_status = top[1].multiselect("Status", sorted(df.get("status", pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_s")
+        f_type   = top[2].multiselect("Type",   sorted(df.get("Type",   pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_t")
+        f_emp    = top[3].multiselect("Employee", sorted(df.get("Employee", pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_e")
+        f_from   = top[4].date_input("From ≥", value=None, key=f"{key_prefix}_from")
+        f_to     = top[5].date_input("To ≤", value=None, key=f"{key_prefix}_to")
+    out = df.copy()
+    if q:
+        mask = pd.Series(False, index=out.index)
+        for c in out.columns:
+            mask |= out[c].astype(str).str.contains(q, case=False, na=False)
+        out = out[mask]
+    if "status" in out.columns and len(f_status): out = out[out["status"].astype(str).isin(f_status)]
+    if "Type" in out.columns and len(f_type):   out = out[out["Type"].astype(str).isin(f_type)]
+    if "Employee" in out.columns and len(f_emp):    out = out[out["Employee"].astype(str).isin(f_emp)]
+    if f_from and "From" in out.columns: out = out[pd.to_datetime(out["From"]).dt.date >= f_from]
+    if f_to and "To" in out.columns:     out = out[pd.to_datetime(out["To"]).dt.date   <= f_to]
+    return out
+
+# calendar helpers
+def build_events(df: pd.DataFrame) -> pd.DataFrame:
+    if df is None or df.empty:
+        return pd.DataFrame(columns=list(df.columns)+["Day"] if df is not None else ["Day"])
+    d = df.copy()
+    d["From"] = pd.to_datetime(d["From"], errors="coerce").dt.date
+    d["To"]   = pd.to_datetime(d["To"], errors="coerce").dt.date
+    rows = []
+    for _, r in d.iterrows():
+        if pd.isna(r["From"]) or pd.isna(r["To"]): 
+            continue
+        for dd in pd.date_range(r["From"], r["To"], freq="D"):
+            rr = r.to_dict(); rr["Day"] = dd.date(); rows.append(rr)
+    return pd.DataFrame(rows) if rows else pd.DataFrame(columns=list(d.columns)+["Day"])
+
+def fetch_attachment(att_url: str):
+    base = st.session_state.backend_url.rstrip("/")
+    if str(att_url).startswith(("http://","https://")):
+        url = str(att_url)
+    elif str(att_url).startswith("/"):
+        url = base + str(att_url)
+    else:
+        url = f"{base}/{att_url}"
+    r = _http().get(url, timeout=20); r.raise_for_status()
+    return r.content, urlparse(url).path.rsplit("/", 1)[-1] or "attachment", r.headers.get("Content-Type", "application/octet-stream")
+
+def to_abs_url(att_url: str | None) -> str | None:
+    if not att_url or str(att_url).strip() == "": return None
+    s = str(att_url); base = st.session_state.backend_url.rstrip("/")
+    if s.startswith(("http://","https://")): return s
+    return base + s if s.startswith("/") else f"{base}/{s}"
+
+def fetch_fullview_df():
+    """Fetch and normalize the supervisor fullview only when called."""
+    try:
+        rows = get_fullview() or []
+        return normalize_records(rows)
+    except Exception as e:
+        print("Error fetching fullview:", e)
+        return pd.DataFrame()
+
+def build_team_list(raw_df: pd.DataFrame) -> list[str]:
+    """Build staff list from the given DataFrame."""
+    if raw_df is None or raw_df.empty:
+        return []
+    return sorted([
+        str(x)
+        for x in raw_df.get("Employee", pd.Series([], dtype=str)).dropna().unique().tolist()
+        if str(x).strip()
+    ])
+
+# Supervisor actions
+def approve_request(record_id, supervisor_name, reason=""):
+    return api_post(f"/api/supervisor/approve/{record_id}", {"supervisor_name": supervisor_name, "reason": reason})
+
+def reject_request(record_id, supervisor_name, reason=""):
+    return api_post(f"/api/supervisor/reject/{record_id}", {"supervisor_name": supervisor_name, "reason": reason})
+
+def auto_extend_requests():
+    return api_post("/api/supervisor/auto_extend", {})
+
+def auto_reject_requests():
+    return api_post("/api/supervisor/auto_reject", {})
