@@ -174,22 +174,6 @@ col3.metric("❌ Rejected", total_rejected)
 col4.metric("📈 Avg Utilisation Rate", f"{avg_utilisation:.1f}%")
 
 
-# FILTERS
-
-with st.expander("🔍 Filter Options"):
-    supervisors = ["All"] + sorted(df["supervisor_name"].dropna().unique().tolist())
-    supervisor = st.selectbox("Filter by Supervisor", supervisors)
-    staff_names = ["All"] + sorted(df["staff_name"].dropna().unique().tolist())
-    staff_filter = st.selectbox("Filter by Staff", staff_names)
-    status_filter = st.multiselect("Filter by Status", ["Approved", "Pending", "Rejected"], default=["Approved", "Pending", "Rejected"])
-
-# Apply filters
-filtered_df = df.copy()
-if supervisor != "All":
-    filtered_df = filtered_df[filtered_df["supervisor_name"] == supervisor]
-if staff_filter != "All":
-    filtered_df = filtered_df[filtered_df["staff_name"] == staff_filter]
-filtered_df = filtered_df[filtered_df["approval_status"].isin(status_filter)]
 
 
 # TABS
