@@ -1034,9 +1034,9 @@ def get_calendar_capacity():
     Returns dates that are at or near capacity.
     Query params: start_date, end_date (optional, defaults to 3 months from today)
     """
-    start_date = request.args.get("start_date", datetime.datetime.now().strftime("%Y-%m-%d"))
+    start_date = request.args.get("start_date", datetime.now().strftime("%Y-%m-%d"))
     end_date = request.args.get("end_date", 
-                                (datetime.datetime.now() + datetime.timedelta(days=90)).strftime("%Y-%m-%d"))
+                                (datetime.now() + datetime.timedelta(days=90)).strftime("%Y-%m-%d"))
     
     connection = get_db_connection()
     if not connection:
@@ -1797,41 +1797,41 @@ def api_supervisor_fullview():
         return jsonify({"error": str(e)}), 500
 
 
-@app.route("/api/supervisor/utilisation", methods=["GET"])
-@role_required('supervisor')
-def api_supervisor_utilisation():
-    """Utilisation summary for THIS supervisor's team."""
-    supervisor_name = session.get('username')
-    conn = get_db_connection()
-    if not conn:
-        return jsonify({"error": "Database connection failed"}), 500
-    try:
-        cur = conn.cursor(dictionary=True)
-        cur.execute("""
-            SELECT
-              supervisor_name AS name,
-              SUM(CASE WHEN request_type='Record time off'
-                        AND approval_status='Approved'
-                       THEN COALESCE(hours_earned,0) ELSE 0 END) AS earned_hours,
-              SUM(CASE WHEN request_type='Apply for time off'
-                        AND approval_status='Approved'
-                       THEN COALESCE(hours_to_clear_num,0) ELSE 0 END) AS used_hours
-            FROM time_off_records
-            WHERE supervisor_name = %s
-            GROUP BY supervisor_name
-        """, (supervisor_name,))
-        rows = cur.fetchall()
-        for r in rows:
-            e = float(r.get("earned_hours") or 0)
-            u = float(r.get("used_hours") or 0)
-            r["cleared_hours"]   = max(0.0, e - u)
-            r["available_hours"] = r["cleared_hours"]
-            r["utilisation_rate"] = (u / e * 100.0) if e > 0 else 0.0
-        cur.close(); conn.close()
-        return jsonify(_jsonify_rows(rows))
-    except Exception as e:
-        if conn and conn.is_connected(): conn.close()
-        return jsonify({"error": str(e)}), 500
+###@app.route("/api/supervisor/utilisation", methods=["GET"])
+###@role_required('supervisor')
+###def api_supervisor_utilisation():
+##    """Utilisation summary for THIS supervisor's team."""
+##    supervisor_name = session.get('username')
+##    conn = get_db_connection()
+##    if not conn:
+##        return jsonify({"error": "Database connection failed"}), 500
+##    try:
+##        cur = conn.cursor(dictionary=True)
+##        cur.execute("""
+##            SELECT
+##              supervisor_name AS name,
+##              SUM(CASE WHEN request_type='Record time off'
+##                        AND approval_status='Approved'
+##                       THEN COALESCE(hours_earned,0) ELSE 0 END) AS earned_hours,
+##              SUM(CASE WHEN request_type='Apply for time off'
+##                        AND approval_status='Approved'
+##                       THEN COALESCE(hours_to_clear_num,0) ELSE 0 END) AS used_hours
+##            FROM time_off_records
+##            WHERE supervisor_name = %s
+##            GROUP BY supervisor_name
+##        """, (supervisor_name,))
+##        rows = cur.fetchall()
+##        for r in rows:
+##            e = float(r.get("earned_hours") or 0)
+##            u = float(r.get("used_hours") or 0)
+##            r["cleared_hours"]   = max(0.0, e - u)
+##            r["available_hours"] = r["cleared_hours"]
+##            r["utilisation_rate"] = (u / e * 100.0) if e > 0 else 0.0
+##        cur.close(); conn.close()
+##        return jsonify(_jsonify_rows(rows))
+##    except Exception as e:
+##        if conn and conn.is_connected(): conn.close()
+##        return jsonify({"error": str(e)}), 500
 
 
 @app.route("/api/supervisor/staff/<staff_name>/records", methods=["GET"])
@@ -1868,7 +1868,7 @@ def api_supervisor_staff_records(staff_name):
     except Exception as e:
         if conn and conn.is_connected(): conn.close()
         return jsonify({"error": str(e)}), 500
-    
+
 #########################################
 #   Management Dashboard API Endpoints  #
 #########################################
