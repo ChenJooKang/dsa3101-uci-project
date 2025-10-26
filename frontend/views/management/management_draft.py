@@ -10,10 +10,7 @@ from datetime import datetime
 import requests
 import streamlit as st
 
-
-BASE_URL = "http://localhost:8000"
-session = requests.Session() 
-
+BASE_URL = "http://localhost:8000"  # Flask backend base URL
 
 def show_admin_dashboard():
     st.subheader("⚙️ Company Configuration Settings")
@@ -36,11 +33,11 @@ if not st.session_state.logged_in:
 
     if st.button("Login"):
         try:
-            res = session.post(f"{BASE_URL}/login", data={"username": username, "password": password})
+            res = requests.post(f"{BASE_URL}/login", data={"username": username, "password": password})
             if res.status_code == 200 and "Welcome" in res.text:
                 # ✅ Successfully authenticated (Flask returns HTML)
                 # Now call an API endpoint that requires authentication to get the role
-                user_info = session.get(f"{BASE_URL}/api/management/statistics")  # protected route
+                user_info = requests.get(f"{BASE_URL}/api/management/statistics")  # protected route
                 if user_info.status_code == 200:
                     st.session_state.logged_in = True
                     st.session_state.user_role = "admin"  # adjust if Flask returns a role endpoint later
@@ -72,65 +69,83 @@ if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
 
 def login_page():
-    st.title("🔐 UCI Time-Off Manager — Login")
+    st.title("🔐 Manager Login")
+    st.write("Please log in to access the Time-Off Management Dashboard.")
 
     username = st.text_input("Username")
     password = st.text_input("Password", type="password")
 
     if st.button("Login"):
-        try:
-            res = session.post(f"{BASE_URL}/login", data={
-                "username": username,
-                "password": password
-            })
+        if username == "manager" and password == "uci123":
+            st.session_state.logged_in = True
+            st.success("Login successful! Redirecting to dashboard...")
+            st.rerun()  # ✅ modern replacement for experimental_rerun
+        else:
+            st.error("Invalid username or password. Please try again.")
 
-            # Flask returns HTML, not JSON
-            if res.status_code == 200 and "Welcome" in res.text:
-                st.session_state.logged_in = True
-                st.session_state.username = username
-                # ⚙️ For now assume admin (no role API yet)
-                st.session_state.user_role = "admin"
-                st.success("✅ Login successful! Redirecting...")
-                st.rerun()
-            else:
-                st.error("❌ Invalid username or password.")
-        except Exception as e:
-            st.error(f"Error connecting to backend: {e}")
-
+if not st.session_state.logged_in:
+    login_page()
     st.stop()
 
+def logout_button():
+    with st.sidebar:
+        st.markdown("### 👤 Logged in as: **Manager**")
+        if st.button("Logout"):
+            st.session_state.logged_in = False
+            st.success("You have logged out.")
+            st.rerun()
+
+# ---- LOGIN CHECK ----
+if not st.session_state.logged_in:
+    login_page()
+    st.stop()  # stops further code execution until logged in
+
+# ---- SHOW LOGOUT BUTTON (AFTER LOGIN) ----
+logout_button()
 
 # LOAD DATA
 @st.cache_data
 def load_data():
+    """
+    Load dashboard data — try backend API first, fall back to local CSV.
+    """
     try:
-        # 🔗 Call your Flask backend API
-        res = session.get(f"{BASE_URL}/api/management/fullview")
+        res = requests.get(f"{BASE_URL}/api/management/fullview")
+        res.raise_for_status()
+        data = res.json()
 
-        if res.status_code == 200:
-            data = res.json()                 # Parse JSON returned from backend
-            df = pd.DataFrame(data["data"])   # Convert it to a DataFrame
-            st.success("✅ Data loaded successfully from backend.")
+        # Some backend endpoints return { "data": [...] }
+        if isinstance(data, dict) and "data" in data:
+            df = pd.DataFrame(data["data"])
         else:
-            st.warning("⚠️ Could not fetch data from backend; using fallback CSV.")
-            df = pd.read_csv("cleaned_time_off_data.csv")
+            df = pd.DataFrame(data)
+
+        # Standardize columns like before
+        df.columns = df.columns.str.lower().str.strip().str.replace(" ", "_")
+
+        # Ensure date and numeric conversions (like your previous preprocessing)
+        date_cols = ["date_earned", "start_date", "end_date", "expiry_date", "created_date"]
+        for col in date_cols:
+            if col in df.columns:
+                df[col] = pd.to_datetime(df[col], errors="coerce")
+
+        numeric_cols = ["hours_earned", "hours_to_clear_num"]
+        for col in numeric_cols:
+            if col in df.columns:
+                df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
+
+        st.success("✅ Loaded data from backend API")
+        return df
 
     except Exception as e:
-        st.error(f"Error connecting to backend: {e}")
-        df = pd.read_csv("cleaned_time_off_data.csv")
-
-    # Clean up column names
-    df.columns = df.columns.str.lower().str.strip().str.replace(" ", "_")
-
-    # Convert date columns
-    date_cols = ["date_earned", "start_date", "end_date", "expiry_date", "created_date"]
-    for col in date_cols:
-        if col in df.columns:
-            df[col] = pd.to_datetime(df[col], errors="coerce", dayfirst=True)
-
-    return df
-
-
+        st.warning(f"⚠️ Could not reach backend. Using local CSV instead.\nError: {e}")
+        try:
+            df = pd.read_csv("cleaned_time_off_data.csv")
+            df.columns = df.columns.str.lower().str.strip().str.replace(" ", "_")
+            return df
+        except Exception as e2:
+            st.error(f"❌ Failed to load fallback CSV. {e2}")
+            return pd.DataFrame()
 # ---- LOAD DATAFRAME ----
 df = load_data()
 # ✅ Apply dynamic expiry using Admin Config
@@ -153,40 +168,19 @@ df.loc[is_accrual, "expiry_date"] = df.loc[is_accrual, "date_earned"] + pd.DateO
 
 st.subheader("📌 Key Performance Indicators")
 
+total_approved = len(df[df["approval_status"] == "Approved"])
+total_pending = len(df[df["approval_status"] == "Pending"])
+total_rejected = len(df[df["approval_status"] == "Rejected"])
+avg_utilisation = (df[df["approval_status"] == "Approved"]["hours_earned"].sum() /
+                   df["hours_earned"].sum()) * 100
+
+col1, col2, col3, col4 = st.columns(4)
+col1.metric("✅ Approved", total_approved)
+col2.metric("🕒 Pending", total_pending)
+col3.metric("❌ Rejected", total_rejected)
+col4.metric("📈 Avg Utilisation Rate", f"{avg_utilisation:.1f}%")
 
 
-try:
-    res = session.get(f"{BASE_URL}/api/management/statistics")
-
-    if res.status_code == 200:
-        stats = res.json()
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("✅ Approved", stats.get("approved_count", 0))
-        col2.metric("🕒 Pending", stats.get("pending_count", 0))
-        col3.metric("❌ Rejected", stats.get("rejected_count", 0))
-        col4.metric("📈 Utilisation Rate", f"{stats.get('utilisation_rate', 0)}%")
-    else:
-        st.warning("⚠️ Could not fetch live statistics.")
-except Exception as e:
-    st.error(f"Error fetching statistics: {e}")
-
-
-# FILTERS
-
-with st.expander("🔍 Filter Options"):
-    supervisors = ["All"] + sorted(df["supervisor_name"].dropna().unique().tolist())
-    supervisor = st.selectbox("Filter by Supervisor", supervisors)
-    staff_names = ["All"] + sorted(df["staff_name"].dropna().unique().tolist())
-    staff_filter = st.selectbox("Filter by Staff", staff_names)
-    status_filter = st.multiselect("Filter by Status", ["Approved", "Pending", "Rejected"], default=["Approved", "Pending", "Rejected"])
-
-# Apply filters
-filtered_df = df.copy()
-if supervisor != "All":
-    filtered_df = filtered_df[filtered_df["supervisor_name"] == supervisor]
-if staff_filter != "All":
-    filtered_df = filtered_df[filtered_df["staff_name"] == staff_filter]
-filtered_df = filtered_df[filtered_df["approval_status"].isin(status_filter)]
 
 
 # TABS
@@ -630,6 +624,8 @@ with tabs[3]:
     st.subheader("⚙️ Company Configuration Settings")
     st.write("Customize company-wide and BU-specific time-off policies.")
 
+    BASE_URL = "http://localhost:8000"
+
     # ==========================
     # COMPANY-WIDE SETTINGS
     # ==========================
@@ -639,16 +635,26 @@ with tabs[3]:
     expiry_months = st.number_input("Expiry Period (Months)", 1, 12, 3)
     notify_days = st.slider("Notify Before Expiry (Days)", 1, 30, 14)
 
-    # 💾 Save Company Config (placed directly below company-wide settings)
+    # 💾 Save Company Config (connect to backend)
     if st.button("💾 Save Company Configuration"):
-        st.session_state["admin_config"] = {
-            "expiry_months": expiry_months,
-            "notify_days": notify_days,
-            "min_hours": min_hours,
-            "max_staff_day": max_staff_day,
+        payload = {
+            "config_key": "company_wide_settings",
+            "config_value": {
+                "expiry_months": expiry_months,
+                "notify_days": notify_days,
+                "min_hours": min_hours,
+                "max_staff_day": max_staff_day
+            }
         }
-        st.success("✅ Company configuration saved successfully!")
-        st.rerun()
+
+        try:
+            res = requests.post(f"{BASE_URL}/api/management/config", json=payload)
+            if res.status_code == 200:
+                st.success("✅ Company configuration saved to backend successfully!")
+            else:
+                st.error(f"⚠️ Backend error: {res.text}")
+        except Exception as e:
+            st.error(f"❌ Failed to reach backend: {e}")
 
     st.markdown("---")
 
@@ -658,17 +664,22 @@ with tabs[3]:
     st.markdown("### 🧩 Business Unit (BU)–Specific Rules & Configurations")
     st.caption("Each Business Unit can define its own time-off rules below.")
 
-    # --- Define mock BU list for now (replace with backend API later)
-    bu_list = ["Headquarters", "Operations", "Finance", "Engineering", "Marketing"]
-    selected_bu = st.selectbox("Select Business Unit", bu_list)
+    # --- Retrieve BU list from backend (if available)
+    try:
+        res = requests.get(f"{BASE_URL}/api/management/mappings")
+        if res.status_code == 200:
+            bu_list = list(res.json().keys()) or ["Headquarters", "Operations", "Finance", "Engineering", "Marketing"]
+        else:
+            bu_list = ["Headquarters", "Operations", "Finance", "Engineering", "Marketing"]
+    except Exception:
+        bu_list = ["Headquarters", "Operations", "Finance", "Engineering", "Marketing"]
 
+    selected_bu = st.selectbox("Select Business Unit", bu_list)
     st.markdown(f"#### Settings for: **{selected_bu}**")
 
-    # BU: Minimum claimable unit
     unit_options = ["5 minutes", "10 minutes", "15 minutes", "30 minutes", "1 hour"]
     bu_min_unit = st.selectbox("Minimum Claimable Unit", unit_options, index=2)
 
-    # BU: Max concurrent time-offs
     col1, col2 = st.columns(2)
     with col1:
         bu_max_timeoffs = st.number_input(
@@ -681,7 +692,6 @@ with tabs[3]:
             help="Total hours of time-off allowed per day in this BU."
         )
 
-    # BU: Allowed days and hours
     st.markdown("#### Allowed Days & Working Hours")
     bu_start_time = st.time_input("Allowed Start Time", datetime.strptime("08:00", "%H:%M").time())
     bu_end_time = st.time_input("Allowed End Time", datetime.strptime("18:00", "%H:%M").time())
@@ -691,16 +701,33 @@ with tabs[3]:
         default=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
     )
 
-    # 💾 Save BU Config (placed directly below BU-specific section)
+    # 💾 Save BU Config (connect to backend)
     if st.button("💾 Save BU Settings"):
-        st.success(f"✅ Configuration for {selected_bu} saved locally (mock).")
-        # TODO: Replace with POST /api/config/bu_settings when backend is ready
+        payload = {
+            "config_key": f"BU_{selected_bu}",
+            "config_value": {
+                "min_unit": bu_min_unit,
+                "max_concurrent_timeoffs": bu_max_timeoffs,
+                "max_hours_day": bu_max_hours_day,
+                "start_time": bu_start_time.strftime("%H:%M"),
+                "end_time": bu_end_time.strftime("%H:%M"),
+                "allowed_days": bu_weekdays
+            }
+        }
+
+        try:
+            res = requests.post(f"{BASE_URL}/api/management/config", json=payload)
+            if res.status_code == 200:
+                st.success(f"✅ Configuration for {selected_bu} saved to backend!")
+            else:
+                st.error(f"⚠️ Backend error: {res.text}")
+        except Exception as e:
+            st.error(f"❌ Failed to reach backend: {e}")
 
     st.markdown("---")
 
     # Display Summary
     st.markdown("### 🧾 Summary of BU-Specific Settings")
-
     bu_summary = {
         "Business Unit": selected_bu,
         "Min Claimable Unit": bu_min_unit,
@@ -713,11 +740,12 @@ with tabs[3]:
 
     st.table(pd.DataFrame(bu_summary.items(), columns=["Setting", "Value"]))
 
-    # ✅ Role-based tab restriction
+    # ✅ Role-based restriction
     user_role = st.session_state.get("user_role", "staff")
+    if user_role != "admin":
+        st.warning("🚫 You do not have permission to view this section.")
+        st.stop()
 
-    with tabs[3]:
-        if user_role == "admin":
-            show_admin_dashboard()
-        else:
-            st.warning("🚫 You do not have permission to view this section.")
+
+
+
