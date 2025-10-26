@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, date
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, session
 import pandas as pd
 import mysql.connector
 from mysql.connector import Error
@@ -1573,55 +1573,128 @@ def approve_request(record_id):
 #         connection.close()
 #         return jsonify({"error": str(e)}), 500
 
-@app.route("/api/supervisor/reject/<int:record_id>", methods=["POST"])
-def reject_request(record_id):
-    """Reject time-off or extra-work request"""
-    data = request.get_json() or {}
-    supervisor_name = data.get("supervisor_name", "")
-    reason = data.get("reason", None)
+##@app.route("/api/supervisor/reject/<int:record_id>", methods=["POST"])
+##def reject_request(record_id):
+##    """Reject time-off or extra-work request"""
+##    data = request.get_json() or {}
+##    supervisor_name = data.get("supervisor_name", "")
+##    reason = data.get("reason", None)
+##
+##    connection = get_db_connection()
+##    if not connection:
+##        return jsonify({"error": "Database connection failed"}), 500
+##
+##    try:
+##        cursor = connection.cursor(dictionary=True)
+##
+##        # confirm existence
+##        cursor.execute("SELECT staff_name, approval_status FROM time_off_records WHERE id = %s", (record_id,))
+##        record = cursor.fetchone()
+##
+##        if not record:
+##            return jsonify({"error": "Record not found"}), 404
+##        if record["approval_status"] == "Rejected":
+##            return jsonify({"message": "Already rejected"}), 200
+##
+##        # update approval status
+##        cursor.execute("""
+##            UPDATE time_off_records
+##            SET approval_status = 'Rejected',
+##                approval_flag = 0
+##            WHERE id = %s
+##        """, (record_id,))
+##        connection.commit()
+##
+##        # log supervisor action
+##        log_supervisor_action(record_id, supervisor_name, record["staff_name"], "Rejected", reason)
+##
+##        # create notification for staff
+##        create_notification(
+##            staff_name=record["staff_name"],
+##            message=f"Your request #{record_id} has been rejected by {supervisor_name}."
+##        )
+##
+##        cursor.close()
+##        connection.close()
+##        return jsonify({"message": f"Record {record_id} rejected successfully"}), 200
+##
+##    except Error as e:
+##        connection.close()
+##        return jsonify({"error": str(e)}), 500
 
-    connection = get_db_connection()
-    if not connection:
+#NEW
+@app.route("/api/supervisor/reject/<int:record_id>", methods=["POST"])
+def reject_request(record_id: int):
+    """Reject time-off or extra-work request"""
+    data = request.get_json(silent=True) or {}
+    supervisor_name = (data.get("supervisor_name") or "").strip()
+    reason = (data.get("reason") or "").strip()
+
+    conn = get_db_connection()
+    if not conn:
         return jsonify({"error": "Database connection failed"}), 500
 
+    cursor = None
     try:
-        cursor = connection.cursor(dictionary=True)
+        cursor = conn.cursor(dictionary=True)
 
-        # confirm existence
-        cursor.execute("SELECT staff_name, approval_status FROM time_off_records WHERE id = %s", (record_id,))
-        record = cursor.fetchone()
+        cursor.execute(
+            "SELECT staff_name, approval_status FROM time_off_records WHERE id = %s",
+            (record_id,)
+        )
+        rec = cursor.fetchone()
 
-        if not record:
+        if not rec:
+            print(f"Record {record_id} not found")
             return jsonify({"error": "Record not found"}), 404
-        if record["approval_status"] == "Rejected":
+
+        if str(rec["approval_status"]).lower() == "rejected":
+            print(f"Record {record_id} already rejected")
             return jsonify({"message": "Already rejected"}), 200
 
-        # update approval status
+        # 2. Update approval status
         cursor.execute("""
             UPDATE time_off_records
             SET approval_status = 'Rejected',
                 approval_flag = 0
             WHERE id = %s
         """, (record_id,))
-        connection.commit()
+        conn.commit()
+        print(f"Record {record_id} marked as Rejected")
 
-        # log supervisor action
-        log_supervisor_action(record_id, supervisor_name, record["staff_name"], "Rejected", reason)
+        # 3. Log supervisor action (won’t crash if missing)
+        try:
+            log_supervisor_action(record_id, supervisor_name, rec["staff_name"], "Rejected", reason)
+            print(f"🪶 Logged supervisor action for record {record_id}")
+        except Exception as e:
+            print(f"log_supervisor_action failed: {e}")
 
-        # create notification for staff
-        create_notification(
-            staff_name=record["staff_name"],
-            message=f"Your request #{record_id} has been rejected by {supervisor_name}."
-        )
+        # 4. Notification — disable or wrap safely
+        try:
+            # create_notification(rec["staff_name"], f"Your request #{record_id} was rejected by {supervisor_name}.")
+            pass
+        except Exception as e:
+            print(f"create_notification failed: {e}")
 
-        cursor.close()
-        connection.close()
-        return jsonify({"message": f"Record {record_id} rejected successfully"}), 200
+        return jsonify({
+            "message": f"Record {record_id} rejected successfully",
+            "record_id": record_id,
+            "status": "Rejected"
+        }), 200
 
     except Error as e:
-        connection.close()
+        print(f"Database error rejecting record {record_id}: {e}")
         return jsonify({"error": str(e)}), 500
-    
+
+    except Exception as e:
+        print(f"Unexpected error rejecting record {record_id}: {e}")
+        return jsonify({"error": "Internal server error"}), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+        conn.close()
+
 @app.route("/api/supervisor/auto_reject", methods=["POST"])
 def auto_reject_pending_requests():
     """
@@ -1743,8 +1816,8 @@ def auto_extend_expiring_records():
 # @role_required('supervisor')
 def api_supervisor_fullview():
     """All records visible to THIS supervisor, with optional filters/sort."""
-    supervisor_name = session.get('username')  # who is logged in
-    status  = (request.args.get("status") or "").strip()        # e.g. Pending/Approved/Rejected
+    supervisor_name = session.get('username') 
+    status  = (request.args.get("status") or "").strip()
     staff   = (request.args.get("staff") or "").strip()
     sort_by = (request.args.get("sort_by") or "expiry_date").strip().lower()
     order   = "DESC" if request.args.get("order","asc").lower() == "desc" else "ASC"
@@ -1796,9 +1869,9 @@ def api_supervisor_fullview():
         if conn and conn.is_connected(): conn.close()
         return jsonify({"error": str(e)}), 500
 
-###@app.route("/api/supervisor/utilisation", methods=["GET"])
-###@role_required('supervisor')
-###def api_supervisor_utilisation():
+##@app.route("/api/supervisor/utilisation", methods=["GET"])
+### @role_required('supervisor')
+##def api_supervisor_utilisation():
 ##    """Utilisation summary for THIS supervisor's team."""
 ##    supervisor_name = session.get('username')
 ##    conn = get_db_connection()
@@ -1832,53 +1905,23 @@ def api_supervisor_fullview():
 ##        if conn and conn.is_connected(): conn.close()
 ##        return jsonify({"error": str(e)}), 500
 
-@app.route("/api/supervisor/utilisation", methods=["GET"])
-# @role_required('supervisor')
-def api_supervisor_utilisation():
-    """Utilisation summary for THIS supervisor's team."""
-    supervisor_name = session.get('username')
-    conn = get_db_connection()
-    if not conn:
-        return jsonify({"error": "Database connection failed"}), 500
-    try:
-        cur = conn.cursor(dictionary=True)
-        cur.execute("""
-            SELECT
-              supervisor_name AS name,
-              SUM(CASE WHEN request_type='Record time off'
-                        AND approval_status='Approved'
-                       THEN COALESCE(hours_earned,0) ELSE 0 END) AS earned_hours,
-              SUM(CASE WHEN request_type='Apply for time off'
-                        AND approval_status='Approved'
-                       THEN COALESCE(hours_to_clear_num,0) ELSE 0 END) AS used_hours
-            FROM time_off_records
-            WHERE supervisor_name = %s
-            GROUP BY supervisor_name
-        """, (supervisor_name,))
-        rows = cur.fetchall()
-        for r in rows:
-            e = float(r.get("earned_hours") or 0)
-            u = float(r.get("used_hours") or 0)
-            r["cleared_hours"]   = max(0.0, e - u)
-            r["available_hours"] = r["cleared_hours"]
-            r["utilisation_rate"] = (u / e * 100.0) if e > 0 else 0.0
-        cur.close(); conn.close()
-        return jsonify(_jsonify_rows(rows))
-    except Exception as e:
-        if conn and conn.is_connected(): conn.close()
-        return jsonify({"error": str(e)}), 500
 
-@app.route("/api/supervisor/staff/<staff_name>/records", methods=["GET"])
+@app.route("/api/supervisor/self/records", methods=["GET"])
 # @role_required('supervisor')
-def api_supervisor_staff_records(staff_name):
-    """Records for a specific staff under THIS supervisor (for 'My Stats' or detail views)."""
-    supervisor_name = session.get('username')
+def api_supervisor_self_records():
+    """All time-off records that belong to the *logged-in* supervisor (by staff_name = session.username)."""
+    staff_name = session.get("username")
+    if not staff_name:
+        return jsonify({"error": "Not authenticated"}), 401
+
     conn = get_db_connection()
     if not conn:
         return jsonify({"error": "Database connection failed"}), 500
+
     try:
         cur = conn.cursor(dictionary=True)
-        cur.execute("""
+        cur.execute(
+            """
             SELECT
                 id,
                 staff_name,
@@ -1893,14 +1936,21 @@ def api_supervisor_staff_records(staff_name):
                 hours_to_clear_num AS hours_to_clear,
                 leave_description
             FROM time_off_records
-            WHERE LOWER(staff_name) = LOWER(%s) AND supervisor_name = %s
-            ORDER BY COALESCE(CAST(start_date AS DATETIME), created_date) DESC
-        """, (staff_name, supervisor_name))
+            WHERE LOWER(staff_name) = LOWER(%s)
+            ORDER BY COALESCE(CAST(start_date AS DATETIME), created_date) DESC, id DESC
+            """,
+            (staff_name,),
+        )
         rows = cur.fetchall()
-        cur.close(); conn.close()
+        cur.close()
+        conn.close()
         return jsonify(_jsonify_rows(rows))
     except Exception as e:
-        if conn and conn.is_connected(): conn.close()
+        try:
+            if conn and conn.is_connected():
+                conn.close()
+        except Exception:
+            pass
         return jsonify({"error": str(e)}), 500
 
 #########################################
@@ -2654,4 +2704,42 @@ def get_full_earned_claim_status():
 if __name__ == "__main__":
     app.run(debug=True, port=8000)
 
-print("main.py is running")
+            try:
+                # Use an "UPDATE" query to save each setting
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (min_hours, 'min_hours'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (max_staff_day, 'max_staff_day'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (expiry_months, 'expiry_months'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (notify_days, 'notify_days'))
+                # Apply all the queries
+                conn.commit()
+                flash('Settings updated successfully!', 'success')
+            except Error as e:
+                flash(f'Error saving settings: {e}', 'danger')
+            finally:
+                cursor.close()
+                conn.close()
+            
+        elif request.method == 'GET':
+            #Select all the settings and values from table
+            cursor.execute("SELECT setting_key, setting_value FROM global_settings")
+            #Executes select query and returns a list of tuples
+            settings_list = cursor.fetchall()
+            # Ensure that the table actually had data
+            if not settings_list:
+                return jsonify({"error": "No settings found or settings not defined yet"}), 400
+            # Convert the list of tuples into dict, but note that this only works if it's tuples of 2
+            settings_dict = dict(settings_list)
+            return jsonify(settings_dict)
+            cursor.close()
+            conn.close()
+
+    except Error as e:
+        conn.close()
+        return jsonify({"error": str(e)}), 500
+
+if __name__ == "__main__":
+    app.run(debug=True, port=8000)
