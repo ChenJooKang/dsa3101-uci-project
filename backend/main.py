@@ -2701,8 +2701,24 @@ def get_full_earned_claim_status():
         cursor.close()
         connection.close()
 
-if __name__ == "__main__":
-    app.run(debug=True, port=8000)
+#Create endpoint for getting or saving admin settings
+@app.route('/admin/settings', methods=['GET', 'POST'])
+# @role_required('admin')
+def admin_settings():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+        if request.method == 'POST':
+            data = request.get_json()
+
+            if not data:
+                return jsonify({"error": "No data provided"}), 400
+
+            min_hours = data.get('min_hours')
+            max_staff_day = data.get('max_staff_day')
+            expiry_months = data.get('expiry_months')
+            notify_days = data.get('notify_days')
 
             try:
                 # Use an "UPDATE" query to save each setting
