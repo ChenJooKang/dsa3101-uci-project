@@ -48,7 +48,8 @@ CREATE TABLE earned_claim_status (
   remaining_hours DECIMAL(6,2) NULL,
   claim_status VARCHAR(50) NULL,
   approval_status VARCHAR(20) NULL,
-  supervisor_name VARCHAR(100) NULL
+  supervisor_name VARCHAR(100) NULL,
+  leave_description TEXT NULL
 );
 
 CREATE TABLE supervisor_action_history (
@@ -132,12 +133,13 @@ SET
   approval_flag       = NULLIF(@approval_flag, '');
 
 -- 3.2 Import earned_claim_status
+
 LOAD DATA INFILE '/var/lib/mysql-files/earned_claim_status.csv'
 INTO TABLE earned_claim_status
-FIELDS TERMINATED BY ','
+FIELDS TERMINATED BY ',' 
 OPTIONALLY ENCLOSED BY '"'
-LINES TERMINATED BY '\n'
-IGNORE 1 ROWS
+LINES TERMINATED BY '\r\n'   -- handles Windows-style newlines
+IGNORE 1 LINES
 (
   staff_name,
   @date_earned,
@@ -147,14 +149,16 @@ IGNORE 1 ROWS
   @remaining_hours,
   claim_status,
   approval_status,
-  supervisor_name
+  supervisor_name,
+  leave_description
 )
 SET
-  date_earned     = NULLIF(@date_earned, ''),
-  expiry_date     = NULLIF(@expiry_date, ''),
+  date_earned     = STR_TO_DATE(@date_earned, '%d-%m-%y'),
+  expiry_date     = STR_TO_DATE(@expiry_date, '%d-%m-%y'),
   hours_earned    = NULLIF(@hours_earned, ''),
   hours_used      = NULLIF(@hours_used, ''),
   remaining_hours = NULLIF(@remaining_hours, '');
+
 
 -- 4. Verification Queries (optional)
 SHOW TABLES;
