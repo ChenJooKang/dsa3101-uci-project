@@ -1933,8 +1933,7 @@ def api_supervisor_self_records():
                 end_date,
                 expiry_date,
                 hours_earned,
-                hours_to_clear_num AS hours_to_clear,
-                leave_description
+                hours_to_clear_num AS hours_to_clear
             FROM time_off_records
             WHERE LOWER(staff_name) = LOWER(%s)
             ORDER BY COALESCE(CAST(start_date AS DATETIME), created_date) DESC, id DESC
@@ -2670,8 +2669,7 @@ def get_full_earned_claim_status():
                 remaining_hours,
                 claim_status,
                 approval_status,
-                supervisor_name,
-                leave_description
+                supervisor_name
             FROM earned_claim_status;
         """)
         rows = cursor.fetchall()
