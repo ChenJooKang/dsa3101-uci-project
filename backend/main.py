@@ -2754,6 +2754,9 @@ def admin_settings():
     except Error as e:
         conn.close()
         return jsonify({"error": str(e)}), 500
+    
+    return jsonify({'message':'executed without error'
+    }), 200
 
 if __name__ == "__main__":
     app.run(debug=True, port=8000)

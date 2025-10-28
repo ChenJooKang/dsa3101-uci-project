@@ -486,11 +486,11 @@ def api_get_config():
 
 def api_save_config(payload: dict):
     """
-    POST to /api/management/config with {config_key, config_value}
+    POST to /admin/settings
     Returns 200 if ok.
     """
     try:
-        r = requests.post(f"{BASE_URL}/api/management/config", json=payload, timeout=5)
+        r = requests.post(f"{BASE_URL}/admin/settings", json=payload, timeout=5)
         return r.status_code, r.text
     except Exception as e:
         return None, str(e)
