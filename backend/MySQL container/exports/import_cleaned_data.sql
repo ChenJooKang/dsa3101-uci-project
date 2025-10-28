@@ -86,6 +86,14 @@ CREATE TABLE global_settings (
     setting_value VARCHAR(100)
 );
 
+-- Initialise default values for `global_settings` table
+
+INSERT INTO global_settings(setting_key, setting_value)
+VALUES
+  ('min_hours', '1'),
+  ('max_staff_day', '3'),
+  ('expiry_months', '3'),
+  ('notify_days', '14');
 -- 3. Import Data from CSV Files
 
 -- 3.1 Import time_off_records
