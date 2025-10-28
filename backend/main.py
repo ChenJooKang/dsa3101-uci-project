@@ -2669,7 +2669,8 @@ def get_full_earned_claim_status():
                 remaining_hours,
                 claim_status,
                 approval_status,
-                supervisor_name
+                supervisor_name,
+                leave_description
             FROM earned_claim_status;
         """)
         rows = cursor.fetchall()
