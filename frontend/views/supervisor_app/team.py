@@ -7,6 +7,7 @@ def _staff_num(name: str) -> int:
     m = re.match(r".*?(\d+)$", str(name).strip())
     return int(m.group(1)) if m else 10**9
 
+
 def render(RAW):
     st.header("👥 Team Overview")
 
@@ -38,9 +39,10 @@ def render(RAW):
     out = pd.DataFrame({"Name": earned.index.union(used.index)}).sort_values("Name")
     out["Earned Hours"]    = out["Name"].map(earned).fillna(0.0).astype(float)
     out["Used Hours"]      = out["Name"].map(used).fillna(0.0).astype(float)
-    out["Cleared Hours"]   = (out["Earned Hours"] - out["Used Hours"]).clip(lower=0.0)
-    out["Available Hours"] = out["Cleared Hours"]
-    out["Utilization %"]   = out.apply(lambda r: (r["Used Hours"]/r["Earned Hours"]*100.0) if r["Earned Hours"]>0 else 0.0, axis=1)
+    out["Available Hours"] = (out["Earned Hours"] - out["Used Hours"]).clip(lower=0.0)
+    out["Utilization %"]   = out.apply(
+        lambda r: (r["Used Hours"]/r["Earned Hours"]*100.0) if r["Earned Hours"]>0 else 0.0, axis=1
+    )
     out["_order"]          = out["Name"].apply(_staff_num)
     out = out.sort_values(["_order","Name"]).drop(columns=["_order"]).reset_index(drop=True)
 
@@ -51,7 +53,6 @@ def render(RAW):
             "Name": st.column_config.TextColumn("Employee"),
             "Earned Hours": st.column_config.NumberColumn("Earned (h)", format="%.1f"),
             "Used Hours": st.column_config.NumberColumn("Used (h)", format="%.1f"),
-            "Cleared Hours": st.column_config.NumberColumn("Cleared (h)", format="%.1f"),
             "Available Hours": st.column_config.NumberColumn("Available (h)", format="%.1f"),
             "Utilization %": st.column_config.ProgressColumn(
                 "Utilization", help="Used / Earned × 100", format="%.1f%%", min_value=0, max_value=100
