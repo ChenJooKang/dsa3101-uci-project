@@ -4,6 +4,7 @@ USE uci;
 
 DROP TABLE IF EXISTS time_off_records;
 DROP TABLE IF EXISTS supervisor_action_history;
+DROP TABLE IF EXISTS earned_claim_status;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS global_settings;
@@ -129,4 +130,4 @@ SET
 SHOW TABLES;
 
 SELECT 
-  (SELECT COUNT(*) FROM time_off_records) AS time_off_records_rows,
+  (SELECT COUNT(*) FROM time_off_records) AS time_off_records_rows;
