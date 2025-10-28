@@ -445,3 +445,28 @@ def cancel_pending_request(record_id: int):
         
     except requests.RequestException as e:
         return {"ok": False, "error": "NETWORK_ERROR", "message": str(e)}
+    
+
+    #LOGIN
+
+    def api_login(username: str, password: str):
+        base = st.session_state.backend_url.rstrip("/")
+        try:
+            r = _http().post(
+                f"{base}/login",
+                data={"username": username, "password": password},
+                timeout=12,
+                allow_redirects=False
+            )
+            if r.status_code not in (200,302):
+                return False, f"Login failed (HTTP {r.status_code}). {_peek(r)}"
+            if "session" not in _http().cookies.get_dict():
+                _http().get(f"{base}/", timeout=10)
+            if "session" in _http().cookies.get_dict():
+                st.session_state.logged_in = True
+                st.session_state.username = username
+                st.session_state.role = "supervisor"
+                return True, "Login successful."
+            return False, "Login did not return a session cookie."
+        except Exception as e:
+            return False, f"Login error: {e}"

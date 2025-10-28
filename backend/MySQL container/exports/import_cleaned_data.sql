@@ -3,7 +3,6 @@ USE uci;
 -- 1. Drop existing tables (optional safety step)
 
 DROP TABLE IF EXISTS time_off_records;
-DROP TABLE IF EXISTS earned_claim_status;
 DROP TABLE IF EXISTS supervisor_action_history;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS notifications;
@@ -37,19 +36,6 @@ CREATE TABLE time_off_records (
   cumulative_balance DECIMAL(8,2) NULL,
   approval_flag TINYINT NULL,
   attachment_path VARCHAR(255)
-);
-
-CREATE TABLE earned_claim_status (
-  staff_name VARCHAR(100) NULL,
-  date_earned DATE NULL,
-  expiry_date DATE NULL,
-  hours_earned DECIMAL(6,2) NULL,
-  hours_used DECIMAL(6,2) NULL,
-  remaining_hours DECIMAL(6,2) NULL,
-  claim_status VARCHAR(50) NULL,
-  approval_status VARCHAR(20) NULL,
-  supervisor_name VARCHAR(100) NULL,
-  leave_description TEXT NULL
 );
 
 CREATE TABLE supervisor_action_history (
@@ -86,9 +72,16 @@ CREATE TABLE global_settings (
     setting_value VARCHAR(100)
 );
 
+-- Initialise default values for `global_settings` table
+
+INSERT INTO global_settings(setting_key, setting_value)
+VALUES
+  ('min_hours', '1'),
+  ('max_staff_day', '3'),
+  ('expiry_months', '3'),
+  ('notify_days', '14');
 -- 3. Import Data from CSV Files
 
--- 3.1 Import time_off_records
 LOAD DATA INFILE '/var/lib/mysql-files/cleaned_time_off_data.csv'
 INTO TABLE time_off_records
 FIELDS TERMINATED BY ','
@@ -132,37 +125,8 @@ SET
   cumulative_balance  = NULLIF(@cumulative_balance, ''),
   approval_flag       = NULLIF(@approval_flag, '');
 
--- 3.2 Import earned_claim_status
-
-LOAD DATA INFILE '/var/lib/mysql-files/earned_claim_status.csv'
-INTO TABLE earned_claim_status
-FIELDS TERMINATED BY ',' 
-OPTIONALLY ENCLOSED BY '"'
-LINES TERMINATED BY '\r\n'   -- handles Windows-style newlines
-IGNORE 1 LINES
-(
-  staff_name,
-  @date_earned,
-  @expiry_date,
-  @hours_earned,
-  @hours_used,
-  @remaining_hours,
-  claim_status,
-  approval_status,
-  supervisor_name,
-  leave_description
-)
-SET
-  date_earned     = STR_TO_DATE(@date_earned, '%d-%m-%y'),
-  expiry_date     = STR_TO_DATE(@expiry_date, '%d-%m-%y'),
-  hours_earned    = NULLIF(@hours_earned, ''),
-  hours_used      = NULLIF(@hours_used, ''),
-  remaining_hours = NULLIF(@remaining_hours, '');
-
-
 -- 4. Verification Queries (optional)
 SHOW TABLES;
 
 SELECT 
   (SELECT COUNT(*) FROM time_off_records) AS time_off_records_rows,
-  (SELECT COUNT(*) FROM earned_claim_status) AS earned_claim_status_rows;

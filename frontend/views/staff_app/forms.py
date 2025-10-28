@@ -356,7 +356,7 @@ def extra_work_form(staff_id: int, selected_date=None):
         }
 
         # Send to backend
-        res = create_extra_work(payload, staff_id)
+        res = create_extra_work(payload)
   # make sure this sends JSON to Flask
         if res.get("ok") is False:
             msg = res.get("message") or res.get("error") or "Failed to record."
