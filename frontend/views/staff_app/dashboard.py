@@ -278,7 +278,7 @@ def show_dashboard_tab(staff_id: int):
     
     if expiring_soon:
         exp_df = pd.DataFrame(expiring_soon).sort_values("Days Left")
-        st.dataframe(exp_df, use_container_width=True, hide_index=True)
+        st.dataframe(exp_df, width='stretch', hide_index=True)
     else:
         st.info("✅ No hours expiring in the next 14 days.")
 
@@ -311,6 +311,6 @@ def show_dashboard_tab(staff_id: int):
     
     if expiring_90:
         exp_df = pd.DataFrame(expiring_90).sort_values("Days Left")
-        st.dataframe(exp_df, use_container_width=True, hide_index=True)
+        st.dataframe(exp_df, width='stretch', hide_index=True)
     else:
         st.info("✅ No hours expiring in the next 90 days.")
