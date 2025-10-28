@@ -3,8 +3,8 @@ USE uci;
 -- 1. Drop existing tables (optional safety step)
 
 DROP TABLE IF EXISTS time_off_records;
-DROP TABLE IF EXISTS earned_claim_status;
 DROP TABLE IF EXISTS supervisor_action_history;
+DROP TABLE IF EXISTS earned_claim_status;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS global_settings;
