@@ -2675,21 +2675,11 @@ def get_full_earned_claim_status():
                 date_earned,
                 expiry_date,
                 hours_earned,
-<<<<<<< HEAD
-                hours_used,
-                remaining_hours,
-                claim_status,
-                approval_status,
-                supervisor_name,
-                leave_description
-            FROM earned_claim_status;
-=======
                 hours_to_clear_num,
                 leave_description
             FROM time_off_records
             WHERE staff_name IS NOT NULL
             ORDER BY staff_name, date_earned;
->>>>>>> ed5c4e00df2df6f3a752b4585906b6c2392d7cda
         """)
         rows = cursor.fetchall()
         cursor.close()
