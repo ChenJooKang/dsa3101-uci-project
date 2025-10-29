@@ -3,7 +3,7 @@ from __future__ import annotations
 import streamlit as st
 import requests
 import pandas as pd
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urljoin
 from datetime import date
 import re
 from calendar import monthrange
@@ -129,6 +129,26 @@ def get_fullview():
 def get_supervisor_staff_records(staff_name: str):
     return api_get(f"/api/supervisor/staff/{staff_name}/records")
 
+def api_patch(path: str, json_body: dict | None = None):
+    base = st.session_state.backend_url.rstrip("/")
+    try:
+        r = _http().patch(f"{base}{path}", json=json_body or {}, timeout=12, allow_redirects=False)
+        if r.status_code in (301,302,303,307,308):
+            st.error(f"PATCH {path} redirected — please login in the sidebar.")
+            return None
+        r.raise_for_status()
+        if not _is_json(r):
+            st.error(f"PATCH {path} returned non-JSON ({r.headers.get('Content-Type')}). First bytes:\n{_peek(r)}")
+            return None
+        t = (r.text or "").strip()
+        return {} if not t else r.json()
+    except requests.RequestException as e:
+        st.error(f"API PATCH {path} failed: {e}")
+        return None
+    except ValueError as e:
+        st.error(f"API PATCH {path} JSON parse failed: {e}")
+        return None
+
 # =========================================
 # Normalization
 # =========================================
@@ -180,7 +200,7 @@ def normalize_records(rows) -> pd.DataFrame:
     return df
 
 # =========================================
-# Helpers/UI bits
+# Helpers
 # =========================================
 STAFF_NUM_RE = re.compile(r".*?(\d+)$")
 def _staff_num(name: str) -> int:
@@ -283,11 +303,31 @@ def fetch_attachment(att_url: str):
     r = _http().get(url, timeout=20); r.raise_for_status()
     return r.content, urlparse(url).path.rsplit("/", 1)[-1] or "attachment", r.headers.get("Content-Type", "application/octet-stream")
 
-def to_abs_url(att_url: str | None) -> str | None:
-    if not att_url or str(att_url).strip() == "": return None
-    s = str(att_url); base = st.session_state.backend_url.rstrip("/")
-    if s.startswith(("http://","https://")): return s
-    return base + s if s.startswith("/") else f"{base}/{s}"
+def to_abs_url(val: str | None) -> str | None:
+
+    if not val:
+        return None
+    s = str(val).strip()
+
+    if s.lower().startswith("http://") or s.lower().startswith("https://"):
+        return s
+    if s.startswith("//"):  
+        return "https:" + s
+
+    base = (st.session_state.get("backend_url") or os.getenv("BACKEND_URL") or "http://localhost:8000").rstrip("/")
+
+    if s.startswith("/"):
+        return base + s
+
+    s_norm = s.replace("\\", "/").lstrip("./")
+
+    if s_norm.startswith("uploads/"):
+        return f"{base}/static/{s_norm}"
+
+    if s_norm.startswith("static/"):
+        return f"{base}/{s_norm}"
+
+    return f"{base}/static/{s_norm}"
 
 def fetch_fullview_df():
     """Fetch and normalize the supervisor fullview only when called."""
@@ -320,3 +360,42 @@ def auto_extend_requests():
 
 def auto_reject_requests():
     return api_post("/api/supervisor/auto_reject", {})
+
+# ------------- Supervisor-side notifications (frontend-only) -------------
+def _ensure_sup_notif_store():
+    ss = st.session_state
+    ss.setdefault("supervisor_notifications", {})  # {supervisor_username: [ {record_id, message, ts} ]}
+
+def add_cancel_notifications(supervisor_username: str, records: list[dict]):
+    """Scan fullview rows and push notifications for cancelled requests."""
+    if not supervisor_username:
+        return
+    _ensure_sup_notif_store()
+    inbox = st.session_state["supervisor_notifications"].setdefault(supervisor_username, [])
+    seen = {n["record_id"] for n in inbox}
+    for r in records or []:
+        rid = r.get("id") or r.get("record_id")
+        status = str(r.get("approval_status") or "").strip().lower()
+        if rid and status in ("cancelled", "cancelledbystaff") and rid not in seen:
+            staff = r.get("staff_name", "Unknown")
+            desc  = r.get("leave_description") or ""
+            inbox.insert(0, {
+                "record_id": rid,
+                "message": f"{staff} cancelled request #{rid}" + (f" — {desc}" if desc else ""),
+                "ts": datetime.now().isoformat(timespec="seconds"),
+            })
+
+def show_supervisor_notifications(supervisor_username: str):
+    _ensure_sup_notif_store()
+    inbox = st.session_state["supervisor_notifications"].get(supervisor_username, [])
+    if inbox:
+        st.info(f"🔔 {len(inbox)} cancellation notice(s)")
+        with st.expander("View notifications"):
+            for n in inbox:
+                st.write(f"- [{n['ts']}] {n['message']}")
+        if st.button("Clear notifications"):
+            st.session_state["supervisor_notifications"][supervisor_username] = []
+            st.rerun()
+    else:
+        st.caption("No new cancellation notifications.")
+

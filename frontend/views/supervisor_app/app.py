@@ -44,5 +44,5 @@ elif nav == "⏳ Pending Approvals": pending.render(RAW)
 elif nav == "👥 Team Overview":     team.render(RAW)
 elif nav == "📅 Calendar":          cal.render(RAW)
 elif nav == "📋 History":           history.render(RAW)
-else:                               supervisor_own.render(RAW, TEAM)
+else:                               supervisor_own.render(RAW)
 

@@ -1,3 +1,4 @@
+import datetime 
 from datetime import datetime, timedelta, date
 from flask import Flask, jsonify, request, session
 import pandas as pd
@@ -1313,7 +1314,7 @@ def create_time_off(staff_id):
         """
 
         values = (
-            datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),  # title
+            dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),  # title
             "Apply for time off",  # request_type
             data.get("hours_to_clear"),  # hours_to_clear
             staff_id,  # staff_name
@@ -1517,10 +1518,10 @@ def approve_request(record_id):
         # log supervisor action
         log_supervisor_action(record_id, supervisor_name, record["staff_name"], "Approved", reason)
 
-        # create notification for staff NEWLY ADDED
-        create_notification(
-            staff_name=record["staff_name"],
-            message=f"Your request #{record_id} has been approved by {supervisor_name}.")
+##        # create notification for staff NEWLY ADDED
+##        create_notification(
+##            staff_name=record["staff_name"],
+##            message=f"Your request #{record_id} has been approved by {supervisor_name}.")
 
         cursor.close()
         connection.close()
@@ -1528,6 +1529,15 @@ def approve_request(record_id):
 
     except Error as e:
         connection.close()
+
+    try:
+        # create notification for staff NEWLY ADDED
+        create_notification(
+            staff_name=record["staff_name"],
+            message=f"Your request #{record_id} has been approved by {supervisor_name}.")
+    except Exception as e:
+        # If notifications table is absent, don't crash
+        print(f"[WARN] create_notification failed for {record_id}: {e}")
         return jsonify({"error": str(e)}), 500
 
 
@@ -1934,7 +1944,8 @@ def api_supervisor_self_records():
                 end_date,
                 expiry_date,
                 hours_earned,
-                hours_to_clear_num AS hours_to_clear
+                hours_to_clear_num AS hours_to_clear,
+                leave_description
             FROM time_off_records
             WHERE LOWER(staff_name) = LOWER(%s)
             ORDER BY COALESCE(CAST(start_date AS DATETIME), created_date) DESC, id DESC
