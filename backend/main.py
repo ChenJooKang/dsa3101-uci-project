@@ -3,6 +3,7 @@ from flask import Flask, jsonify, request, session
 import pandas as pd
 import mysql.connector
 from mysql.connector import Error
+from dateutil.relativedelta import relativedelta
 
 app = Flask(__name__)
 app.secret_key = 'password123'
@@ -2420,6 +2421,8 @@ def get_management_summary():
     - total_hours_taken
     - pending_requests
     - approval_rate (%)
+
+    Dynamically incorporates Admin configuration from global_settings.
     """
 
     connection = get_db_connection()
@@ -2428,6 +2431,24 @@ def get_management_summary():
 
     try:
         cursor = connection.cursor(dictionary=True)
+
+    
+        expiry_months   = get_admin_config_value("expiry_months")
+        notify_days     = get_admin_config_value("notify_days")
+        max_staff_day   = get_admin_config_value("max_staff_day")
+        min_hours       = get_admin_config_value("min_hours")
+
+     
+        missing = [k for k, v in {
+            "expiry_months": expiry_months,
+            "notify_days": notify_days,
+            "max_staff_day": max_staff_day,
+            "min_hours": min_hours
+        }.items() if v is None]
+
+        if missing:
+            return jsonify({"error": f"Missing configuration in global_settings: {', '.join(missing)}"}), 500
+
         cursor.execute("""
             SELECT
                 ROUND(SUM(
@@ -2460,15 +2481,27 @@ def get_management_summary():
             FROM time_off_records;
         """)
         result = cursor.fetchone()
-        cursor.close()
-        connection.close()
-        return jsonify({
+
+    
+        data = {
             "avg_utilisation": float(result["avg_utilisation"] or 0),
             "total_hours_taken": float(result["total_hours_taken"] or 0),
             "pending_requests": int(result["pending_requests"] or 0),
-            "approval_rate": float(result["approval_rate"] or 0)
-        })
+            "approval_rate": float(result["approval_rate"] or 0),
+            "config": {
+                "expiry_months": expiry_months,
+                "notify_days": notify_days,
+                "max_staff_day": max_staff_day,
+                "min_hours": min_hours
+            }
+        }
+
+        cursor.close()
+        connection.close()
+        return jsonify(data), 200
+
     except Exception as e:
+        print("Error in get_management_summary:", e)
         if connection.is_connected():
             connection.close()
         return jsonify({"error": str(e)}), 500
@@ -2523,15 +2556,17 @@ def get_timeoff_density():
         cursor.close()
         connection.close()
 
+
 @app.route("/api/management/expiry_timeline", methods=["GET"])
 def get_expiry_timeline():
     """
     Returns expiry and at-risk (≤ N days) leave hour trends by month.
+    Dynamically uses:
+      - expiry_months from global_settings to compute expiry_date
+      - notify_days from global_settings as default window size
     Optional query param:
-      - window (int): number of days ahead to consider as 'at risk' (default = 14)
+      - window (int): override number of days ahead to consider as 'at risk'
     """
-    # Get user-specified window or default to 14 days
-    window = int(request.args.get("window", 14))
 
     connection = get_db_connection()
     if not connection:
@@ -2540,107 +2575,154 @@ def get_expiry_timeline():
     try:
         cursor = connection.cursor(dictionary=True)
 
-        # Hours expiring per month
-        cursor.execute("""
-            SELECT
-                DATE_FORMAT(expiry_date, '%Y-%m-01') AS expiry_month,
-                YEAR(expiry_date) AS yr,
-                MONTHNAME(expiry_date) AS month_name,
-                SUM(hours_earned) AS hours_expiring
-            FROM time_off_records
-            WHERE request_type = 'Record time off'
-              AND approval_status = 'Approved'
-              AND expiry_date IS NOT NULL
-            GROUP BY expiry_month, yr, month_name
-            ORDER BY expiry_month;
-        """)
-        expiry_data = cursor.fetchall()
+        expiry_months = get_admin_config_value("expiry_months")
+        notify_days = get_admin_config_value("notify_days")
 
-        # At-risk within <window> days
-        cursor.execute(f"""
+        if expiry_months is None or notify_days is None:
+            return jsonify({"error": "Missing required admin config (expiry_months or notify_days)."}), 500
+
+        # Determine window (param overrides admin default)
+        window = int(request.args.get("window", notify_days))
+
+        cursor.execute("""
             SELECT 
-                SUM(hours_earned) AS at_risk_hours
+                staff_name,
+                date_earned,
+                hours_earned,
+                approval_status,
+                request_type
             FROM time_off_records
             WHERE request_type = 'Record time off'
               AND approval_status = 'Approved'
-              AND expiry_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL {window} DAY);
+              AND date_earned IS NOT NULL;
         """)
-        at_risk = float(cursor.fetchone()["at_risk_hours"] or 0)
+        records = cursor.fetchall()
         cursor.close()
         connection.close()
+
+        today = datetime.today().date()
+        at_risk_cutoff = today + timedelta(days=window)
+
+        expiry_summary = {}
+        at_risk_total = 0.0
+
+        for r in records:
+            date_earned = r["date_earned"]
+            if isinstance(date_earned, datetime):
+                date_earned = date_earned.date()
+
+            # Compute expiry dynamically
+            expiry_date = date_earned + relativedelta(months=expiry_months)
+            month_key = expiry_date.strftime("%Y-%m-01")
+
+            # Aggregate expiring hours per month
+            expiry_summary.setdefault(month_key, {
+                "expiry_month": month_key,
+                "year": expiry_date.year,
+                "month_name": expiry_date.strftime("%B"),
+                "hours_expiring": 0.0
+            })
+            expiry_summary[month_key]["hours_expiring"] += float(r["hours_earned"] or 0)
+
+            # Count as at-risk if expiring within window
+            if today <= expiry_date <= at_risk_cutoff:
+                at_risk_total += float(r["hours_earned"] or 0)
 
         formatted = []
-        for row in expiry_data:
-            formatted.append({
-                "expiry_month": row["expiry_month"],
-                "year": int(row["yr"]),
-                "month_name": row["month_name"],
-                "hours_expiring": float(row["hours_expiring"] or 0),
-                "at_risk_hours": at_risk if row["expiry_month"] == datetime.now().strftime("%Y-%m-01") else 0
-            })
-        return jsonify(formatted)
+        for month_key, data in sorted(expiry_summary.items()):
+            data["at_risk_hours"] = at_risk_total if month_key == today.strftime("%Y-%m-01") else 0.0
+            formatted.append(data)
+
+        return jsonify(formatted), 200
+
     except Exception as e:
+        print("Error in get_expiry_timeline:", e)
         if connection.is_connected():
             connection.close()
         return jsonify({"error": str(e)}), 500
 
-@app.route("/api/management/staff_summary", methods=["GET"])
-def get_staff_balance_summary():
+@app.route("/api/management/lot_breakdown", methods=["GET"])
+def get_lot_breakdown():
     """
-    Returns staff balances & expiry summary for either Active or Historical view.
-    Cleans negative expiry days and adds a readable expiry status.
+    Returns detailed per-lot breakdown for either:
+      - Active & Non-Expired   → view=active
+      - Historical (Expired)   → view=historical
+
+    Expiry date is computed dynamically using the Admin config value 'expiry_months'
+    from the global_settings table.
     """
-    view = request.args.get("view", "active")  # default to active
-    connection = get_db_connection()
-    if not connection:
-        return jsonify({"error": "Database connection failed"}), 500
+
+    view = request.args.get("view", "active").lower()
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
 
     try:
-        cursor = connection.cursor(dictionary=True)
-        query = """
-            SELECT
-                staff_name,
-                SUM(CASE 
-                        WHEN request_type='Record time off' 
-                             AND approval_status='Approved' 
-                        THEN hours_earned ELSE 0 END) AS total_earned,
-                SUM(CASE 
-                        WHEN request_type='Apply for time off' 
-                             AND approval_status='Approved' 
-                        THEN hours_to_clear_num ELSE 0 END) AS total_used,
-                MAX(expiry_date) AS latest_expiry
-            FROM time_off_records
-            GROUP BY staff_name
-            HAVING staff_name IS NOT NULL AND staff_name != '';
-        """
-        cursor.execute(query)
-        rows = cursor.fetchall()
-        cursor.close()
-        connection.close()
+        # Dynamically fetch expiry configuration from global_settings
+        expiry_months = get_admin_config_value("expiry_months")
 
-        today = date.today()
-        result = []
-        for r in rows:
-            earned = float(r["total_earned"] or 0)
-            used = float(r["total_used"] or 0)
-            remaining = earned - used
-            expiry = r["latest_expiry"]
-            days_to_expiry = (expiry - today).days if expiry else None
-            expiry_status = "Active" if expiry and expiry >= today else "Expired"
-            result.append({
+        # Safety check: if the admin config doesn’t exist, stop with error
+        if expiry_months is None:
+            return jsonify({
+                "error": "Missing configuration: expiry_months not found in global_settings."
+            }), 500
+
+        # Fetch relevant base data
+        cursor.execute("""
+            SELECT 
+                staff_name,
+                hours_used,
+                remaining_hours AS hours_remaining,
+                hours_earned,
+                date_earned
+            FROM earned_claim_status;
+        """)
+        all_records = cursor.fetchall()
+
+        results = []
+        today = datetime.today().date()
+
+        for r in all_records:
+            # Ensure proper date_earned parsing
+            date_earned = r["date_earned"]
+            if isinstance(date_earned, datetime):
+                date_earned = date_earned.date()
+
+            # Compute expiry date dynamically using admin-configured months
+            expiry_date = date_earned + relativedelta(months=expiry_months)
+            days_to_expire = (expiry_date - today).days
+            expiry_status = "Expired" if expiry_date < today else "Active"
+
+            record = {
                 "staff_name": r["staff_name"],
-                "hours_earned": earned,
-                "hours_used": used,
-                "hours_remaining": max(0, remaining),
-                "expiry_date": expiry.isoformat() if expiry else None,
-                "days_to_expire": max(0, days_to_expiry) if days_to_expiry else 0,
-                "expiry_status": expiry_status
-            })
-        return jsonify(result)
+                "hours_used": float(r["hours_used"]) if r["hours_used"] else 0,
+                "hours_remaining": float(r["hours_remaining"]) if r["hours_remaining"] else 0,
+                "hours_earned": float(r["hours_earned"]) if r["hours_earned"] else 0,
+                "expiry_date": expiry_date.isoformat(),
+                "expiry_status": expiry_status,
+                "days_to_expire": max(days_to_expire, 0)
+            }
+
+            # Filter by requested view
+            if view == "active" and expiry_status == "Active":
+                results.append(record)
+            elif view == "historical" and expiry_status == "Expired":
+                results.append(record)
+
+        # Sort by expiry date
+        results.sort(
+            key=lambda x: x["expiry_date"],
+            reverse=(view == "historical")
+        )
+
+        return jsonify(results), 200
+
     except Exception as e:
-        if connection.is_connected():
-            connection.close()
+        print("Error fetching lot breakdown:", e)
         return jsonify({"error": str(e)}), 500
+
+    finally:
+        cursor.close()
+        conn.close()
 
 @app.route("/api/management/overview", methods=["GET"])
 # @role_required('admin')
@@ -2750,6 +2832,30 @@ def admin_settings():
     
     return jsonify({'message':'executed without error'
     }), 200
+
+def get_admin_config_value(key):
+    """
+    Retrieve a configuration value from global_settings by its 'setting_key'.
+    Returns int if numeric, otherwise raw string.
+    """
+    conn = get_db_connection()
+    if not conn:
+        return None
+
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT setting_value FROM global_settings WHERE setting_key = %s", (key,))
+    row = cursor.fetchone()
+    conn.close()
+
+    if row and row["setting_value"] is not None:
+        val = row["setting_value"]
+        # convert numeric strings to int automatically
+        try:
+            return int(val)
+        except ValueError:
+            return val
+    return None
+
 
 if __name__ == "__main__":
     app.run(debug=True, port=8000)

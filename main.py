@@ -2572,80 +2572,66 @@ def get_expiry_timeline():
         cursor.close()
         connection.close()
 
-@app.route("/api/management/staff_summary", methods=["GET"])
-def get_staff_balance_summary():
+@app.route("/api/management/lot_breakdown", methods=["GET"])
+def get_lot_breakdown():
     """
-    Returns staff balances & expiry summary for either Active or Historical view.
-    Cleans negative expiry days and adds a readable expiry status.
+    Returns detailed per-lot breakdown for either:
+      - Active & Non-Expired   → view=active
+      - Historical (Expired)   → view=historical
     """
-    view = request.args.get("view", "active")  # default to active
-    connection = get_db_connection()
-    if not connection:
-        return jsonify({"error": "Database connection failed"}), 500
+
+    view = request.args.get("view", "active").lower()
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
 
     try:
-        cursor = connection.cursor(dictionary=True)
-
-        # Base SQL
-        query = """
-            SELECT 
-                staff_name,
-                date_earned,
-                hours_earned,
-                hours_used,
-                remaining_hours AS hours_remaining,
-                expiry_date,
-                DATEDIFF(expiry_date, CURDATE()) AS days_to_expire
-            FROM earned_claim_status
-        """
-
-        # Filter by view type
         if view == "active":
-            query += """
-                WHERE remaining_hours > 0
-                AND expiry_date > CURDATE()
+            # Active / Non-Expired
+            query = """
+                SELECT 
+                    staff_name,
+                    hours_used,
+                    remaining_hours AS hours_remaining,
+                    hours_earned,
+                    expiry_date,
+                    IF(CURRENT_DATE() > expiry_date, 'Expired', 'Active') AS expiry_status,
+                    DATEDIFF(expiry_date, CURRENT_DATE()) AS days_to_expire
+                FROM earned_claim_status
+                WHERE CURRENT_DATE() <= expiry_date
+                ORDER BY expiry_date ASC;
             """
-        elif view == "historical":
-            query += """
-                WHERE remaining_hours = 0
-                OR expiry_date <= CURDATE()
+        else:
+            # Historical / Expired
+            query = """
+                SELECT 
+                    staff_name,
+                    hours_used,
+                    remaining_hours AS hours_remaining,
+                    hours_earned,
+                    expiry_date,
+                    IF(CURRENT_DATE() > expiry_date, 'Expired', 'Active') AS expiry_status,
+                    GREATEST(DATEDIFF(expiry_date, CURRENT_DATE()), 0) AS days_to_expire
+                FROM earned_claim_status
+                WHERE CURRENT_DATE() > expiry_date
+                ORDER BY expiry_date DESC;
             """
-
-        query += " ORDER BY staff_name, date_earned;"
 
         cursor.execute(query)
-        rows = cursor.fetchall()
+        results = cursor.fetchall()
 
-        formatted = []
-        for r in rows:
-            days = int(r["days_to_expire"]) if r["days_to_expire"] is not None else 0
+        for r in results:
+            if isinstance(r["expiry_date"], datetime):
+                r["expiry_date"] = r["expiry_date"].date().isoformat()
 
-            # Clean logic: if expired, set days_to_expire to 0
-            expiry_status = "Active" if days > 0 else "Expired"
-            cleaned_days = days if days > 0 else 0
-
-            formatted.append({
-                "staff_name": r["staff_name"],
-                "date_earned": r["date_earned"].strftime("%Y-%m-%d") if r["date_earned"] else None,
-                "hours_earned": float(r["hours_earned"] or 0),
-                "hours_used": float(r["hours_used"] or 0),
-                "hours_remaining": float(r["hours_remaining"] or 0),
-                "expiry_date": r["expiry_date"].strftime("%Y-%m-%d %H:%M:%S") if r["expiry_date"] else None,
-                "days_to_expire": cleaned_days,
-                "expiry_status": expiry_status
-            })
-
-        return jsonify(formatted)
+        return jsonify(results), 200
 
     except Exception as e:
-        print(f"Error fetching staff summary: {e}")
+        print("Error fetching lot breakdown:", e)
         return jsonify({"error": str(e)}), 500
 
     finally:
         cursor.close()
-        connection.close()
-
-
+        conn.close()
 
 @app.route("/api/management/overview", methods=["GET"])
 # @role_required('admin')
