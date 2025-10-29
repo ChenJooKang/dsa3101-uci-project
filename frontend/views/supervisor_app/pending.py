@@ -85,12 +85,16 @@ def render(RAW: pd.DataFrame):
 
             dte = row.get("days_to_expiry")
             dts = row.get("days_to_start")
+
             status_notes = []
-            if dte is not None and dte <= NEAR_EXPIRY_DAYS:
-                status_notes.append(f"⚠️ Expiry in {max(dte,0)} day(s)")
-            if dts is not None and dts <= NEAR_START_DAYS:
-                status_notes.append(f"⏰ Starts in {max(dts,0)} day(s)")
-            near_line = " · ".join(status_notes)
+            if dte is not None and 0 <= dte <= NEAR_EXPIRY_DAYS:
+                status_notes.append(f"⚠️ Expiry in {dte} day(s)")
+            if dts is not None and 0 <= dts <= NEAR_START_DAYS:
+                status_notes.append(f"⏰ Starts in {dts} day(s)")
+
+            near_line = " · ".join(status_notes) if status_notes else ""
+            if near_line:
+                st.warning(near_line)
 
             with c1:
                 st.markdown(f"**{staff_name} — {desc}**")
