@@ -368,24 +368,36 @@ with tabs[1]:
         "View Options:",
         ["Active & Non-Expired", "Historical (Expired or Fully Used)"],
         horizontal=True,
-        help="Choose whether to view currently active records or past expired/fully used ones."
     )
 
- 
-
-    # Map frontend label → backend param
     view_param = "active" if "Active" in view_option else "historical"
 
     try:
-        res = requests.get(f"{BASE_URL}/api/management/staff_summary", params={"view": view_param})
+        res = requests.get(f"{BASE_URL}/api/management/lot_breakdown", params={"view": view_param})
         if res.status_code == 200:
             per_lot_df = pd.DataFrame(res.json())
-            st.dataframe(per_lot_df, use_container_width=True)
-            st.caption(f"Loaded {len(per_lot_df)} records from backend ({view_param} view).")
+
+            # Safely handle missing columns
+            for col in ["expiry_date", "date_earned"]:
+                if col in per_lot_df.columns:
+                    per_lot_df[col] = pd.to_datetime(per_lot_df[col], errors="coerce")
+
+            if "days_to_expiry" in per_lot_df.columns:
+                per_lot_df["days_to_expiry"] = pd.to_numeric(per_lot_df["days_to_expiry"], errors="coerce")
+
+            # Sort and display
+            if per_lot_df.empty:
+                st.info(f"No records found for **{view_option}** view.")
+            else:
+                st.dataframe(per_lot_df.reset_index(drop=True), use_container_width=True)
+                st.caption(f"Loaded {len(per_lot_df)} records from backend ({view_param} view).")
+
         else:
-            st.warning(f"Failed to load staff summary ({res.status_code})")
+            st.warning(f"⚠️ Failed to load team balance data ({res.status_code})")
+            st.json(res.json())
+
     except Exception as e:
-        st.error(f"Error loading from backend: {e}")
+        st.error(f"❌ Error fetching team balance data: {e}")
 
 
 # ✅ End of Team Balances tab
@@ -709,15 +721,40 @@ with tabs[3]:
     st.write("Customize company-wide and BU-specific time-off policies.")
 
     # ==========================
+    # FETCH EXISTING SETTINGS
+    # ==========================
+    with st.spinner("Loading existing settings..."):
+        try:
+            res = requests.get(f"{BASE_URL}/admin/settings")
+            if res.status_code == 200:
+                config_data = res.json()
+                st.success("✅ Loaded settings from backend successfully.")
+            else:
+                st.warning(f"⚠️ Failed to load settings ({res.status_code}) — using defaults.")
+                config_data = {}
+        except Exception as e:
+            st.error(f"Error loading settings: {e}")
+            config_data = {}
+
+    # Default values if backend missing keys
+    min_hours = int(config_data.get("min_hours", 2))
+    max_staff_day = int(config_data.get("max_staff_day", 3))
+    expiry_months = int(config_data.get("expiry_months", 3))
+    notify_days = int(config_data.get("notify_days", 14))
+
+    # ==========================
     # COMPANY-WIDE SETTINGS
     # ==========================
     st.markdown("### 🏢 General Time-Off Policies")
-    min_hours = st.number_input("Minimum Claimable Hours", 1, 12, 2)
-    max_staff_day = st.number_input("Maximum Staff Allowed Off per Day", 1, 20, 3)
-    expiry_months = st.number_input("Expiry Period (Months)", 1, 12, 3)
-    notify_days = st.slider("Notify Before Expiry (Days)", 1, 30, 14)
+    col1, col2 = st.columns(2)
+    with col1:
+        min_hours = st.number_input("Minimum Claimable Hours", 1, 12, min_hours)
+        expiry_months = st.number_input("Expiry Period (Months)", 1, 12, expiry_months)
+    with col2:
+        max_staff_day = st.number_input("Maximum Staff Allowed Off per Day", 1, 20, max_staff_day)
+        notify_days = st.slider("Notify Before Expiry (Days)", 1, 30, notify_days)
 
-    # 💾 Save Company Config (placed directly below company-wide settings)
+    # 💾 Save Company Config (POST /admin/settings)
     if st.button("💾 Save Company Configuration"):
         payload = {
             "min_hours": min_hours,
@@ -730,35 +767,30 @@ with tabs[3]:
             if res.status_code == 200:
                 st.success("✅ Settings saved to backend successfully!")
             else:
-                st.error(f"Save failed ({res.status_code}): {res.text}")
+                st.error(f"❌ Save failed ({res.status_code}): {res.text}")
         except Exception as e:
             st.error(f"Error saving settings: {e}")
-
 
     st.markdown("---")
 
     # ==========================
-    # BU-SPECIFIC RULES
+    # BU-SPECIFIC RULES (Placeholder)
     # ==========================
     st.markdown("### 🧩 Business Unit (BU)–Specific Rules & Configurations")
-    st.caption("Each Business Unit can define its own time-off rules below.")
+    st.caption("Each Business Unit can define its own time-off rules below (mock for now).")
 
-    # --- Define mock BU list for now (replace with backend API later)
     bu_list = ["Headquarters", "Operations", "Finance", "Engineering", "Marketing"]
     selected_bu = st.selectbox("Select Business Unit", bu_list)
-
     st.markdown(f"#### Settings for: **{selected_bu}**")
 
-    # BU: Minimum claimable unit
     unit_options = ["5 minutes", "10 minutes", "15 minutes", "30 minutes", "1 hour"]
     bu_min_unit = st.selectbox("Minimum Claimable Unit", unit_options, index=2)
 
-    # BU: Max concurrent time-offs
     col1, col2 = st.columns(2)
     with col1:
         bu_max_timeoffs = st.number_input(
             "Maximum Concurrent Time-Offs per Day", 1, 10, 2,
-            help="Maximum number of time-off requests allowed in a single day for this BU."
+            help="Maximum number of time-off requests allowed per day for this BU."
         )
     with col2:
         bu_max_hours_day = st.number_input(
@@ -766,7 +798,6 @@ with tabs[3]:
             help="Total hours of time-off allowed per day in this BU."
         )
 
-    # BU: Allowed days and hours
     st.markdown("#### Allowed Days & Working Hours")
     bu_start_time = st.time_input("Allowed Start Time", datetime.strptime("08:00", "%H:%M").time())
     bu_end_time = st.time_input("Allowed End Time", datetime.strptime("18:00", "%H:%M").time())
@@ -776,16 +807,16 @@ with tabs[3]:
         default=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
     )
 
-    # 💾 Save BU Config (placed directly below BU-specific section)
     if st.button("💾 Save BU Settings"):
-        st.success(f"✅ Configuration for {selected_bu} saved locally (mock).")
-        # TODO: Replace with POST /api/config/bu_settings when backend is ready
+        st.info(f"⚙️ Mock save — backend endpoint for BU settings not implemented yet.")
+        st.success(f"✅ {selected_bu} configuration saved locally (temporary).")
 
     st.markdown("---")
 
-    # Display Summary
+    # ==========================
+    # BU SETTINGS SUMMARY
+    # ==========================
     st.markdown("### 🧾 Summary of BU-Specific Settings")
-
     bu_summary = {
         "Business Unit": selected_bu,
         "Min Claimable Unit": bu_min_unit,
@@ -795,18 +826,7 @@ with tabs[3]:
         "Allowed End Time": bu_end_time.strftime("%H:%M"),
         "Allowed Days": ", ".join(bu_weekdays)
     }
-
     st.table(pd.DataFrame(bu_summary.items(), columns=["Setting", "Value"]))
-
-    # ✅ Role-based tab restriction
-    user_role = st.session_state.get("user_role", "staff")
-
-    with tabs[3]:
-        if user_role == "admin":
-            show_admin_dashboard()
-        else:
-            st.warning("🚫 You do not have permission to view this section.")
-
 
 
 
