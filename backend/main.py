@@ -927,7 +927,13 @@ def create_extra_work(staff_id):
     """Create a new extra work/earned hours entry for a staff member"""
 
     last_entry = find_last_entry(staff_id)
-    data = request.get_json()
+    data = request.get_json(force = True)
+
+    # 🔹 Add debug here
+    print("DEBUG: Raw JSON received:", request.get_data()[:500])  # optional, first 500 chars
+    print("DEBUG: Keys received:", list(data.keys()) if data else "No data")
+    print("DEBUG: attachment_name =", data.get("attachment_name"))
+    print("DEBUG: attachment_content length =", len(data.get("attachment_content") or ""))
 
     if not data:
         return jsonify({"error": "No data provided"}), 400
@@ -981,8 +987,8 @@ def create_extra_work(staff_id):
             (title, request_type, staff_name, supervisor_name, supervisor_email, responder_email,
             hours_earned, date_earned, expiry_date, 
             leave_description, approval_status, approval_flag, 
-            is_application, created_date, start_time, end_time)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            is_application, created_date, start_time, end_time, attachment_name, attachment_content)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
 
         values = (
@@ -1002,7 +1008,9 @@ def create_extra_work(staff_id):
             0,
             datetime.now(),
             start_time,
-            end_time
+            end_time,
+            data.get("attachment_name"),
+            data.get("attachment_content")
         )
 
         cursor.execute(insert_query, values)
@@ -1038,7 +1046,7 @@ def get_calendar_capacity():
     """
     start_date = request.args.get("start_date", datetime.now().strftime("%Y-%m-%d"))
     end_date = request.args.get("end_date", 
-                                (datetime.now() + datetime.timedelta(days=90)).strftime("%Y-%m-%d"))
+                                (datetime.now() + timedelta(days=90)).strftime("%Y-%m-%d"))
     
     connection = get_db_connection()
     if not connection:
@@ -1403,18 +1411,63 @@ def cancel_pending_request_by_id(record_id):
             connection.close() 
 
 # ----------------- Staff endpoints -----------------
-@app.route("/api/staff/notifications/<staff_name>", methods=["GET"])
-def get_notifications(staff_name):
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute(
-        "SELECT * FROM notifications WHERE staff_name = %s ORDER BY created_at DESC",
-        (staff_name,)
-    )
-    notifications = cursor.fetchall()
-    cursor.close()
-    conn.close()
-    return jsonify(notifications)
+# @app.route("/api/staff/notifications/<staff_name>", methods=["GET"])
+# def get_notifications(staff_name):
+#     conn = get_db_connection()
+#     cursor = conn.cursor(dictionary=True)
+#     cursor.execute(
+#         "SELECT * FROM notifications WHERE staff_name = %s ORDER BY created_at DESC",
+#         (staff_name,)
+#     )
+#     notifications = cursor.fetchall()
+#     cursor.close()
+#     conn.close()
+#     return jsonify(notifications)
+#NEW
+@app.route("/api/staff/<staff_name>/notifications", methods=["GET"])
+def get_staff_notifications(staff_name):
+    """Retrieve supervisor actions for this staff (as notifications)."""
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT 
+                id,
+                record_id,
+                supervisor_name,
+                action_type,
+                action_reason,
+                action_timestamp
+            FROM supervisor_action_history
+            WHERE staff_name = %s
+            ORDER BY action_timestamp DESC
+        """, (staff_name,))
+        actions = cursor.fetchall()
+        cursor.close()
+        connection.close()
+
+        # Convert into a "notification-like" format for the frontend
+        notifications = []
+        for a in actions:
+            message = f"Your request #{a['record_id']} was **{a['action_type']}** by {a['supervisor_name']}."
+            if a.get("action_reason"):
+                message += f" _(Reason: {a['action_reason']})_"
+            notifications.append({
+                "id": a["id"],
+                "message": message,
+                "created_at": a["action_timestamp"]
+            })
+
+        return jsonify(notifications), 200
+
+    except Exception as e:
+        print(f"[ERROR] get_staff_notifications: {e}")
+        if connection:
+            connection.close()
+        return jsonify({"error": str(e)}), 500
 # -------------------------------------------------------
 
 # ------ supervisor endpoints ------
@@ -1482,6 +1535,28 @@ def _jsonify_rows(rows):
                 d[k] = v.isoformat()
         out.append(d)
     return out
+
+#NEW, to fetch approval status for staff timeoff and extra work requests
+@app.route("/api/timeoff/staff/<int:staff_id>", methods=["GET"])
+def get_staff_timeoff(staff_id):
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({"error": "Database connection failed"}), 500
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT id, title, request_type, approval_status, start_date, end_date
+            FROM time_off_records
+            WHERE staff_id = %s
+            ORDER BY created_date DESC
+        """, (staff_id,))
+        records = cursor.fetchall()
+        cursor.close()
+        connection.close()
+        return jsonify(records), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 
 @app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
 def approve_request(record_id):
@@ -2224,7 +2299,7 @@ def get_timeoff_per_month():
         for row in rows:
             try:
                 month_num = int(row["month"])
-                row["month_name"] = datetime.date(1900, month_num, 1).strftime("%B")
+                row["month_name"] = date(1900, month_num, 1).strftime("%B")
             except Exception:
                 row["month_name"] = None
 

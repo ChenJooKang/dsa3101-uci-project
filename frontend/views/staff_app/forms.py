@@ -8,6 +8,7 @@ import base64
 from datetime import datetime
 from .helpers import within_working_hours, DATE_FMT, set_notice, show_notice
 from .data import create_extra_work, create_timeoff, get_balance, get_staff_supervisors, get_calendar_capacity, send_extra_work
+import requests
 
 # Backend endpoints needed (to be integrated into data.py): 
 # - POST /api/staff/{id}/extra_work
@@ -293,12 +294,90 @@ def _twelve_hour_end_picker_capped(
 #         st.rerun()
 
 
+# def extra_work_form(staff_id: int, selected_date=None):
+#     st.markdown("### Record Extra Work")
+
+#     # Time pickers
+#     start_t = _twelve_hour_picker("Start time", default_h=18, default_m=0, default_period="PM", key_prefix="ew_start")
+#     end_t   = _twelve_hour_picker("End time", default_h=20, default_m=0, default_period="PM", key_prefix="ew_end")
+
+#     valid = within_working_hours(start_t, end_t, start_hour=0, end_hour=24)
+#     duration = (end_t.hour + end_t.minute/60) - (start_t.hour + start_t.minute/60)
+
+#     if valid:
+#         st.info(f"🕓 You are recording **{round(duration, 2)} h** of extra work.")
+#     else:
+#         st.warning("Please ensure **End > Start**.")
+
+    # # ✅ Compulsory confirmation OUTSIDE the form
+    # confirm = st.checkbox("I confirm that the information above is correct and I want to submit.", key="confirm_submit")
+
+#     with st.form("extra_work_form", clear_on_submit=False):
+#         desc = st.text_area("Duty / description", key="desc_rec")
+
+#         # File uploader NEW!
+#         uploaded_file = st.file_uploader("Attach supporting document (optional)", type=["pdf","png","jpg","jpeg","docx"])
+#         file_name, file_content_b64 = None, None
+#         if uploaded_file is not None:
+#             file_name = uploaded_file.name
+#             file_bytes = uploaded_file.read()
+#             file_content_b64 = base64.b64encode(file_bytes).decode("utf-8")
+
+#         # Supervisor selection
+#         sup_list = get_staff_supervisors()
+#         labels = [
+#             f"{s['supervisor_name']} ({s['supervisor_email']})" if s.get("supervisor_email") else s["supervisor_name"]
+#             for s in sup_list
+#         ] or ["— No supervisors found —"]
+#         choice = st.selectbox("Supervisor", labels, key="sup_rec")
+#         selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
+        
+#         # Submit button now checks session_state.confirm_submit
+#         submitted = st.form_submit_button(
+#             "Submit Extra Work Record", 
+#             disabled=not valid or not st.session_state.confirm_submit,
+#             type="primary"
+#         )
+
+#     if submitted:
+#         if not valid:
+#             st.toast("❌ End time must be later than Start time.", icon="❌")
+#             return
+
+#         payload = {
+#             "hours_earned": round(duration, 2),
+#             "date_earned": selected_date.strftime("%Y-%m-%d"),
+#             "leave_description": desc,
+#             "supervisor_name": selected_sup.get("supervisor_name", ""),
+#             "supervisor_email": selected_sup.get("supervisor_email", ""),
+#             "start_time": start_t.strftime("%H:%M:00"),
+#             "end_time": end_t.strftime("%H:%M:00"),
+#             "attachment_name": file_name,
+#             "attachment_content": file_content_b64,
+#         }
+
+#         # Send to backend
+#         res = create_extra_work(payload)
+#   # make sure this sends JSON to Flask
+#         if res.get("ok") is False:
+#             msg = res.get("message") or res.get("error") or "Failed to record."
+#             st.toast(f"{msg}", icon="❌")
+#         else:
+#             st.toast(f"{res.get('message', 'Submitted successfully!')}", icon="✅")
+#             st.session_state.cal_rev += 1
+
+#         st.rerun()
+
 def extra_work_form(staff_id: int, selected_date=None):
+    from datetime import datetime
+    import base64
+    import streamlit as st
+
     st.markdown("### Record Extra Work")
 
-    # Time pickers
+    # Time pickers OUTSIDE the form so the message updates live
     start_t = _twelve_hour_picker("Start time", default_h=18, default_m=0, default_period="PM", key_prefix="ew_start")
-    end_t   = _twelve_hour_picker("End time", default_h=20, default_m=0, default_period="PM", key_prefix="ew_end")
+    end_t   = _twelve_hour_picker("End time",   default_h=20, default_m=0, default_period="PM", key_prefix="ew_end")
 
     valid = within_working_hours(start_t, end_t, start_hour=0, end_hour=24)
     duration = (end_t.hour + end_t.minute/60) - (start_t.hour + start_t.minute/60)
@@ -314,58 +393,78 @@ def extra_work_form(staff_id: int, selected_date=None):
     with st.form("extra_work_form", clear_on_submit=False):
         desc = st.text_area("Duty / description", key="desc_rec")
 
-        # File uploader NEW!
-        uploaded_file = st.file_uploader("Attach supporting document (optional)", type=["pdf","png","jpg","jpeg","docx"])
-        file_name, file_content_b64 = None, None
+        # File uploader for attachments
+        uploaded_file = st.file_uploader(
+            "Attach supporting document (optional)",
+            type=["pdf", "png", "jpg", "jpeg", "docx"],
+            key="attachment"
+        )
+        # file_content_b64 = None
+        # file_name = None
+        # if uploaded_file is not None:
+        #     file_content_b64 = base64.b64encode(uploaded_file.read()).decode("utf-8")
+        #     file_name = uploaded_file.name
         if uploaded_file is not None:
-            file_name = uploaded_file.name
-            file_bytes = uploaded_file.read()
-            file_content_b64 = base64.b64encode(file_bytes).decode("utf-8")
+            st.session_state["uploaded_file_name"] = uploaded_file.name
+            st.session_state["uploaded_file_content"] = base64.b64encode(uploaded_file.read()).decode("utf-8")
 
         # Supervisor selection
         sup_list = get_staff_supervisors()
         labels = [
-            f"{s['supervisor_name']} ({s['supervisor_email']})" if s.get("supervisor_email") else s["supervisor_name"]
+            (f"{s['supervisor_name']} ({s['supervisor_email']})" if s.get("supervisor_email") else s["supervisor_name"])
             for s in sup_list
         ] or ["— No supervisors found —"]
         choice = st.selectbox("Supervisor", labels, key="sup_rec")
         selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
-        
-        # Submit button now checks session_state.confirm_submit
+
         submitted = st.form_submit_button(
             "Submit Extra Work Record", 
             disabled=not valid or not st.session_state.confirm_submit,
-            type="primary"
-        )
-
+            type="primary")
+        
     if submitted:
         if not valid:
             st.toast("❌ End time must be later than Start time.", icon="❌")
             return
 
+        # Build payload
         payload = {
             "hours_earned": round(duration, 2),
-            "date_earned": selected_date.strftime("%Y-%m-%d"),
+            "date_earned": selected_date.strftime(DATE_FMT),
             "leave_description": desc,
             "supervisor_name": selected_sup.get("supervisor_name", ""),
             "supervisor_email": selected_sup.get("supervisor_email", ""),
             "start_time": start_t.strftime("%H:%M:00"),
             "end_time": end_t.strftime("%H:%M:00"),
-            "attachment_name": file_name,
-            "attachment_content": file_content_b64,
+            # "attachment_name": file_name,
+            # "attachment_content": file_content_b64,
+            "attachment_name": st.session_state.get("uploaded_file_name"),
+            "attachment_content": st.session_state.get("uploaded_file_content"),
         }
+        # st.write(payload)  # Debug: check if file data exists
 
         # Send to backend
-        res = create_extra_work(payload)
-  # make sure this sends JSON to Flask
-        if res.get("ok") is False:
-            msg = res.get("message") or res.get("error") or "Failed to record."
-            st.toast(f"{msg}", icon="❌")
-        else:
-            st.toast(f"{res.get('message', 'Submitted successfully!')}", icon="✅")
-            st.session_state.cal_rev += 1
+        # res = create_extra_work(payload)
+        # if res.get("ok") is False:
+        #     msg = res.get("message") or res.get("error") or "Failed to record."
+        #     st.toast(f"{msg}", icon="❌")
+        # else:
+        #     st.toast(f"{res.get('message', 'Submitted successfully!')}", icon="✅")
+        #     st.session_state.cal_rev += 1
 
-        st.rerun()
+        # st.rerun()
+        url = f"http://localhost:8000/api/staff/{staff_id}/extra_work"
+
+        #use json=payload to send proper JSON
+        response = requests.post(url, json=payload)
+
+        if response.status_code in (200, 201):
+            st.success(f"Extra work submitted successfully! ID: {response.json().get('id')}")
+        else:
+            st.error(f"Failed to submit extra work: {response.json()}")
+            st.write(payload)  # Debug: check exactly what was sent
+
+        return response.json()
 
 ##### --- frontend can show this??? for the above
 # for rec in records:

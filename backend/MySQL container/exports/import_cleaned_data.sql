@@ -36,7 +36,8 @@ CREATE TABLE time_off_records (
   balance_after_claim DECIMAL(8,2) NULL,
   cumulative_balance DECIMAL(8,2) NULL,
   approval_flag TINYINT NULL,
-  attachment_path VARCHAR(255)
+  attachment_name VARCHAR(255),
+  attachment_content LONGBLOB
 );
 
 CREATE TABLE supervisor_action_history (
