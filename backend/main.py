@@ -5,6 +5,7 @@ import pandas as pd
 import mysql.connector
 from mysql.connector import Error
 from dateutil.relativedelta import relativedelta
+from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
 app.secret_key = 'password123'
@@ -245,10 +246,19 @@ This would be set by an admin. This is just for demonstration.</p>
 </form>
 """)
 
-#Example login routes
 @app.route('/')
 def index():
     return render_template_string(HTML_INDEX)
+
+@app.get("/api/auth/whoami")
+def api_whoami():
+    if "user_id" not in session:
+        return jsonify({"authenticated": False}), 401
+    return jsonify({
+        "authenticated": True,
+        "username": session.get("username"),
+        "role": session.get("role")
+    }), 200
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -318,12 +328,19 @@ def login():
                 # --- Session Management ---
                 # Password is correct! We store user info in the "session".
                 # Flask securely stores this on the server and gives the user a cookie.
-                session['user_id'] = user['id']
-                session['username'] = user['username']
-                session['role'] = user['user_role']
-                
-                flash(f'Welcome back, {user["username"]}!', 'success')
-                return redirect(url_for('dashboard'))
+##                session['user_id'] = user['id']
+##                session['username'] = user['username']
+##                session['role'] = user['user_role']
+##                
+##                flash(f'Welcome back, {user["username"]}!', 'success')
+##                return redirect(url_for('dashboard'))
+                    normalized_role = (user['user_role'] or '').strip().lower() #NEWLY ADDED
+                    session['user_id'] = user['id']
+                    session['username'] = user['username']
+                    session['role'] = normalized_role
+
+                    flash(f'Welcome back, {user["username"]}! You are logged in as {normalized_role}.', 'success')
+                    return redirect(url_for('dashboard'))
             else:
                 flash('Invalid username or password.', 'danger')
                 return redirect(url_for('login'))
