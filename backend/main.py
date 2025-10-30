@@ -2735,55 +2735,86 @@ def get_lot_breakdown():
         cursor.close()
         conn.close()
 
+
 @app.route("/api/management/overview", methods=["GET"])
-# @role_required('admin')
-def get_full_earned_claim_status():
+def get_management_overview():
     """
-    Returns all records from earned_claim_status table
-    formatted as JSON for frontend table rendering, including leave_description.
+    Returns all time_off_records with dynamically computed:
+      - expiry_date = date_earned + expiry_months (from global_settings)
+      - hours_used = cumulative_balance - balance_after_claim
+
+    Columns returned:
+      approval_status, date_earned, expiry_date, hours_earned,
+      hours_used, leave_description, request_type, staff_name, supervisor_name
     """
+
     connection = get_db_connection()
     if not connection:
         return jsonify({"error": "Database connection failed"}), 500
 
     try:
         cursor = connection.cursor(dictionary=True)
+
+    
+        expiry_months = get_admin_config_value("expiry_months")
+        if expiry_months is None:
+            return jsonify({"error": "Missing required admin config: expiry_months"}), 500
+
+      
         cursor.execute("""
-            SELECT
-                staff_name,
-                supervisor_name,
-                request_type,
+            SELECT 
                 approval_status,
                 date_earned,
-                expiry_date,
                 hours_earned,
-                hours_to_clear_num,
-                leave_description
+                leave_description,
+                request_type,
+                staff_name,
+                supervisor_name,
+                cumulative_balance,
+                balance_after_claim
             FROM time_off_records
-            WHERE staff_name IS NOT NULL
-            ORDER BY staff_name, date_earned;
+            WHERE request_type = 'Record time off'
+              AND date_earned IS NOT NULL;
         """)
         rows = cursor.fetchall()
+
         cursor.close()
         connection.close()
+
         formatted = []
         for row in rows:
+            date_earned = row["date_earned"]
+            if isinstance(date_earned, datetime):
+                date_earned = date_earned.date()
+
+            # Dynamic expiry computation
+            expiry_date = date_earned + relativedelta(months=expiry_months)
+
+            # Compute hours_used as cumulative_balance - balance_after_claim
+            cum_bal = float(row["cumulative_balance"] or 0)
+            after_claim = float(row["balance_after_claim"] or 0)
+            hours_used = cum_bal - after_claim
+
             formatted.append({
-                "staff_name": row["staff_name"],
-                "supervisor_name": row["supervisor_name"],
-                "request_type": row["request_type"],
                 "approval_status": row["approval_status"],
-                "date_earned": row["date_earned"].strftime("%Y-%m-%d") if row["date_earned"] else None,
-                "expiry_date": row["expiry_date"].strftime("%Y-%m-%d") if row["expiry_date"] else None,
-                "hours_earned": float(row["hours_earned"] or 0),
-                "hours_used": float(row["hours_to_clear_num"] or 0),
-                "leave_description": row["leave_description"]
+                "date_earned": date_earned.strftime("%Y-%m-%d") if date_earned else None,
+                "expiry_date": expiry_date.strftime("%Y-%m-%d"),
+                "hours_earned": f"{row['hours_earned']:.2f}" if row["hours_earned"] is not None else "0.00",
+                "hours_used": f"{hours_used:.2f}",
+                "leave_description": row["leave_description"],
+                "request_type": row["request_type"],
+                "staff_name": row["staff_name"],
+                "supervisor_name": row["supervisor_name"].strip() if row["supervisor_name"] else None
             })
-        return jsonify(formatted)
+
+        return jsonify(formatted), 200
+
     except Exception as e:
+        print("Error in get_management_overview:", e)
         if connection.is_connected():
             connection.close()
         return jsonify({"error": str(e)}), 500
+
 
 #Create endpoint for getting or saving admin settings
 @app.route('/admin/settings', methods=['GET', 'POST'])
