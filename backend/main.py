@@ -5,6 +5,7 @@ import pandas as pd
 import mysql.connector
 from mysql.connector import Error
 from dateutil.relativedelta import relativedelta
+from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
 app.secret_key = 'password123'
@@ -245,10 +246,19 @@ This would be set by an admin. This is just for demonstration.</p>
 </form>
 """)
 
-#Example login routes
 @app.route('/')
 def index():
     return render_template_string(HTML_INDEX)
+
+@app.get("/api/auth/whoami")
+def api_whoami():
+    if "user_id" not in session:
+        return jsonify({"authenticated": False}), 401
+    return jsonify({
+        "authenticated": True,
+        "username": session.get("username"),
+        "role": session.get("role")
+    }), 200
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -318,12 +328,19 @@ def login():
                 # --- Session Management ---
                 # Password is correct! We store user info in the "session".
                 # Flask securely stores this on the server and gives the user a cookie.
-                session['user_id'] = user['id']
-                session['username'] = user['username']
-                session['role'] = user['user_role']
-                
-                flash(f'Welcome back, {user["username"]}!', 'success')
-                return redirect(url_for('dashboard'))
+##                session['user_id'] = user['id']
+##                session['username'] = user['username']
+##                session['role'] = user['user_role']
+##                
+##                flash(f'Welcome back, {user["username"]}!', 'success')
+##                return redirect(url_for('dashboard'))
+                    normalized_role = (user['user_role'] or '').strip().lower() #NEWLY ADDED
+                    session['user_id'] = user['id']
+                    session['username'] = user['username']
+                    session['role'] = normalized_role
+
+                    flash(f'Welcome back, {user["username"]}! You are logged in as {normalized_role}.', 'success')
+                    return redirect(url_for('dashboard'))
             else:
                 flash('Invalid username or password.', 'danger')
                 return redirect(url_for('login'))
@@ -2810,55 +2827,86 @@ def get_lot_breakdown():
         cursor.close()
         conn.close()
 
+
 @app.route("/api/management/overview", methods=["GET"])
-# @role_required('admin')
-def get_full_earned_claim_status():
+def get_management_overview():
     """
-    Returns all records from earned_claim_status table
-    formatted as JSON for frontend table rendering, including leave_description.
+    Returns all time_off_records with dynamically computed:
+      - expiry_date = date_earned + expiry_months (from global_settings)
+      - hours_used = cumulative_balance - balance_after_claim
+
+    Columns returned:
+      approval_status, date_earned, expiry_date, hours_earned,
+      hours_used, leave_description, request_type, staff_name, supervisor_name
     """
+
     connection = get_db_connection()
     if not connection:
         return jsonify({"error": "Database connection failed"}), 500
 
     try:
         cursor = connection.cursor(dictionary=True)
+
+    
+        expiry_months = get_admin_config_value("expiry_months")
+        if expiry_months is None:
+            return jsonify({"error": "Missing required admin config: expiry_months"}), 500
+
+      
         cursor.execute("""
-            SELECT
-                staff_name,
-                supervisor_name,
-                request_type,
+            SELECT 
                 approval_status,
                 date_earned,
-                expiry_date,
                 hours_earned,
-                hours_to_clear_num,
-                leave_description
+                leave_description,
+                request_type,
+                staff_name,
+                supervisor_name,
+                cumulative_balance,
+                balance_after_claim
             FROM time_off_records
-            WHERE staff_name IS NOT NULL
-            ORDER BY staff_name, date_earned;
+            WHERE request_type = 'Record time off'
+              AND date_earned IS NOT NULL;
         """)
         rows = cursor.fetchall()
+
         cursor.close()
         connection.close()
+
         formatted = []
         for row in rows:
+            date_earned = row["date_earned"]
+            if isinstance(date_earned, datetime):
+                date_earned = date_earned.date()
+
+            # Dynamic expiry computation
+            expiry_date = date_earned + relativedelta(months=expiry_months)
+
+            # Compute hours_used as cumulative_balance - balance_after_claim
+            cum_bal = float(row["cumulative_balance"] or 0)
+            after_claim = float(row["balance_after_claim"] or 0)
+            hours_used = cum_bal - after_claim
+
             formatted.append({
-                "staff_name": row["staff_name"],
-                "supervisor_name": row["supervisor_name"],
-                "request_type": row["request_type"],
                 "approval_status": row["approval_status"],
-                "date_earned": row["date_earned"].strftime("%Y-%m-%d") if row["date_earned"] else None,
-                "expiry_date": row["expiry_date"].strftime("%Y-%m-%d") if row["expiry_date"] else None,
-                "hours_earned": float(row["hours_earned"] or 0),
-                "hours_used": float(row["hours_to_clear_num"] or 0),
-                "leave_description": row["leave_description"]
+                "date_earned": date_earned.strftime("%Y-%m-%d") if date_earned else None,
+                "expiry_date": expiry_date.strftime("%Y-%m-%d"),
+                "hours_earned": f"{row['hours_earned']:.2f}" if row["hours_earned"] is not None else "0.00",
+                "hours_used": f"{hours_used:.2f}",
+                "leave_description": row["leave_description"],
+                "request_type": row["request_type"],
+                "staff_name": row["staff_name"],
+                "supervisor_name": row["supervisor_name"].strip() if row["supervisor_name"] else None
             })
-        return jsonify(formatted)
+
+        return jsonify(formatted), 200
+
     except Exception as e:
+        print("Error in get_management_overview:", e)
         if connection.is_connected():
             connection.close()
         return jsonify({"error": str(e)}), 500
+
 
 #Create endpoint for getting or saving admin settings
 @app.route('/admin/settings', methods=['GET', 'POST'])
