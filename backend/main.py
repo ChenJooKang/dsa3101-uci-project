@@ -1,5 +1,5 @@
 import datetime 
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta, date, time
 from flask import Flask, jsonify, request, session
 import pandas as pd
 import mysql.connector
@@ -554,14 +554,14 @@ def get_staff_records(staff_name):
             for key, value in record.items():
                 if value is None:
                     record[key] = None
-                elif isinstance(value, datetime.datetime):
+                elif isinstance(value, datetime):
                     record[key] = value.isoformat()
-                elif isinstance(value, datetime.date):
+                elif isinstance(value, date):
                     record[key] = value.isoformat()
-                elif isinstance(value, datetime.time):
+                elif isinstance(value, time):
                     # Handle datetime.time objects
                     record[key] = value.strftime("%H:%M:%S")
-                elif isinstance(value, datetime.timedelta):
+                elif isinstance(value, timedelta):
                     # FIXED: Check if this is a time field (start_time/end_time)
                     if key in ['start_time', 'end_time']:
                         # Convert timedelta to HH:MM:SS format
@@ -654,7 +654,7 @@ def get_staff_records(staff_name):
 
 #     used_total = 0
 #     results = []
-#     today = datetime.datetime.now().date()
+#     today = datetime.now().date()
 
 #     if not claims.empty:
 #         for _, claim in claims.iterrows():
@@ -777,7 +777,7 @@ def get_staff_balance(staff_name):
     total_approved_claims = 0.0  # Track ALL approved claims
     overclaimed_total = 0.0  # Track hours that couldn't be allocated due to expiry
     results = []
-    today = datetime.datetime.now().date()
+    today = datetime.now().date()
 
     # FIFO allocation: respect expiry dates
     if not claims.empty:
@@ -885,7 +885,7 @@ def get_staff_balance(staff_name):
 #         # Default expiry date logic: if none provided, add 3 months from date_earned (or today)
 #         date_earned = data.get("date_earned")
 #         if date_earned:
-#             date_earned_obj = datetime.datetime.strptime(date_earned, "%Y-%m-%d").date()
+#             date_earned_obj = datetime.strptime(date_earned, "%Y-%m-%d").date()
 #         else:
 #             date_earned_obj = datetime.date.today()
 
@@ -967,7 +967,7 @@ def create_extra_work(staff_id):
         expiry_date = None
         if date_earned_str:
             try:
-                date_earned_dt = datetime.datetime.strptime(date_earned_str, "%Y-%m-%d")
+                date_earned_dt = datetime.strptime(date_earned_str, "%Y-%m-%d")
                 expiry_date = (date_earned_dt + datetime.timedelta(days=90)).strftime("%Y-%m-%d")
                 print(f"DEBUG: Calculated expiry_date = {expiry_date}")
             except Exception as e:
@@ -979,14 +979,14 @@ def create_extra_work(staff_id):
 
         if start_time:
             try:
-                start_time = datetime.datetime.strptime(start_time, "%H:%M:%S").time()
+                start_time = datetime.strptime(start_time, "%H:%M:%S").time()
             except Exception as e:
                 print(f"ERROR parsing start_time: {e}")
                 start_time = None
 
         if end_time:
             try:
-                end_time = datetime.datetime.strptime(end_time, "%H:%M:%S").time()
+                end_time = datetime.strptime(end_time, "%H:%M:%S").time()
             except Exception as e:
                 print(f"ERROR parsing end_time: {e}")
                 end_time = None
@@ -1003,7 +1003,7 @@ def create_extra_work(staff_id):
         """
 
         values = (
-            datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "Record time off",
             staff_id,
             data.get("supervisor_name", last_entry.get("supervisor_name", "")),
@@ -1017,7 +1017,7 @@ def create_extra_work(staff_id):
             "Pending",
             2,
             0,
-            datetime.datetime.now(),
+            datetime.now(),
             start_time,
             end_time
         )
@@ -1268,8 +1268,8 @@ def create_time_off(staff_id):
         
         if start_date and end_date:
             try:
-                start_dt = datetime.datetime.strptime(start_date, "%Y-%m-%d").date()
-                end_dt = datetime.datetime.strptime(end_date, "%Y-%m-%d").date()
+                start_dt = datetime.strptime(start_date, "%Y-%m-%d").date()
+                end_dt = datetime.strptime(end_date, "%Y-%m-%d").date()
                 leave_duration_days = (end_dt - start_dt).days
             except Exception as e:
                 print(f"ERROR calculating leave_duration_days: {e}")
@@ -1306,14 +1306,14 @@ def create_time_off(staff_id):
 
         if start_time:
             try:
-                start_time = datetime.datetime.strptime(start_time, "%H:%M:%S").time()
+                start_time = datetime.strptime(start_time, "%H:%M:%S").time()
             except Exception as e:
                 print(f"ERROR parsing start_time: {e}")
                 start_time = None
 
         if end_time:
             try:
-                end_time = datetime.datetime.strptime(end_time, "%H:%M:%S").time()
+                end_time = datetime.strptime(end_time, "%H:%M:%S").time()
             except Exception as e:
                 print(f"ERROR parsing end_time: {e}")
                 end_time = None
@@ -1345,7 +1345,7 @@ def create_time_off(staff_id):
             "Pending",  # approval_status
             2,  # approval_flag
             1,  # is_application
-            datetime.datetime.now(),  # created_date
+            datetime.now(),  # created_date
             hours_to_clear_num,  # hours_to_clear_num
             start_date,  # start_date
             end_date,  # end_date
@@ -2752,55 +2752,86 @@ def get_lot_breakdown():
         cursor.close()
         conn.close()
 
+
 @app.route("/api/management/overview", methods=["GET"])
-# @role_required('admin')
-def get_full_earned_claim_status():
+def get_management_overview():
     """
-    Returns all records from earned_claim_status table
-    formatted as JSON for frontend table rendering, including leave_description.
+    Returns all time_off_records with dynamically computed:
+      - expiry_date = date_earned + expiry_months (from global_settings)
+      - hours_used = cumulative_balance - balance_after_claim
+
+    Columns returned:
+      approval_status, date_earned, expiry_date, hours_earned,
+      hours_used, leave_description, request_type, staff_name, supervisor_name
     """
+
     connection = get_db_connection()
     if not connection:
         return jsonify({"error": "Database connection failed"}), 500
 
     try:
         cursor = connection.cursor(dictionary=True)
+
+    
+        expiry_months = get_admin_config_value("expiry_months")
+        if expiry_months is None:
+            return jsonify({"error": "Missing required admin config: expiry_months"}), 500
+
+      
         cursor.execute("""
-            SELECT
-                staff_name,
-                supervisor_name,
-                request_type,
+            SELECT 
                 approval_status,
                 date_earned,
-                expiry_date,
                 hours_earned,
-                hours_to_clear_num,
-                leave_description
+                leave_description,
+                request_type,
+                staff_name,
+                supervisor_name,
+                cumulative_balance,
+                balance_after_claim
             FROM time_off_records
-            WHERE staff_name IS NOT NULL
-            ORDER BY staff_name, date_earned;
+            WHERE request_type = 'Record time off'
+              AND date_earned IS NOT NULL;
         """)
         rows = cursor.fetchall()
+
         cursor.close()
         connection.close()
+
         formatted = []
         for row in rows:
+            date_earned = row["date_earned"]
+            if isinstance(date_earned, datetime):
+                date_earned = date_earned.date()
+
+            # Dynamic expiry computation
+            expiry_date = date_earned + relativedelta(months=expiry_months)
+
+            # Compute hours_used as cumulative_balance - balance_after_claim
+            cum_bal = float(row["cumulative_balance"] or 0)
+            after_claim = float(row["balance_after_claim"] or 0)
+            hours_used = cum_bal - after_claim
+
             formatted.append({
-                "staff_name": row["staff_name"],
-                "supervisor_name": row["supervisor_name"],
-                "request_type": row["request_type"],
                 "approval_status": row["approval_status"],
-                "date_earned": row["date_earned"].strftime("%Y-%m-%d") if row["date_earned"] else None,
-                "expiry_date": row["expiry_date"].strftime("%Y-%m-%d") if row["expiry_date"] else None,
-                "hours_earned": float(row["hours_earned"] or 0),
-                "hours_used": float(row["hours_to_clear_num"] or 0),
-                "leave_description": row["leave_description"]
+                "date_earned": date_earned.strftime("%Y-%m-%d") if date_earned else None,
+                "expiry_date": expiry_date.strftime("%Y-%m-%d"),
+                "hours_earned": f"{row['hours_earned']:.2f}" if row["hours_earned"] is not None else "0.00",
+                "hours_used": f"{hours_used:.2f}",
+                "leave_description": row["leave_description"],
+                "request_type": row["request_type"],
+                "staff_name": row["staff_name"],
+                "supervisor_name": row["supervisor_name"].strip() if row["supervisor_name"] else None
             })
-        return jsonify(formatted)
+
+        return jsonify(formatted), 200
+
     except Exception as e:
+        print("Error in get_management_overview:", e)
         if connection.is_connected():
             connection.close()
         return jsonify({"error": str(e)}), 500
+
 
 #Create endpoint for getting or saving admin settings
 @app.route('/admin/settings', methods=['GET', 'POST'])
