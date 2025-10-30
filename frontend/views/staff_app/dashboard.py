@@ -11,19 +11,33 @@ from data import get_balance, API_BASE, _me_name, get_staff_records
 
 # ------------------ Helper Functions ------------------
 
+# def fetch_notifications(staff_name):
+#     """Fetch staff notifications from the backend API."""
+#     try:
+#         response = requests.get(f"{API_BASE}/staff/notifications/{staff_name}")
+#         response.raise_for_status()
+#         data = response.json()
+
+#         # Sort by created_at descending
+#         notifications = sorted(data, key=lambda x: x["created_at"], reverse=True)
+#         return notifications
+#     except Exception as e:
+#         print("Error fetching notifications:", e)
+#         return []
+
 def fetch_notifications(staff_name):
-    """Fetch staff notifications from the backend API."""
+    """Fetch staff notifications (from supervisor_action_history)."""
     try:
-        response = requests.get(f"{API_BASE}/staff/notifications/{staff_name}")
+        response = requests.get(f"{API_BASE}/api/staff/{staff_name}/notifications")
         response.raise_for_status()
         data = response.json()
-
-        # Sort by created_at descending
+        # Sort newest first
         notifications = sorted(data, key=lambda x: x["created_at"], reverse=True)
         return notifications
     except Exception as e:
         print("Error fetching notifications:", e)
         return []
+
     
 
 def _metric_card(label, value, help_text=None, delta=None, delta_color="normal"):
