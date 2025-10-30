@@ -813,6 +813,8 @@ with tabs[3]:
             res = requests.post(f"{BASE_URL}/admin/settings", json=payload)
             if res.status_code == 200:
                 st.success("✅ Settings saved to backend successfully!")
+                st.session_state["admin_config"] = payload
+                st.experimental_rerun() # 🔁 reloads all tabs with new config
             else:
                 st.error(f"❌ Save failed ({res.status_code}): {res.text}")
         except Exception as e:

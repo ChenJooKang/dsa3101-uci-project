@@ -329,34 +329,9 @@ with tabs[1]:
     df["request_type"] = df["request_type"].astype(str).str.lower().str.replace("-", " ").str.strip()
     df["hours_earned"] = pd.to_numeric(df.get("hours_earned", 0), errors="coerce").fillna(0)
     df["hours_to_clear_num"] = pd.to_numeric(
-    df["hours_to_clear_num"] if "hours_to_clear_num" in df.columns else pd.Series(0, index=df.index),
-    errors="coerce").fillna(0)
-
-
-    # --- Split accruals and claims ---
-    is_accrual = df["request_type"].str.contains("record time off", na=False)
-    is_claim = df["request_type"].str.contains("apply", na=False)
-
-    accruals = df[is_accrual & (df["approval_status"] == "Approved")].copy()
-    claims   = df[is_claim & (df["approval_status"] == "Approved")].copy()
-
-    # Remove invalid accruals
-    accruals = accruals[accruals["date_earned"].notna()].copy()
-
-    # Assign expiry dates (variable)
-    accruals["expiry_date"] = accruals["date_earned"] + pd.DateOffset(months=int(expiry_months))
-
-    # --- Compute totals per staff ---
-    earned_by_staff = accruals.groupby("staff_name", as_index=False).agg(total_earned=("hours_earned", "sum"))
-    used_by_staff   = claims.groupby("staff_name", as_index=False).agg(hours_used=("hours_to_clear_num", "sum"))
-    used_by_staff["hours_used"] = used_by_staff["hours_used"].abs()
-
-    balances = earned_by_staff.merge(used_by_staff, on="staff_name", how="outer").fillna(0)
-    balances["remaining_balance"] = (balances["total_earned"] - balances["hours_used"]).clip(lower=0)
-
-    # Include all staff (even if no balance)
-    all_staff = pd.DataFrame({"staff_name": df["staff_name"].dropna().unique()})
-    balances = all_staff.merge(balances, on="staff_name", how="left").fillna(0)
+        df["hours_to_clear_num"] if "hours_to_clear_num" in df.columns else pd.Series(0, index=df.index),
+        errors="coerce"
+    ).fillna(0)
 
     # ==============================
     # Per-lot (FIFO) breakdown
@@ -368,16 +343,22 @@ with tabs[1]:
         "View Options:",
         ["Active & Non-Expired", "Historical (Expired or Fully Used)"],
         horizontal=True,
+        help="Select whether to view current active lots or past ones."
     )
 
     view_param = "active" if "Active" in view_option else "historical"
 
     try:
+        # --- Fetch from backend ---
         res = requests.get(f"{BASE_URL}/api/management/lot_breakdown", params={"view": view_param})
+
         if res.status_code == 200:
             per_lot_df = pd.DataFrame(res.json())
 
-            # Safely handle missing columns
+            # --- Normalize column names ---
+            per_lot_df.rename(columns={"days_to_expire": "days_to_expiry"}, inplace=True)
+
+            # --- Parse dates and numerics safely ---
             for col in ["expiry_date", "date_earned"]:
                 if col in per_lot_df.columns:
                     per_lot_df[col] = pd.to_datetime(per_lot_df[col], errors="coerce")
@@ -385,19 +366,61 @@ with tabs[1]:
             if "days_to_expiry" in per_lot_df.columns:
                 per_lot_df["days_to_expiry"] = pd.to_numeric(per_lot_df["days_to_expiry"], errors="coerce")
 
-            # Sort and display
+            if "hours_remaining" in per_lot_df.columns:
+                per_lot_df["hours_remaining"] = pd.to_numeric(per_lot_df["hours_remaining"], errors="coerce").fillna(0)
+
+            # ✅ Filter logic
+            if view_param == "active":
+                per_lot_df = per_lot_df[
+                    (per_lot_df["hours_remaining"] > 0)
+                    & (per_lot_df["expiry_date"].notna())
+                    & (per_lot_df["expiry_date"] >= pd.Timestamp.today())
+                ]
+            else:  # historical
+                per_lot_df = per_lot_df[
+                    (per_lot_df["expiry_date"].notna())
+                    & (
+                        (per_lot_df["expiry_date"] < pd.Timestamp.today())
+                        | (per_lot_df["hours_remaining"] <= 0)
+                    )
+                ]
+
+            # ✅ Reorder columns in desired order
+            desired_order = [
+                "staff_name",
+                "hours_earned",
+                "hours_used",
+                "hours_remaining",
+                "expiry_date",
+                "days_to_expiry",
+            ]
+            available_cols = [col for col in desired_order if col in per_lot_df.columns]
+            per_lot_df = per_lot_df[available_cols]
+
+            # ✅ Display results
             if per_lot_df.empty:
                 st.info(f"No records found for **{view_option}** view.")
             else:
+                # Sort to make it more readable
+                if "expiry_date" in per_lot_df.columns:
+                    if view_param == "active":
+                        per_lot_df = per_lot_df.sort_values(by="expiry_date", ascending=True)
+                    else:
+                        per_lot_df = per_lot_df.sort_values(by="expiry_date", ascending=False)
+
                 st.dataframe(per_lot_df.reset_index(drop=True), use_container_width=True)
                 st.caption(f"Loaded {len(per_lot_df)} records from backend ({view_param} view).")
 
         else:
             st.warning(f"⚠️ Failed to load team balance data ({res.status_code})")
-            st.json(res.json())
+            try:
+                st.json(res.json())
+            except Exception:
+                st.write("No additional backend message available.")
 
     except Exception as e:
         st.error(f"❌ Error fetching team balance data: {e}")
+
 
 
 # ✅ End of Team Balances tab
@@ -405,58 +428,82 @@ with tabs[1]:
 
 
 def load_timeoff_records():
-    """Try to fetch full time-off records first (with start/end dates);
-    if unavailable, fall back to aggregated trends data."""
+    """
+    Pulls detailed time-off records for analytics panels.
+    Tries the rich per-request data first (start_date/end_date etc).
+    Falls back to aggregated /api/management/timeoff_trends if that isn't available.
+    Returns a pandas DataFrame (can be empty).
+    """
     try:
-        # --- 1️⃣ Try detailed time_off_records first ---
-        res = requests.get(f"{BASE_URL}/api/management/timeoff_records")
-        if res.status_code == 200:
-            df = pd.DataFrame(res.json())
-            if not df.empty and "start_date" in df.columns and "end_date" in df.columns:
+        # 1️⃣ Try: detailed records endpoint (NOTE: your backend currently doesn't expose /api/management/timeoff_records,
+        # so this may 404, which is fine; we'll fall back below.)
+        try:
+            res = requests.get(f"{BASE_URL}/api/management/timeoff_records")
+        except Exception:
+            res = None
+
+        if res is not None and res.status_code == 200:
+            df_full = pd.DataFrame(res.json())
+
+            if (
+                not df_full.empty
+                and "start_date" in df_full.columns
+                and "end_date" in df_full.columns
+            ):
+                # parse date-like cols
                 for col in ["start_date", "end_date", "expiry_date"]:
-                    if col in df.columns:
-                        df[col] = pd.to_datetime(df[col], errors="coerce")
+                    if col in df_full.columns:
+                        df_full[col] = pd.to_datetime(df_full[col], errors="coerce")
 
-                # --- Numeric conversions ---
-                df["hours_to_clear_num"] = pd.to_numeric(
-                    df["hours_to_clear_num"]
-                    if "hours_to_clear_num" in df.columns
-                    else pd.Series(0, index=df.index),
+                # numeric cleanup
+                df_full["hours_to_clear_num"] = pd.to_numeric(
+                    df_full["hours_to_clear_num"]
+                    if "hours_to_clear_num" in df_full.columns
+                    else pd.Series(0, index=df_full.index),
                     errors="coerce",
                 ).fillna(0)
-                df["hours_earned"] = pd.to_numeric(
-                    df["hours_earned"]
-                    if "hours_earned" in df.columns
-                    else pd.Series(0, index=df.index),
+
+                df_full["hours_earned"] = pd.to_numeric(
+                    df_full["hours_earned"]
+                    if "hours_earned" in df_full.columns
+                    else pd.Series(0, index=df_full.index),
                     errors="coerce",
                 ).fillna(0)
-                return df
 
-        # --- 2️⃣ Fallback: try aggregated trends if full records missing ---
-        res = requests.get(f"{BASE_URL}/api/management/timeoff_trends")
-        if res.status_code == 200:
-            df = pd.DataFrame(res.json())
+                df_full["_source"] = "detailed"
+                return df_full
 
-            # Convert numeric columns
-            if "week_of_month" in df.columns:
-                df["week_of_month"] = pd.to_numeric(df["week_of_month"], errors="coerce")
-            if "total_hours_taken" in df.columns:
-                df["total_hours_taken"] = pd.to_numeric(df["total_hours_taken"], errors="coerce")
+        # 2️⃣ Fallback: /api/management/timeoff_trends (this DOES exist in your backend)
+        res2 = requests.get(f"{BASE_URL}/api/management/timeoff_trends")
+        if res2.status_code == 200:
+            df_trend = pd.DataFrame(res2.json())
 
-            # Make categorical day-of-week ordering
+            # coerce numeric
+            if "week_of_month" in df_trend.columns:
+                df_trend["week_of_month"] = pd.to_numeric(df_trend["week_of_month"], errors="coerce")
+            if "total_hours_taken" in df_trend.columns:
+                df_trend["total_hours_taken"] = pd.to_numeric(df_trend["total_hours_taken"], errors="coerce")
+
+            # day-of-week ordering for charts
             weekday_order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-            if "day_of_week" in df.columns:
-                df["day_of_week"] = pd.Categorical(df["day_of_week"], categories=weekday_order, ordered=True)
+            if "day_of_week" in df_trend.columns:
+                df_trend["day_of_week"] = pd.Categorical(
+                    df_trend["day_of_week"],
+                    categories=weekday_order,
+                    ordered=True
+                )
 
-            df["_source"] = "aggregated"
-            return df
+            df_trend["_source"] = "aggregated"
+            return df_trend
 
-        st.warning(f"Backend returned {res.status_code} (no usable data).")
+        # if both fail:
+        st.warning(f"Backend returned {res2.status_code} (no usable data).")
         return pd.DataFrame()
 
     except Exception as e:
         st.error(f"Error fetching time-off records: {e}")
         return pd.DataFrame()
+
 
 
 
@@ -827,8 +874,6 @@ with tabs[3]:
         "Allowed Days": ", ".join(bu_weekdays)
     }
     st.table(pd.DataFrame(bu_summary.items(), columns=["Setting", "Value"]))
-
-
 
 
 
