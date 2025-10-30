@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, date, time as dtime
 from streamlit_calendar import calendar
 
 # from .data import get_balance, get_calendar_events, get_day_events_df, _me_name, get_calendar_capacity
-from .data import (
+from data import (
     get_balance, 
     get_calendar_events, 
     get_day_events_df, 
@@ -12,8 +12,8 @@ from .data import (
     get_calendar_capacity,
     get_staff_records
 )
-from .forms import extra_work_form, time_off_form
-from .helpers import legend, status_icon, fmt_ampm
+from forms import extra_work_form, time_off_form
+from helpers import legend, status_icon, fmt_ampm, status_color
 
 def _init_session_defaults():
     if "cal_rev" not in st.session_state:
