@@ -6,8 +6,8 @@ from datetime import time as dtime
 from datetime import datetime, timedelta
 import base64
 from datetime import datetime
-from .helpers import within_working_hours, DATE_FMT, set_notice, show_notice
-from .data import create_extra_work, create_timeoff, get_balance, get_staff_supervisors, get_calendar_capacity, send_extra_work
+from views.staff_app.helpers import within_working_hours, DATE_FMT, set_notice, show_notice
+from views.staff_app.data import create_extra_work, create_timeoff, get_balance, get_staff_supervisors, get_calendar_capacity, send_extra_work
 
 # Backend endpoints needed (to be integrated into data.py): 
 # - POST /api/staff/{id}/extra_work

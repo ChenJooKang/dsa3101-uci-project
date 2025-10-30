@@ -74,6 +74,15 @@ def render(RAW: pd.DataFrame):
         badges.append(f"⏰ {near_start_cnt} starting soon (≤ {NEAR_START_DAYS}d)")
     if badges:
         st.caption(" | ".join(badges))
+        
+    if not RAW.empty and "Created" in RAW.columns:
+        aged_mask = RAW["status"].astype(str).str.lower().eq("pending") & (
+            pd.to_datetime(RAW["Created"], errors="coerce").dt.date
+            <= (pd.Timestamp.today().date() - pd.Timedelta(days=3))
+        )
+        aged_count = int(aged_mask.sum())
+        if aged_count:
+            st.warning(f"{aged_count} pending request(s) are > 3 days old.")
 
     for _, row in pending_df.iterrows():
         with st.container(border=True):
@@ -86,11 +95,18 @@ def render(RAW: pd.DataFrame):
             dte = row.get("days_to_expiry")
             dts = row.get("days_to_start")
             status_notes = []
-            if dte is not None and dte <= NEAR_EXPIRY_DAYS:
-                status_notes.append(f"⚠️ Expiry in {max(dte,0)} day(s)")
-            if dts is not None and dts <= NEAR_START_DAYS:
-                status_notes.append(f"⏰ Starts in {max(dts,0)} day(s)")
-            near_line = " · ".join(status_notes)
+
+            # Only warn if it's still in the future (>=0)
+            if dte is not None and 0 <= dte <= NEAR_EXPIRY_DAYS:
+                status_notes.append(f"⚠️ Expiry in {dte} day(s)")
+
+            if dts is not None and 0 <= dts <= NEAR_START_DAYS:
+                status_notes.append(f"⏰ Starts in {dts} day(s)")
+
+
+            near_line = " · ".join(status_notes) if status_notes else ""
+            if near_line:
+                st.warning(near_line)
 
             with c1:
                 st.markdown(f"**{staff_name} — {desc}**")
@@ -157,11 +173,3 @@ def render(RAW: pd.DataFrame):
                         st.toast(f"Rejected request {rid}")
                         st.rerun()
 
-    if not RAW.empty and "Created" in RAW.columns:
-        aged_mask = RAW["status"].astype(str).str.lower().eq("pending") & (
-            pd.to_datetime(RAW["Created"], errors="coerce").dt.date
-            <= (pd.Timestamp.today().date() - pd.Timedelta(days=3))
-        )
-        aged_count = int(aged_mask.sum())
-        if aged_count:
-            st.warning(f"{aged_count} pending request(s) are > 3 days old.")

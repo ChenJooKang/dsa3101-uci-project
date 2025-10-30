@@ -1,196 +1,238 @@
-# calendar_view.py
-import re
+# calendar_view.py — grey out full days but still view who’s on leave
+from __future__ import annotations
 import streamlit as st
 import pandas as pd
-from datetime import datetime, timedelta, date
+import datetime as dt
 from calendar import monthrange
-from helpers import build_events, fmt_date, fmt1, to_abs_url  # reuse global helpers
+from typing import Dict, List, Tuple
 
-def _clean_html(s) -> str:
-    """Remove HTML tags to prevent injection."""
-    return re.sub(r"<[^>]*>", "", "" if s is None else str(s))
+from helpers import api_get, fmt_date  # fmt_date is optional; remove if not used
 
-def _week_start(d: date) -> date:
-    """Return Monday as start of week."""
-    return d - timedelta(days=d.weekday())
+# ------------------------
+# Helpers
+# ------------------------
+def _first_of_month(ref: dt.date) -> dt.date:
+    return ref.replace(day=1)
 
+def _month_bounds(ref: dt.date) -> Tuple[dt.date, dt.date]:
+    first = _first_of_month(ref)
+    last_day = monthrange(first.year, first.month)[1]
+    return first, first.replace(day=last_day)
 
-# ---------- main render ----------
-def render(RAW: pd.DataFrame):
-    st.header("📅 Calendar")
+def _daterange(d0: dt.date, d1: dt.date):
+    cur = d0
+    while cur <= d1:
+        yield cur
+        cur = cur + dt.timedelta(days=1)
 
-    # ---- Month / Year controls ----
-    with st.container():
-        cols = st.columns([1, 1, 2])
-        _today = datetime.today()
+def _valid_row(row) -> bool:
+    # We count APPROVED "Apply for time off" by default
+    t = str(row.get("Type", "")) or str(row.get("request_type", ""))
+    status = str(row.get("status", "")) or str(row.get("approval_status", ""))
+    if "apply" not in t.lower():
+        return False
+    return status.strip().lower() == "approved"
 
-        # Expanded ±10-year range
-        years = list(range(_today.year - 10, _today.year + 11))
-        month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-        sel_year = cols[0].selectbox("Year", years, index=years.index(_today.year))
-        sel_month_label = cols[1].selectbox("Month", month_names, index=_today.month - 1)
-        sel_month = month_names.index(sel_month_label) + 1
-
-        month_start = datetime(sel_year, sel_month, 1)
-        month_end = (month_start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
-        st.write(f"**Showing:** {month_start.strftime('%B %Y')}")
-
-    # backward compatibility
-    reference_date = month_start.date()
-
-    # ---- Data Prep ----
-    if RAW is None or RAW.empty:
-        df = pd.DataFrame(columns=["Employee", "Type", "From", "To", "status", "Created"])
-    else:
-        df = RAW.copy()
-
-    # ensure consistent datetime columns
-    for c in ["From", "To", "Created", "Expiry"]:
-        if c in df.columns:
-            df[c] = pd.to_datetime(df[c], errors="coerce")
-
-    # keep approved requests only
-    status_col = "status" if "status" in df.columns else ("Status" if "Status" in df.columns else None)
-    if status_col:
-        df = df[df[status_col].astype(str).str.lower().eq("approved")]
-
-    # filter events that overlap selected month
-    def overlaps_month(row):
-        s, e = row.get("From"), row.get("To")
-        if pd.isna(s) and pd.isna(e): return False
-        if pd.isna(s): return e >= month_start
-        if pd.isna(e): return s <= month_end
-        return ((s >= month_start) & (s <= month_end)) or \
-               ((e >= month_start) & (e <= month_end)) or \
-               ((s <= month_start) & (e >= month_end))
-
-    cal_df = df[df.apply(overlaps_month, axis=1)] if not df.empty else df.copy()
-
-    # build events using shared helper
-    ev_all = build_events(cal_df) if not cal_df.empty else pd.DataFrame(columns=["Day"])
-    if "Day" not in ev_all.columns:
-        ev_all["Day"] = pd.to_datetime(ev_all["From"], errors="coerce").dt.date
-
-    per_day_counts = ev_all.groupby("Day").size().to_dict() if not ev_all.empty else {}
-    CAP = int(st.session_state.get("max_off_per_day", 3))
-
-    # view mode
+def _parse_date(x):
     try:
-        granularity = st.segmented_control("View", options=["Month", "Week", "Day"], default="Month")
+        return pd.to_datetime(x, errors="coerce").date()
     except Exception:
-        granularity = st.radio("View", ["Month", "Week", "Day"], index=0, horizontal=True)
+        return None
 
-    if granularity in {"Week", "Day"}:
-        default_focus = max(min(date.today(), month_end.date()), month_start.date())
-        focus_day = st.date_input("Focus date", value=default_focus, min_value=month_start.date(), max_value=month_end.date())
-    else:
-        focus_day = None
+def _collect_daily(RAW: pd.DataFrame, month_start: dt.date, month_end: dt.date) -> Dict[dt.date, List[dict]]:
+    """Return {date: [rows]} for approved apply requests overlapping the month window."""
+    if RAW is None or RAW.empty:
+        return {}
 
-    # ---------- render event chips ----------
-    def render_event_chip(rr: pd.Series):
-        emp = _clean_html(rr.get("Employee", "—"))
-        typ = _clean_html(rr.get("Type", "—"))
-        frm = rr.get("From")
-        to = rr.get("To")
-        att = rr.get("attachment_url")
-        att = to_abs_url(att) if att else None
+    df = RAW.copy()
+    # Unify columns
+    df["From"] = df.get("From", df.get("start_date"))
+    df["To"]   = df.get("To",   df.get("end_date"))
+    df["Employee"] = df.get("Employee", df.get("staff_name"))
 
-        with st.container():
-            st.markdown(
-                f"""
-                <div style="
-                    border:1px solid #e5e7eb;
-                    border-radius:12px;
-                    padding:10px 12px;
-                    margin-bottom:8px;
-                    background:#fff;">
-                    <div style="font-weight:600; margin-bottom:2px;">{emp} — {typ}</div>
-                    <div style="font-size:0.92rem; color:#374151;">
-                        {fmt_date(frm)} → {fmt_date(to)}
-                    </div>
-                    <div style="font-size:0.82rem; color:#6b7280;">
-                        Status: {_clean_html(rr.get("status", "—"))}
-                    </div>
-                    {"<div style='margin-top:6px'><a href='"+att+"' target='_blank'>📎 Attachment</a></div>" if att else ""}
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+    df = df[df.apply(_valid_row, axis=1)].copy()
+    if df.empty:
+        return {}
 
-    # ---------- render by granularity ----------
-    if granularity == "Month":
-        st.caption(f"Capacity per day: {CAP}")
+    df["From_d"] = df["From"].apply(_parse_date)
+    df["To_d"]   = df["To"].apply(_parse_date)
+    df = df.dropna(subset=["From_d", "To_d"])
+    if df.empty:
+        return {}
 
-        first_weekday, days_in_month = monthrange(sel_year, sel_month)
-        days = [None] * first_weekday + list(range(1, days_in_month + 1))
-        weeks = [days[i:i + 7] for i in range(0, len(days), 7)]
+    out: Dict[dt.date, List[dict]] = {}
+    for _, r in df.iterrows():
+        start = max(r["From_d"], month_start)
+        end   = min(r["To_d"],   month_end)
+        if start > end:
+            continue
+        for d in _daterange(start, end):
+            out.setdefault(d, []).append({
+                "name": r.get("Employee") or r.get("staff_name") or "Unknown",
+                "req_id": r.get("Req ID") or r.get("id"),
+                "desc": r.get("Leave Description") or r.get("leave_description") or "",
+            })
+    return out
 
-        for week in weeks:
-            cols = st.columns(7)
-            for i, dnum in enumerate(week):
-                with cols[i]:
-                    if dnum is None:
-                        st.write(" ")
-                        continue
-                    ddate = date(sel_year, sel_month, dnum)
-                    n = per_day_counts.get(ddate, 0)
-                    over = n > CAP
-                    st.markdown(
-                        f"""
-                        <div style="
-                            border:1px solid #e5e7eb;
-                            border-radius:10px;
-                            padding:10px;
-                            min-height:84px;
-                            background:#ffffff;">
-                            <div style="font-weight:600; margin-bottom:6px;">{dnum}</div>
-                            <div style="font-size:0.88rem; color:{'#b91c1c' if over else '#1f2937'};">
-                                {n} event{'s' if n != 1 else ''}{' — ⚠️' if over else ''}
-                            </div>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
-                    day_events = ev_all[ev_all["Day"] == ddate]
-                    if not day_events.empty:
-                        with st.expander("View"):
-                            for _, rr in day_events.iterrows():
-                                render_event_chip(rr)
+@st.cache_data(show_spinner=False, ttl=300)
+def _fetch_max_per_day_cached() -> int | None:
+    """
+    Try once to fetch config from backend.
+    Accepts dict or list-of-dicts; returns int or None on failure.
+    """
+    try:
+        cfg = api_get("/api/management/config")
+        if isinstance(cfg, dict):
+            pool = [cfg]
+        elif isinstance(cfg, list):
+            pool = cfg
+        else:
+            pool = []
+        for c in pool:
+            for k in ("max_off_per_day", "max_per_day", "max_headcount_per_day", "capacity_per_day"):
+                v = c.get(k)
+                if isinstance(v, (int, float)) and v > 0:
+                    return int(v)
+    except Exception as e:
+        st.session_state["last_config_error"] = str(e)
+    return None
 
-    elif granularity == "Week":
-        base = _week_start(focus_day)
-        week_days = [base + timedelta(days=i) for i in range(7)]
-        st.markdown(f"**Week of {week_days[0]} to {week_days[-1]}**")
-        st.caption(f"Capacity per day: {CAP}")
+def _effective_max_per_day(default_fallback: int = 2) -> int:
+    """
+    Resolve max/day in this order:
+    1) Backend (cached)  2) Sidebar override  3) Default fallback
+    """
+    v = _fetch_max_per_day_cached()
+    if isinstance(v, int) and v > 0:
+        return v
+    ov = st.session_state.get("override_max_per_day")
+    if isinstance(ov, (int, float)) and ov > 0:
+        return int(ov)
+    return int(default_fallback)
 
+# ------------------------
+# UI
+# ------------------------
+def render(RAW: pd.DataFrame):
+    st.header("📅 Team Calendar")
+
+    # ---- CSS (once) ----
+    if "cal_css_injected" not in st.session_state:
+        st.markdown(
+            """
+            <style>
+            .cal-tile {
+                background:#ffffff;
+                border:1px solid #ddd;
+                border-radius:10px;
+                padding:10px 10px 8px 10px;
+                min-height:110px;
+                color:#222;
+            }
+            .cal-tile.full {
+                background:#e9ecef;   /* GREY */
+                color:#444;
+                opacity:0.92;
+            }
+            .cal-tile.outside {
+                background:#f7f7f7;
+                color:#999;
+            }
+            .cal-header { font-weight:600; }
+            .cal-count { font-size:12px; }
+            .badge-full { color:#c00; font-weight:700; font-size:12px; }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.session_state.cal_css_injected = True
+
+    # Which month to show
+    ref: dt.date = st.session_state.get("cal_ref") or dt.date.today()
+
+    # Controls
+    c1, c2, c3, c4 = st.columns([1, 2, 1, 2])
+    with c1:
+        if st.button("← Prev"):
+            prev_m = (ref.replace(day=1) - dt.timedelta(days=1)).replace(day=1)
+            st.session_state["cal_ref"] = prev_m
+            st.rerun()
+    with c2:
+        st.caption(f"Viewing: **{ref.strftime('%B %Y')}**")
+    with c3:
+        if st.button("Next →"):
+            mdays = monthrange(ref.year, ref.month)[1]
+            next_m = (ref.replace(day=mdays) + dt.timedelta(days=1)).replace(day=1)
+            st.session_state["cal_ref"] = next_m
+            st.rerun()
+    with c4:
+        max_per_day = _effective_max_per_day()
+        st.metric("Max headcount/day", max_per_day)
+        if "last_config_error" in st.session_state:
+            st.caption("⚠️ Using fallback capacity (config API error).")
+        try:
+            max_per_day = int(max_per_day)
+        except Exception:
+            max_per_day = 2
+        st.metric("Max headcount/day", max_per_day)
+
+    month_start, month_end = _month_bounds(ref)
+    daily = _collect_daily(RAW, month_start, month_end)  # {date: [rows]}
+    daily_counts = {d: int(len(rows)) for d, rows in daily.items()}
+    full_days = {d for d, cnt in daily_counts.items() if cnt >= max_per_day}
+
+    # Headers (Mon..Sun)
+    header_cols = st.columns(7)
+    for i, lab in enumerate(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]):
+        header_cols[i].markdown(f"**{lab}**")
+
+    # Grid start (Monday)
+    first_weekday = _first_of_month(ref).weekday()  # Mon=0
+    grid_start = month_start - dt.timedelta(days=first_weekday)
+
+    # 6 weeks
+    for week in range(6):
         cols = st.columns(7)
-        for i, ddate in enumerate(week_days):
+        for i in range(7):
+            day = grid_start + dt.timedelta(days=week * 7 + i)
+            in_month = (day.month == ref.month)
+            count = daily_counts.get(day, 0)
+
+            # classes
+            classes = ["cal-tile"]
+            if not in_month:
+                classes.append("outside")
+            if day in full_days:
+                classes.append("full")
+            cls = " ".join(classes)
+
+            # tile body
             with cols[i]:
-                n = per_day_counts.get(ddate, 0)
-                over = n > CAP
                 st.markdown(
-                    f"<div style='font-weight:600;margin-bottom:4px'>{ddate.strftime('%a %d')}</div>",
+                    f"""
+                    <div class="{cls}">
+                      <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div class="cal-header">{day.day}</div>
+                        <div class="cal-count">{count} / {max_per_day}</div>
+                      </div>
+                      <div style="margin-top:6px; font-size:12px;">
+                        {"<span class='badge-full'>FULL</span>" if day in full_days else "&nbsp;"}
+                      </div>
+                    """,
                     unsafe_allow_html=True,
                 )
-                st.caption(f"{n}/{CAP}{' ⚠️' if over else ''}")
-                sub = ev_all[ev_all["Day"] == ddate]
-                if sub.empty:
-                    st.caption("No events")
-                else:
-                    for _, rr in sub.iterrows():
-                        render_event_chip(rr)
 
-    else:  # Day view
-        st.markdown(f"**Day: {focus_day}**")
-        n = per_day_counts.get(focus_day, 0)
-        over = n > CAP
-        st.caption(f"Capacity: {n}/{CAP}{' — ⚠️ Over limit' if over else ''}")
+                names = [r["name"] for r in daily.get(day, [])]
+                if names:
+                    inline = ", ".join(names[:2]) + (" …" if len(names) > 2 else "")
+                    st.caption(f"👥 {inline}")
 
-        sub = ev_all[ev_all["Day"] == focus_day]
-        if sub.empty:
-            st.info("No events on this day.")
-        else:
-            for _, rr in sub.iterrows():
-                render_event_chip(rr)
+                    with st.popover("View"):
+                        st.write(f"**{day.strftime('%a, %d %b %Y')}**")
+                        for r in daily.get(day, []):
+                            rid = r.get("req_id", "—")
+                            nm = r.get("name", "Unknown")
+                            desc = r.get("desc") or ""
+                            st.markdown(f"- **{nm}** (#{rid})" + (f" — _{desc}_" if desc else ""))
+
+                st.markdown("</div>", unsafe_allow_html=True)

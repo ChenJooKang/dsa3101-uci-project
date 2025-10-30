@@ -88,6 +88,39 @@ def api_post(path: str, json_body: dict | None = None):
     except ValueError as e:
         st.error(f"API POST {path} JSON parse failed: {e}")
         return None
+    
+# --- add/keep at top of helpers.py ---
+def _valid_base(url: str) -> bool:
+    try:
+        u = (url or "").strip()
+        return u.startswith("http://") or u.startswith("https://")
+    except Exception:
+        return False
+
+def api_whoami():
+    return api_get("/api/auth/whoami")
+
+def resolve_role_from_backend() -> str | None:
+    """
+    Ask backend for the current session identity and role via /api/auth/whoami.
+    Returns 'admin' | 'supervisor' | 'staff' | None.
+    """
+    base = (st.session_state.backend_url or "").strip()
+    if not base:
+        return None
+    base = base.rstrip("/")
+
+    try:
+        r = _http().get(f"{base}/api/auth/whoami", timeout=8, allow_redirects=False)
+        if r.status_code == 200 and "application/json" in r.headers.get("Content-Type", "").lower():
+            data = r.json()
+            if data.get("authenticated"):
+                return data.get("role", "staff").lower()
+    except Exception as e:
+        print(f"resolve_role_from_backend failed: {e}")
+        pass
+
+    return None
 
 def api_login(username: str, password: str):
     base = st.session_state.backend_url.rstrip("/")
@@ -98,30 +131,62 @@ def api_login(username: str, password: str):
             timeout=12,
             allow_redirects=False
         )
-        if r.status_code not in (200,302):
+        if r.status_code not in (200, 302):
             return False, f"Login failed (HTTP {r.status_code}). {_peek(r)}"
-        if "session" not in _http().cookies.get_dict():
-            _http().get(f"{base}/", timeout=10)
-        if "session" in _http().cookies.get_dict():
-            st.session_state.logged_in = True
-            st.session_state.username = username
-            st.session_state.role = "supervisor"
-            return True, "Login successful."
-        return False, "Login did not return a session cookie."
+
+        # Probe backend whoami to fetch role
+        who = _http().get(f"{base}/api/auth/whoami", timeout=8, allow_redirects=False)
+        if who.status_code == 200:
+            info = who.json()
+            if info.get("authenticated"):
+                st.session_state.logged_in = True
+                st.session_state.username = info.get("username", username)
+                st.session_state.role = info.get("role", "staff")
+                return True, f"Login successful as {st.session_state.role.title()}."
+        
+        return False, "Login succeeded but role could not be determined."
     except Exception as e:
         return False, f"Login error: {e}"
 
+# --- replace your current api_logout() with this ---
 def api_logout():
-    base = st.session_state.backend_url.rstrip("/")
+    """
+    Best-effort backend logout + local session cleanup.
+    Keeps backend_url and embedded flag. Re-seeds minimal keys so the UI won't break.
+    """
+    base = (st.session_state.get("backend_url") or "http://localhost:8000").rstrip("/")
+    embedded_flag = st.session_state.get("embedded", False)
+
+    # 1) Try to tell backend we're logging out (ignore errors)
     try:
         _http().post(f"{base}/logout", timeout=6)
     except Exception:
         pass
-    finally:
-        st.session_state.http_session = None
-        st.session_state.logged_in = False
-        st.session_state.username = None
-        st.session_state.role = None
+
+    # 2) Close HTTP session cleanly
+    try:
+        if st.session_state.get("http_session"):
+            st.session_state["http_session"].close()
+    except Exception:
+        pass
+
+    # 3) Clear and re-seed minimal keys
+    st.session_state.clear()
+    st.session_state.backend_url = base
+    st.session_state.http_session = None
+    st.session_state.logged_in = False
+    st.session_state.username = None
+    st.session_state.role = None
+    st.session_state.embedded = embedded_flag
+    # optional: keep some UI defaults your app expects
+    st.session_state.main_view = "📊 Dashboard"
+    st.session_state.remarks = {}
+    st.session_state.cal_mode = "Month"
+
+def logout_and_rerun():
+    api_logout()
+    st.success("✅ You have logged out.")
+    st.rerun()
 
 def get_fullview():
     return api_get("/api/supervisor/fullview")
@@ -347,6 +412,11 @@ def build_team_list(raw_df: pd.DataFrame) -> list[str]:
         for x in raw_df.get("Employee", pd.Series([], dtype=str)).dropna().unique().tolist()
         if str(x).strip()
     ])
+
+def logout_and_rerun():
+    api_logout()
+    st.success("✅ You have logged out.")
+    st.rerun()
 
 # Supervisor actions
 def approve_request(record_id, supervisor_name, reason=""):

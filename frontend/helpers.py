@@ -1,0 +1,689 @@
+# frontend/helpers.py
+from __future__ import annotations
+import os
+import re
+from datetime import date, datetime
+from urllib.parse import urlparse
+import requests
+import pandas as pd
+import streamlit as st
+
+# Default display format (falls back if no fmt is given)
+try:
+    DATE_FMT
+except NameError:
+    DATE_FMT = "%Y-%m-%d"
+    
+# =========================================================
+# Session state bootstrap
+# =========================================================
+def _ss(k, v):
+    if k not in st.session_state:
+        st.session_state[k] = v
+    return st.session_state[k]
+
+def ensure_state():
+    _ss("backend_url", os.getenv("BACKEND_URL", "http://localhost:8000"))
+    _ss("http_session", None)
+    _ss("logged_in", False)
+    _ss("username", None)
+    _ss("role", None)
+    _ss("profile", {})
+    _ss("embedded", False)
+    _ss("main_view", "📊 Dashboard")
+    _ss("remarks", {})
+    _ss("cal_mode", "Month")
+    _ss("cal_ref", date.today())
+
+# Seed immediately on import
+ensure_state()
+
+def _http() -> requests.Session:
+    """Lazily create/reuse a shared requests.Session (with cookies)."""
+    if st.session_state.http_session is None:
+        s = requests.Session()
+        s.headers.update({"Accept": "application/json", "User-Agent": "UCI-TimeOff-UI/1.0"})
+        st.session_state.http_session = s
+    return st.session_state.http_session
+
+# =========================================================
+# API helpers
+# =========================================================
+def _is_json(resp: requests.Response) -> bool:
+    return "application/json" in (resp.headers.get("Content-Type", "").lower())
+
+def _peek(resp: requests.Response, n=160) -> str:
+    try:
+        return (resp.text or "")[:n]
+    except Exception:
+        return ""
+
+def _base() -> str:
+    return (st.session_state.get("backend_url") or "http://localhost:8000").rstrip("/")
+
+def api_get(path: str, params: dict | None = None):
+    try:
+        r = _http().get(f"{_base()}{path}", params=params or {}, timeout=12, allow_redirects=False)
+        if r.status_code in (301, 302, 303, 307, 308):
+            st.error(f"GET {path} redirected — authentication required.")
+            return None
+        r.raise_for_status()
+        if not _is_json(r):
+            st.error(f"GET {path} returned non-JSON ({r.headers.get('Content-Type')}). First bytes:\n{_peek(r)}")
+            return None
+        return r.json() if r.text.strip() else {}
+    except requests.RequestException as e:
+        st.error(f"API GET {path} failed: {e}")
+        return None
+
+def api_post(path: str, json_body: dict | None = None):
+    try:
+        r = _http().post(f"{_base()}{path}", json=json_body or {}, timeout=12, allow_redirects=False)
+        if r.status_code in (301, 302, 303, 307, 308):
+            st.error(f"POST {path} redirected — authentication required.")
+            return None
+        r.raise_for_status()
+        if not _is_json(r):
+            st.error(f"POST {path} returned non-JSON ({r.headers.get('Content-Type')}). First bytes:\n{_peek(r)}")
+            return None
+        return r.json() if r.text.strip() else {}
+    except requests.RequestException as e:
+        st.error(f"API POST {path} failed: {e}")
+        return None
+
+def api_patch(path: str, json_body: dict | None = None):
+    try:
+        r = _http().patch(f"{_base()}{path}", json=json_body or {}, timeout=12, allow_redirects=False)
+        if r.status_code in (301, 302, 303, 307, 308):
+            st.error(f"PATCH {path} redirected — authentication required.")
+            return None
+        r.raise_for_status()
+        if not _is_json(r):
+            st.error(f"PATCH {path} returned non-JSON ({r.headers.get('Content-Type')}). First bytes:\n{_peek(r)}")
+            return None
+        return r.json() if r.text.strip() else {}
+    except requests.RequestException as e:
+        st.error(f"API PATCH {path} failed: {e}")
+        return None
+
+# =========================================================
+# Auth helpers
+# =========================================================
+def today() -> date:
+    """Return today's date (local server time)."""
+    return date.today()
+
+def parse_date(val) -> date | None:
+    """
+    Safely parse various date formats (string, datetime, date) into a date object.
+    Returns None if parsing fails.
+    """
+    if val is None:
+        return None
+
+    # Already a date or datetime
+    if isinstance(val, date):
+        return val
+    if isinstance(val, datetime):
+        return val.date()
+
+    # Try string parsing
+    if isinstance(val, str):
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d", "%b %d, %Y", "%d-%b-%Y"):
+            try:
+                return datetime.strptime(val.strip(), fmt).date()
+            except Exception:
+                continue
+    return None
+
+def add_months(src_date: date, months: int) -> date:
+    """
+    Return a new date shifted forward or backward by N months.
+    Handles year rollover and month-end edge cases.
+    Example:
+        add_months(date(2024,1,31), 1) -> date(2024,2,29)
+    """
+    if not isinstance(src_date, date):
+        return src_date
+
+    # Calculate target month/year
+    month = src_date.month - 1 + months
+    year = src_date.year + month // 12
+    month = month % 12 + 1
+
+    # Clamp day to last valid day of target month
+    day = min(
+        src_date.day,
+        [31, 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28,
+         31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1],
+    )
+    return date(year, month, day)
+
+def days_until(target: date) -> int | None:
+    """
+    Return the number of days from today until the target date.
+    Negative if the date is in the past.
+    Returns None if target is invalid or None.
+    """
+    if not target or not isinstance(target, date):
+        return None
+
+    return (target - date.today()).days
+
+def _normalize_role(v: str | None) -> str | None:
+    if not v:
+        return None
+    r = str(v).strip().lower()
+    # ✅ normalize all admin-ish labels to "admin"
+    if r in {"admin", "administrator", "management", "manager"}:
+        return "admin"
+    if r in {"supervisor", "approver"}:
+        return "supervisor"
+    if r in {"staff", "employee", "user"}:
+        return "staff"
+    return r or None
+
+def legend(status_map=None, compact=False):
+    """
+    Render a visual legend showing color + icon + label for each status.
+    Supports both compact and full layout.
+    """
+    if status_map is None:
+        status_map = STATUS_MAP
+
+    if compact:
+        # Inline horizontal compact layout
+        st.markdown(
+            " ".join(
+                f"<span style='margin-right:12px;'>"
+                f"{meta['icon']} "
+                f"<span style='color:{meta['color']};font-weight:600'>{label}</span>"
+                f"</span>"
+                for label, meta in status_map.items()
+            ),
+            unsafe_allow_html=True,
+        )
+        return
+
+    # Default: multi-column layout
+    st.markdown("### 🗂️ Legend")
+    cols = st.columns(len(status_map))
+    for i, (label, meta) in enumerate(status_map.items()):
+        with cols[i]:
+            st.markdown(
+                f"<div style='text-align:center;'>"
+                f"<span style='font-size:24px;'>{meta['icon']}</span><br>"
+                f"<span style='color:{meta['color']};font-weight:600'>{label}</span>"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+
+def status_icon(status: str) -> str:
+    """
+    Return the emoji/icon associated with a given status.
+    Falls back to ⏳ Pending if unknown.
+    """
+    status = (status or "Pending").strip().capitalize()
+    icons = {
+        "Approved": "✅",
+        "Pending": "⏳",
+        "Rejected": "❌",
+        "Cancelled": "🚫",
+        "Expiring": "🕓",
+        "Fullybooked": "🚫",
+    }
+    return icons.get(status, "⏳")
+
+def fmt_ampm(time_str: str) -> str:
+    """Convert 'HH:MM' or 'HH:MM:SS' 24-hour time into 12-hour AM/PM format."""
+    if not time_str:
+        return ""
+    try:
+        t = datetime.strptime(time_str.strip(), "%H:%M:%S")
+    except ValueError:
+        try:
+            t = datetime.strptime(time_str.strip(), "%H:%M")
+        except Exception:
+            return time_str
+    return t.strftime("%I:%M %p").lstrip("0")
+
+def fmt1(val) -> str:
+    """
+    Generic date/time formatter used across supervisor and staff dashboards.
+    - If val is a datetime/date, formats as 'YYYY-MM-DD'
+    - If val is a string that looks like a datetime, attempts to parse and format it
+    - Returns empty string if invalid or None
+    """
+    if val is None or val == "":
+        return ""
+
+    if isinstance(val, (datetime, )):
+        return val.strftime("%Y-%m-%d")
+
+    # Try parsing strings
+    try:
+        parsed = datetime.fromisoformat(str(val))
+        return parsed.strftime("%Y-%m-%d")
+    except Exception:
+        pass
+
+    try:
+        parsed = datetime.strptime(str(val), "%Y-%m-%d %H:%M:%S")
+        return parsed.strftime("%Y-%m-%d")
+    except Exception:
+        return str(val)
+
+def fmt_date(val, fmt="%d %b %Y"):
+    """
+    Safely format a date or timestamp.
+    Handles None, NaT, invalid strings gracefully.
+    """
+    if val is None or val == "" or pd.isna(val):
+        return ""
+    try:
+        if isinstance(val, str):
+            val = pd.to_datetime(val, errors="coerce")
+        if pd.isna(val):
+            return ""
+        return val.strftime(fmt)
+    except Exception:
+        return ""
+
+def fmt_pct(val, digits: int = 1):
+    """
+    Format a numeric value as a percentage string.
+
+    Examples:
+        fmt_pct(87.234)   -> "87.2%"
+        fmt_pct(0.87234)  -> "87.2%"
+        fmt_pct(None)     -> "—"
+    """
+    try:
+        if val is None:
+            return "—"
+        # If it's a fraction (e.g. 0.84), scale to %
+        if abs(val) <= 1:
+            val *= 100
+        return f"{val:.{digits}f}%"
+    except Exception:
+        return "—"
+
+def _extract_role(payload: dict | None) -> str | None:
+    if not isinstance(payload, dict):
+        return None
+    # common fields in different backends
+    for k in ("role", "user_role", "account_role", "type"):
+        if k in payload:
+            r = _normalize_role(payload.get(k))
+            if r:
+                return r
+    # array-style roles
+    roles = payload.get("roles") or payload.get("scopes") or payload.get("permissions")
+    if isinstance(roles, (list, tuple)) and roles:
+        for v in roles:
+            r = _normalize_role(v)
+            if r:
+                return r
+    # boolean hints
+    hints = {
+        "is_admin": "admin",
+        "is_management": "admin",
+        "is_supervisor": "supervisor",
+        "is_staff": "staff",
+        "authenticated": None,
+    }
+    for k, mapped in hints.items():
+        if payload.get(k) and mapped:
+            return mapped
+    return None
+
+def resolve_role_from_backend() -> str | None:
+    """
+    Probe several endpoints to detect the logged-in role and normalize it.
+    """
+    base = (st.session_state.get("backend_url") or "").rstrip("/")
+    if not base:
+        return None
+    s = _http()
+    endpoints = [
+        "/api/auth/whoami",
+        "/api/auth/me",
+        "/api/whoami",
+        "/whoami",
+    ]
+    for ep in endpoints:
+        try:
+            r = s.get(f"{base}{ep}", timeout=8, allow_redirects=True)
+            if r.status_code == 200 and "json" in (r.headers.get("Content-Type","").lower()):
+                data = r.json() or {}
+                # some backends use {"authenticated": true/false}
+                if data.get("authenticated") is False:
+                    continue
+                role = _extract_role(data)
+                if role:
+                    return role
+        except Exception:
+            continue
+    return None
+
+def api_login(username: str, password: str):
+    base = (st.session_state.get("backend_url") or "").rstrip("/")
+    if not base:
+        return False, "Backend URL is empty."
+
+    tried = []
+
+    # Prefer JSON-style logins
+    json_candidates = ["/api/auth/login", "/auth/login", "/api/login"]
+    for ep in json_candidates:
+        url = f"{base}{ep}"
+        tried.append(f"POST {url} (json)")
+        try:
+            r = _http().post(
+                url,
+                json={"username": username, "password": password},
+                timeout=12,
+                allow_redirects=True,
+            )
+            if 200 <= r.status_code < 300 and _is_json(r):
+                role = resolve_role_from_backend()
+                if role:
+                    st.session_state.logged_in = True
+                    st.session_state.username = username
+                    st.session_state.role = role
+                    return True, f"Login successful as {role.title()} (via {ep})."
+        except Exception:
+            pass
+
+    # Fallback HTML form logins
+    form_candidates = ["/login", "/auth/login"]
+    for ep in form_candidates:
+        url = f"{base}{ep}"
+        tried.append(f"POST {url} (form)")
+        try:
+            r = _http().post(
+                url,
+                data={"username": username, "password": password},
+                timeout=12,
+                allow_redirects=True,
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+            if r.status_code in (200, 302):
+                role = resolve_role_from_backend()
+                if role:
+                    st.session_state.logged_in = True
+                    st.session_state.username = username
+                    st.session_state.role = role
+                    return True, f"Login successful as {role.title()} (via {ep})."
+                # In rare cases, the response body itself carries role JSON
+                try:
+                    if _is_json(r):
+                        role = _extract_role(r.json())
+                        if role:
+                            st.session_state.logged_in = True
+                            st.session_state.username = username
+                            st.session_state.role = role
+                            return True, f"Login successful as {role.title()} (via {ep})."
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
+    return False, "Login failed. Tried:\n- " + "\n- ".join(tried) + "\nCheck your backend URL and that either /api/auth/login or /login exists."
+
+def api_logout():
+    """
+    Best-effort backend logout + local session cleanup.
+    Keeps backend_url and embedded flag. Re-seeds minimal keys so the app won't break.
+    """
+    base = _base()
+    embedded_flag = st.session_state.get("embedded", False)
+
+    # Tell backend (ignore failures)
+    for ep in ("/api/auth/logout", "/logout"):
+        try:
+            _http().post(f"{base}{ep}", timeout=6)
+        except Exception:
+            pass
+
+    # Close HTTP session
+    try:
+        if st.session_state.get("http_session"):
+            st.session_state["http_session"].close()
+    except Exception:
+        pass
+
+    # Clear & reseed
+    st.session_state.clear()
+    st.session_state.backend_url = base
+    st.session_state.http_session = None
+    st.session_state.logged_in = False
+    st.session_state.username = None
+    st.session_state.role = None
+    st.session_state.profile = {}
+    st.session_state.embedded = embedded_flag
+    st.session_state.main_view = "📊 Dashboard"
+    st.session_state.remarks = {}
+    st.session_state.cal_mode = "Month"
+    st.session_state.cal_ref = date.today()
+
+def logout_and_rerun():
+    api_logout()
+    st.success("✅ You have logged out.")
+    st.rerun()
+
+# =========================================================
+# Common utilities
+# =========================================================
+def to_abs_url(val: str | None) -> str | None:
+    if not val:
+        return None
+    s = str(val).strip()
+    if s.lower().startswith(("http://", "https://")):
+        return s
+    if s.startswith("//"):
+        return "https:" + s
+
+    base = _base()
+    if s.startswith("/"):
+        return base + s
+
+    s_norm = s.replace("\\", "/").lstrip("./")
+    if s_norm.startswith("uploads/"):
+        return f"{base}/static/{s_norm}"
+    if s_norm.startswith("static/"):
+        return f"{base}/{s_norm}"
+    return f"{base}/static/{s_norm}"
+
+def fetch_attachment(att_url: str):
+    base = _base()
+    if str(att_url).startswith(("http://", "https://")):
+        url = str(att_url)
+    elif str(att_url).startswith("/"):
+        url = base + str(att_url)
+    else:
+        url = f"{base}/{att_url}"
+    r = _http().get(url, timeout=20)
+    r.raise_for_status()
+    return r.content, urlparse(url).path.rsplit("/", 1)[-1] or "attachment", r.headers.get("Content-Type", "application/octet-stream")
+
+def fetch_fullview_df() -> pd.DataFrame:
+    """
+    Fetch supervisor full view data (all staff requests) and return as a DataFrame.
+    Gracefully handles missing/invalid responses.
+    """
+    try:
+        data = api_get("/api/supervisor/fullview")
+        if not data:
+            return pd.DataFrame()
+        if isinstance(data, dict) and "records" in data:
+            rows = data["records"]
+        else:
+            rows = data if isinstance(data, list) else []
+        return pd.DataFrame(rows)
+    except Exception as e:
+        st.error(f"Failed to fetch fullview: {e}")
+        return pd.DataFrame()
+
+def build_team_list(df: pd.DataFrame, supervisor_name: str | None = None) -> list[str]:
+    """
+    Build a list of staff under a given supervisor from the fullview DataFrame.
+    If supervisor_name is None, returns all unique staff.
+    """
+    if df is None or df.empty:
+        return []
+
+    # Normalize column names
+    df = df.rename(columns={c.lower(): c for c in df.columns})
+    staff_col = next((c for c in df.columns if "staff" in c.lower() and "name" in c.lower()), None)
+    supervisor_col = next((c for c in df.columns if "supervisor" in c.lower()), None)
+
+    if not staff_col:
+        return []
+
+    if supervisor_name and supervisor_col:
+        filtered = df[df[supervisor_col].astype(str).str.lower() == str(supervisor_name).lower()]
+        names = sorted(filtered[staff_col].dropna().unique())
+    else:
+        names = sorted(df[staff_col].dropna().unique())
+
+    return names
+
+# =========================================================
+# Normalization & shared data helpers
+# =========================================================
+def normalize_records(rows) -> pd.DataFrame:
+    if not isinstance(rows, list) or not rows:
+        return pd.DataFrame(columns=[
+            "Req ID","Employee","Supervisor","Type","status","Created","From","To","Expiry",
+            "Earned (h)","Used (h)","Leave Description","attachment_url"
+        ])
+
+    df = pd.DataFrame(rows).copy()
+
+    # unify attachment column to `attachment_url`
+    att_aliases = ["attachment_url", "attachment", "attachment_path", "file_url", "file_path", "document_url"]
+    att_src = next((a for a in att_aliases if a in df.columns), None)
+    if att_src:
+        df["attachment_url"] = df[att_src]
+
+    rename = {
+        "id":"Req ID",
+        "staff_name":"Employee",
+        "supervisor_name":"Supervisor",
+        "request_type":"Type",
+        "approval_status":"status",
+        "created_date":"Created",
+        "start_date":"From",
+        "end_date":"To",
+        "expiry_date":"Expiry",
+        "hours_earned":"Earned (h)",
+        "hours_to_clear":"Used (h)",
+        "hours_to_clear_num":"Used (h)",
+        "leave_description":"Leave Description",
+    }
+    df = df.rename(columns=rename)
+
+    # coerce types
+    for c in ["Created","From","To","Expiry"]:
+        if c in df.columns:
+            df[c] = pd.to_datetime(df[c], errors="coerce")
+    for c in ["Earned (h)","Used (h)"]:
+        if c in df.columns:
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+
+    # ensure columns exist
+    for c in ["Req ID","Employee","Supervisor","Type","status","Created","From","To","Expiry",
+              "Earned (h)","Used (h)","Leave Description","attachment_url"]:
+        if c not in df.columns:
+            df[c] = None
+
+    return df
+
+def compute_personal_balance_from_raw(raw_df: pd.DataFrame, person: str) -> dict:
+    if raw_df is None or raw_df.empty or not person:
+        return {"earned": 0.0, "used": 0.0, "available": 0.0, "util": 0.0}
+    df = raw_df.copy()
+    df["Employee"] = df.get("Employee", df.get("staff_name"))
+    df["Type"] = df.get("Type", df.get("request_type"))
+    df["status"] = df.get("status", df.get("approval_status"))
+    df["Earned (h)"] = pd.to_numeric(df.get("Earned (h)", df.get("hours_earned")), errors="coerce")
+    df["Used (h)"] = pd.to_numeric(df.get("Used (h)", df.get("hours_to_clear")), errors="coerce")
+    mine = df[df["Employee"].astype(str).str.lower() == str(person).lower()]
+    if mine.empty:
+        return {"earned": 0.0, "used": 0.0, "available": 0.0, "util": 0.0}
+    lower = mine["status"].astype(str).str.lower()
+    is_record = mine["Type"].astype(str).str.contains("record time off", case=False, na=False)
+    is_apply  = mine["Type"].astype(str).str.contains("apply for time off", case=False, na=False)
+    earned = float(mine[is_record & (lower == "approved")]["Earned (h)"].fillna(0).sum())
+    used   = float(mine[is_apply  & (lower == "approved")]["Used (h)"].fillna(0).sum())
+    avail  = max(0.0, earned - used)
+    util   = (used / earned * 100.0) if earned > 0 else 0.0
+    return {"earned": earned, "used": used, "available": avail, "util": util}
+
+def df_filter_ui(df: pd.DataFrame, key_prefix: str = "") -> pd.DataFrame:
+    with st.container():
+        top = st.columns([2,1,1,1,1,1])
+        q = top[0].text_input("Search", key=f"{key_prefix}_q", placeholder="Search any text…").strip()
+        f_status = top[1].multiselect("Status", sorted(df.get("status", pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_s")
+        f_type   = top[2].multiselect("Type",   sorted(df.get("Type",   pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_t")
+        f_emp    = top[3].multiselect("Employee", sorted(df.get("Employee", pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_e")
+        f_from   = top[4].date_input("From ≥", value=None, key=f"{key_prefix}_from")
+        f_to     = top[5].date_input("To ≤", value=None, key=f"{key_prefix}_to")
+    out = df.copy()
+    if q:
+        mask = pd.Series(False, index=out.index)
+        for c in out.columns:
+            mask |= out[c].astype(str).str.contains(q, case=False, na=False)
+        out = out[mask]
+    if "status" in out.columns and len(f_status): out = out[out["status"].astype(str).isin(f_status)]
+    if "Type" in out.columns and len(f_type):   out = out[out["Type"].astype(str).isin(f_type)]
+    if "Employee" in out.columns and len(f_emp):    out = out[out["Employee"].astype(str).isin(f_emp)]
+    if f_from and "From" in out.columns: out = out[pd.to_datetime(out["From"]).dt.date >= f_from]
+    if f_to and "To" in out.columns:     out = out[pd.to_datetime(out["To"]).dt.date   <= f_to]
+    return out
+
+# ---- Colors & Status map (used by calendar + legend) ----
+COLOR_PALETTE = {
+    "approved": "#4CAF50",      # Green
+    "pending": "#FFC107",       # Yellow
+    "rejected": "#F44336",      # Red
+    "cancelled": "#9E9E9E",     # Grey
+    "expiring": "#FF8800",      # Orange
+    "fully_booked": "#9C27B0",  # Purple
+}
+
+STATUS_MAP = {
+    "Approved":     {"color": COLOR_PALETTE["approved"],      "icon": "✅"},
+    "Pending":      {"color": COLOR_PALETTE["pending"],       "icon": "⏳"},
+    "Rejected":     {"color": COLOR_PALETTE["rejected"],      "icon": "❌"},
+    "Cancelled":    {"color": COLOR_PALETTE["cancelled"],     "icon": "🚫"},
+    "Expiring":     {"color": COLOR_PALETTE["expiring"],      "icon": "🕓"},
+    "FullyBooked":  {"color": COLOR_PALETTE["fully_booked"],  "icon": "🚫"},
+}
+
+def status_color(status: str) -> str:
+    """Return color based on approval status."""
+    status_key = status.strip() if status else "Pending"
+    return STATUS_MAP.get(status_key, STATUS_MAP["Pending"])["color"]
+
+# =========================================================
+# Supervisor-specific API calls (still safe to share)
+# =========================================================
+def get_fullview():
+    return api_get("/api/supervisor/fullview")
+
+def get_supervisor_staff_records(staff_name: str):
+    return api_get(f"/api/supervisor/staff/{staff_name}/records")
+
+def approve_request(record_id, supervisor_name, reason=""):
+    return api_post(f"/api/supervisor/approve/{record_id}", {"supervisor_name": supervisor_name, "reason": reason})
+
+def reject_request(record_id, supervisor_name, reason=""):
+    return api_post(f"/api/supervisor/reject/{record_id}", {"supervisor_name": supervisor_name, "reason": reason})
+
+def auto_extend_requests():
+    return api_post("/api/supervisor/auto_extend", {})
+
+def auto_reject_requests():
+    return api_post("/api/supervisor/auto_reject", {})
