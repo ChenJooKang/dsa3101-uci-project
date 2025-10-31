@@ -160,7 +160,7 @@ def render_management_view():
     No page_config here; no login here.
     """
     # Ensure embedded flag is respected when imported by combined portal
-    st.session_state["embedded"] = True
+    embedded = bool(st.session_state.get("embedded", False))
 
     # Import Altair safely (py3.14 TypedDict quirk guard)
     try:
@@ -172,6 +172,20 @@ def render_management_view():
     import altair as alt
 
     base_url = _backend_base()
+       # Only configure page and logout if standalone
+
+    if not embedded:
+        st.set_page_config(page_title="UCI Time-Off Management Dashboard", layout="wide")
+
+        # Sidebar logout button
+        with st.sidebar:
+            st.markdown("### ⚙️ Session")
+            if st.button("Logout"):
+                st.session_state.clear()
+                st.session_state["embedded"] = False
+                st.session_state["logged_in"] = False
+                st.success("✅ Logged out successfully.")
+                st.rerun()
 
     st.title("👔 UCI Time-Off Management Dashboard")
     st.write("Monitor, approve, and analyze time-off usage across all staff teams.")
@@ -601,27 +615,36 @@ def render_management_view():
         }
         st.table(pd.DataFrame(bu_summary.items(), columns=["Setting", "Value"]))
 
+#login for standalone run
+if not st.session_state.get("embedded", False) and not st.session_state.get("logged_in", False):
+    st.title("🔐 UCI Time-Off Management — Login")
+    username = st.text_input("Username")
+    password = st.text_input("Password", type="password")
+
+    if st.button("Login"):
+        try:
+            res = requests.post("http://localhost:8000/login",
+                                data={"username": username, "password": password})
+            if res.status_code == 200:
+                st.session_state.logged_in = True
+                st.session_state.role = "admin"
+                st.session_state.username = username
+                st.success("✅ Login successful!")
+                st.rerun()
+            else:
+                st.error("Invalid username or password.")
+        except Exception as e:
+            st.error(f"Backend connection failed: {e}")
+    st.stop()
+    
 # ----------------------------
 # Standalone entrypoint
 # ----------------------------
 def main():
-    """
-    - In portal (embedded=True): just render dashboard, no page_config or sidebar login
-    - Standalone: show sidebar logout button (no sidebar nav)
-    """
-    # Role gate — only admins should render this view
     role = (st.session_state.get("role") or "").lower()
     if role != "admin":
         st.info("You need admin privileges to view the Management dashboard.")
         return
-
-    embedded = bool(st.session_state.get("embedded", False))
-    if not embedded:
-        # Only set page config and show sidebar logout when standalone
-        st.set_page_config(page_title="UCI Time-Off Manager — Management", layout="wide")
-        _sidebar_when_standalone()
-
-    # Render the main dashboard
     render_management_view()
 
 # If run directly OR imported but not embedded, allow running as a page
