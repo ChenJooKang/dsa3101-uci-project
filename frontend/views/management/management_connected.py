@@ -322,11 +322,17 @@ def render_management_view():
 
         try:
             res = requests.get(f"{base_url}/api/management/lot_breakdown", params={"view": view_param}, timeout=30)
+
             if res.status_code == 200:
                 per_lot = pd.DataFrame(res.json())
-                per_lot.rename(columns={"days_to_expire":"days_to_expiry"}, inplace=True)
 
-                for col in ("expiry_date","date_earned"):
+                if per_lot.empty:
+                    st.info("No active time-off batches found.")
+                    st.stop()
+
+                per_lot.rename(columns={"days_to_expire": "days_to_expiry"}, inplace=True)
+
+                for col in ("expiry_date", "date_earned"):
                     if col in per_lot.columns:
                         per_lot[col] = pd.to_datetime(per_lot[col], errors="coerce")
                 if "days_to_expiry" in per_lot.columns:
@@ -334,20 +340,29 @@ def render_management_view():
                 if "hours_remaining" in per_lot.columns:
                     per_lot["hours_remaining"] = pd.to_numeric(per_lot["hours_remaining"], errors="coerce").fillna(0)
 
+                # ✅ FILTER
+                today = pd.Timestamp.today()
                 if view_param == "active":
-                    per_lot = per_lot[
-                        (per_lot.get("hours_remaining", 0) > 0)
-                        & (per_lot.get("expiry_date").notna())
-                        & (per_lot.get("expiry_date") >= pd.Timestamp.today())
-                    ]
-                else:
-                    per_lot = per_lot[
-                        (per_lot.get("expiry_date").notna())
-                        & ((per_lot.get("expiry_date") < pd.Timestamp.today())
-                           | (per_lot.get("hours_remaining", 0) <= 0))
-                    ]
+                    if "expiry_date" in per_lot.columns:
+                        per_lot = per_lot[
+                            (per_lot.get("hours_remaining", 0) > 0)
+                            & (per_lot["expiry_date"].notna())
+                            & (per_lot["expiry_date"] >= today)
+                        ]
+                    else:
+                        per_lot = per_lot[per_lot.get("hours_remaining", 0) > 0]
+                else:  # historical
+                    if "expiry_date" in per_lot.columns:
+                        per_lot = per_lot[
+                            (per_lot["expiry_date"].notna())
+                            & ((per_lot["expiry_date"] < today)
+                            | (per_lot.get("hours_remaining", 0) <= 0))
+                        ]
+                    else:
+                        per_lot = per_lot[per_lot.get("hours_remaining", 0) <= 0]
 
-                desired = ["staff_name","hours_earned","hours_used","hours_remaining","expiry_date","days_to_expiry"]
+                # ✅ COLUMNS TO SHOW
+                desired = ["staff_name", "hours_earned", "hours_used", "hours_remaining", "expiry_date", "days_to_expiry"]
                 per_lot = per_lot[[c for c in desired if c in per_lot.columns]]
 
                 if per_lot.empty:
@@ -364,8 +379,12 @@ def render_management_view():
                     st.json(res.json())
                 except Exception:
                     pass
+
         except Exception as e:
             st.error(f"❌ Error fetching team balance data: {e}")
+
+
+
 
     # ===== TAB 3: MANAGEMENT ANALYTICS =====
     with tabs[2]:
@@ -650,3 +669,6 @@ def main():
 # If run directly OR imported but not embedded, allow running as a page
 if __name__ == "__main__" or (not st.session_state.get("embedded", False)):
     main()
+
+
+
