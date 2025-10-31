@@ -968,16 +968,28 @@ def create_extra_work(staff_id):
     try:
         cursor = connection.cursor()
         
-        # Calculate expiry date (3 months from date_earned)
+        # # Calculate expiry date (3 months from date_earned)
+        # date_earned_str = data.get("date_earned")
+        # expiry_date = None
+        # if date_earned_str:
+        #     try:
+        #         date_earned_dt = datetime.strptime(date_earned_str, "%Y-%m-%d")
+        #         expiry_date = (date_earned_dt + datetime.timedelta(days=90)).strftime("%Y-%m-%d")
+        #         print(f"DEBUG: Calculated expiry_date = {expiry_date}")
+        #     except Exception as e:
+        #         print(f"ERROR calculating expiry: {e}")
         date_earned_str = data.get("date_earned")
         expiry_date = None
         if date_earned_str:
             try:
                 date_earned_dt = datetime.strptime(date_earned_str, "%Y-%m-%d")
-                expiry_date = (date_earned_dt + datetime.timedelta(days=90)).strftime("%Y-%m-%d")
+                expiry_months = get_admin_config_value('expiry_months')
+                print(f"DEBUG: expiry_months from config = {expiry_months}")
+                expiry_date = (date_earned_dt + timedelta(days=days_to_expire)).strftime("%Y-%m-%d")
                 print(f"DEBUG: Calculated expiry_date = {expiry_date}")
             except Exception as e:
                 print(f"ERROR calculating expiry: {e}")
+
          
         # Convert time strings to proper format for MySQL - DO THIS BEFORE values tuple
         start_time = data.get("start_time")
@@ -1073,8 +1085,8 @@ def get_calendar_capacity():
         cursor = connection.cursor(dictionary=True)
         
         # Use hardcoded max capacity for now (can make configurable later)
-        max_capacity = 2  # Maximum 2 staff per day
-        
+        # max_capacity = 2  # Maximum 2 staff per day
+        max_capacity = get_admin_config_value('max_staff_day')
         # Count requests per day
         query = """
             SELECT 
@@ -2386,7 +2398,7 @@ def manage_config():
 
         # --- GET configurations ---
         if request.method == "GET":
-            cursor.execute("SELECT config_key, config_value, updated_at FROM system_config")
+            cursor.execute("SELECT setting_key, setting_value FROM global_settings;")
             rows = cursor.fetchall()
             cursor.close()
             connection.close()
@@ -2395,24 +2407,24 @@ def manage_config():
         # --- POST (update/create config) ---
         elif request.method == "POST":
             data = request.get_json()
-            if not data or "config_key" not in data or "config_value" not in data:
-                return jsonify({"error": "Missing config_key or config_value"}), 400
+            if not data or "setting_key" not in data or "setting_value" not in data:
+                return jsonify({"error": "Missing setting_key or setting_value"}), 400
 
-            config_key = data["config_key"]
-            config_value = str(data["config_value"])
+            setting_key = data["setting_key"]
+            setting_value = str(data["setting_value"])
 
             # Upsert logic
             cursor.execute("""
-                INSERT INTO system_config (config_key, config_value)
+                INSERT INTO global_settings (setting_key, setting_value)
                 VALUES (%s, %s)
-                ON DUPLICATE KEY UPDATE config_value = VALUES(config_value);
-            """, (config_key, config_value))
+                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);
+            """, (setting_key, setting_value))
 
             connection.commit()
             cursor.close()
             connection.close()
 
-            return jsonify({"message": f"Configuration '{config_key}' updated to {config_value}"}), 200
+            return jsonify({"message": f"Configuration '{setting_key}' updated to {setting_value}"}), 200
 
     except Error as e:
         if connection.is_connected():
