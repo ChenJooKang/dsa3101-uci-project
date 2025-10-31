@@ -3249,7 +3249,6 @@ def admin_settings():
     try:
         if request.method == 'POST':
             data = request.get_json()
-
             if not data:
                 return jsonify({"error": "No data provided"}), 400
 
@@ -3259,16 +3258,10 @@ def admin_settings():
             notify_days = data.get('notify_days')
 
             try:
-                # Use an "UPDATE" query to save each setting
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
-                            (min_hours, 'min_hours'))
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
-                            (max_staff_day, 'max_staff_day'))
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
-                            (expiry_months, 'expiry_months'))
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
-                            (notify_days, 'notify_days'))
-                # Apply all the queries
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (min_hours, 'min_hours'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (max_staff_day, 'max_staff_day'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (expiry_months, 'expiry_months'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (notify_days, 'notify_days'))
                 conn.commit()
                 flash('Settings updated successfully!', 'success')
             except Error as e:
@@ -3276,27 +3269,21 @@ def admin_settings():
             finally:
                 cursor.close()
                 conn.close()
-            
+
         elif request.method == 'GET':
-            #Select all the settings and values from table
             cursor.execute("SELECT setting_key, setting_value FROM global_settings")
-            #Executes select query and returns a list of tuples
-            settings_list = cursor.fetchall()
-            # Ensure that the table actually had data
-            if not settings_list:
+            settings_rows = cursor.fetchall()
+            if not settings_rows:
                 return jsonify({"error": "No settings found or settings not defined yet"}), 400
-            # Convert the list of tuples into dict, but note that this only works if it's tuples of 2
-            settings_dict = dict(settings_list)
-            return jsonify(settings_dict)
-            cursor.close()
-            conn.close()
+
+            settings_dict = {row["setting_key"]: row["setting_value"] for row in settings_rows}
+            return jsonify(settings_dict), 200
 
     except Error as e:
         conn.close()
         return jsonify({"error": str(e)}), 500
-    
-    return jsonify({'message':'executed without error'
-    }), 200
+
+    return jsonify({'message': 'executed without error'}), 200
 
 def get_admin_config_value(key):
     """
@@ -3320,6 +3307,7 @@ def get_admin_config_value(key):
         except ValueError:
             return val
     return None
+
 
 
 if __name__ == "__main__":
