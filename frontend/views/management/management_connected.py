@@ -68,34 +68,28 @@ def load_overview_df(base_url: str) -> pd.DataFrame:
         res = requests.get(f"{base_url}/api/management/overview", timeout=20)
         if res.status_code != 200:
             return pd.DataFrame()
+
         df = pd.DataFrame(res.json())
 
         # Normalize columns
-        df.columns = (
-            df.columns.str.strip().str.lower().str.replace(" ", "_")
-        )
+        df.columns = df.columns.str.strip().str.lower().str.replace(" ", "_")
 
-        # Parse dates safely
-        for col in ("date_earned", "expiry_date", "start_date", "end_date", "created_date"):
+        # Parse as date only (avoids timezone and auto-shift issues)
+        date_cols = ["date_earned", "expiry_date", "start_date", "end_date", "created_date"]
+        for col in date_cols:
             if col in df.columns:
-                df[col] = pd.to_datetime(df[col], errors="coerce")
+                df[col] = pd.to_datetime(df[col], errors="coerce").dt.date
 
         # Numerics
         for col in ("hours_earned", "hours_used", "remaining_hours"):
             if col in df.columns:
                 df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
 
-        # Synthetic request_type if missing
-        if "request_type" not in df.columns:
-            claim_col = "claim_status" if "claim_status" in df.columns else None
-            if claim_col:
-                df["request_type"] = np.where(
-                    df[claim_col].astype(str).str.contains("Claim", case=False, na=False),
-                    "Apply for time off", "Record time off"
-                )
         return df
+
     except Exception:
         return pd.DataFrame()
+
 
 @st.cache_data(show_spinner=False)
 def load_timeoff_records(base_url: str) -> pd.DataFrame:
@@ -270,8 +264,14 @@ def render_management_view():
         if status_filter and "approval_status" in filtered.columns:
             filtered = filtered[filtered["approval_status"].isin(status_filter)]
         if date_range and "date_earned" in filtered.columns:
-            start, end = pd.to_datetime(date_range[0]), pd.to_datetime(date_range[1])
-            filtered = filtered[(filtered["date_earned"] >= start) & (filtered["date_earned"] <= end)]
+            start = pd.to_datetime(date_range[0]).date()
+            end = pd.to_datetime(date_range[1]).date()
+
+            filtered = filtered[
+                (filtered["date_earned"] >= start) &
+            (filtered["date_earned"] <= end)
+                    ]
+
         if keyword:
             col = "leave_description" if "leave_description" in filtered.columns else None
             if col:
@@ -301,13 +301,17 @@ def render_management_view():
     with tabs[1]:
         st.subheader("💰 Staff Balances and Expiry Summary (Detailed per earning batch)")
 
-        # Admin config (from session if any)
-        admin_config = st.session_state.get("admin_config", {
-            "expiry_months": 3,
-            "notify_days": 14,
-            "min_hours": 1,
-            "max_staff_day": 3
-        })
+        try:
+            cfg = requests.get(f"{base_url}/admin/settings", timeout=10).json()
+        except:
+                cfg = {}
+
+        admin_config = {
+        "expiry_months": int(cfg.get("expiry_months", 3)),
+        "notify_days": int(cfg.get("notify_days", 14)),
+        "min_hours": int(cfg.get("min_hours", 1)),
+        "max_staff_day": int(cfg.get("max_staff_day", 2))
+                        }
         expiry_months = int(admin_config.get("expiry_months", 3))
         window_days = int(admin_config.get("notify_days", 14))
         st.caption(f"🛠 Using Admin Config — Expiry: {expiry_months} month(s), Notification window: {window_days} days")
@@ -341,25 +345,36 @@ def render_management_view():
                     per_lot["hours_remaining"] = pd.to_numeric(per_lot["hours_remaining"], errors="coerce").fillna(0)
 
                 # ✅ FILTER
-                today = pd.Timestamp.today()
+                today = pd.Timestamp.today().date()
+
+                # ✅ Ensure expiry_date is date, not Timestamp
+                if "expiry_date" in per_lot.columns:
+                    per_lot["expiry_date"] = pd.to_datetime(per_lot["expiry_date"], errors="coerce").dt.date
+
+                # ✅ Active vs Historical filter
                 if view_param == "active":
-                    if "expiry_date" in per_lot.columns:
-                        per_lot = per_lot[
-                            (per_lot.get("hours_remaining", 0) > 0)
-                            & (per_lot["expiry_date"].notna())
-                            & (per_lot["expiry_date"] >= today)
-                        ]
-                    else:
-                        per_lot = per_lot[per_lot.get("hours_remaining", 0) > 0]
+                    per_lot = per_lot[
+                        (per_lot.get("hours_remaining", 0) > 0)
+                        & (per_lot["expiry_date"].notna())
+                        & (per_lot["expiry_date"] >= today)   # ✅ date vs date
+                    ]
                 else:  # historical
-                    if "expiry_date" in per_lot.columns:
-                        per_lot = per_lot[
-                            (per_lot["expiry_date"].notna())
-                            & ((per_lot["expiry_date"] < today)
-                            | (per_lot.get("hours_remaining", 0) <= 0))
-                        ]
-                    else:
-                        per_lot = per_lot[per_lot.get("hours_remaining", 0) <= 0]
+                    per_lot = per_lot[
+                        (per_lot["expiry_date"].notna())
+                        & (
+                            (per_lot["expiry_date"] < today)
+                            | (per_lot.get("hours_remaining", 0) <= 0)
+                        )
+                 ]
+
+                # ✅ Convert date to string ONLY before display (prevents Arrow crash)
+                if "expiry_date" in per_lot.columns:
+                    per_lot["expiry_date"] = per_lot["expiry_date"].astype(str)
+
+                # ✅ Sort for readability
+                if "expiry_date" in per_lot.columns:
+                    per_lot = per_lot.sort_values("expiry_date", ascending=(view_param == "active"))
+
 
                 # ✅ COLUMNS TO SHOW
                 desired = ["staff_name", "hours_earned", "hours_used", "hours_remaining", "expiry_date", "days_to_expiry"]
@@ -369,9 +384,8 @@ def render_management_view():
                     st.info(f"No records found for **{view_option}** view.")
                 else:
                     if "expiry_date" in per_lot.columns:
-                        per_lot = per_lot.sort_values("expiry_date", ascending=(view_param == "active"))
-                    st.dataframe(per_lot.reset_index(drop=True), use_container_width=True)
-                    st.caption(f"Loaded {len(per_lot)} records from backend ({view_param} view).")
+                        per_lot["expiry_date"] = per_lot["expiry_date"].astype(str)
+                    st.dataframe(per_lot.reset_index(drop=True), width="stretch")
 
             else:
                 st.warning(f"⚠️ Failed to load team balance data ({res.status_code})")
@@ -576,6 +590,7 @@ def render_management_view():
                 if res.status_code == 200:
                     st.success("✅ Settings saved to backend successfully!")
                     st.session_state["admin_config"] = payload
+                    st.cache_data.clear()
                     st.rerun()
                 else:
                     st.error(f"❌ Save failed ({res.status_code}): {res.text}")
@@ -632,7 +647,9 @@ def render_management_view():
             "Allowed End Time": bu_end_time.strftime("%H:%M"),
             "Allowed Days": ", ".join(bu_weekdays)
         }
-        st.table(pd.DataFrame(bu_summary.items(), columns=["Setting", "Value"]))
+        bu_summary_df = pd.DataFrame(bu_summary.items(), columns=["Setting", "Value"]).astype(str)
+        st.table(bu_summary_df)
+
 
 #login for standalone run
 if not st.session_state.get("embedded", False) and not st.session_state.get("logged_in", False):
@@ -669,6 +686,7 @@ def main():
 # If run directly OR imported but not embedded, allow running as a page
 if __name__ == "__main__" or (not st.session_state.get("embedded", False)):
     main()
+
 
 
 
