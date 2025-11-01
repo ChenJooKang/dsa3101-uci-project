@@ -85,20 +85,6 @@ def header():
     with left:
         st.title("UCI Time-Off Portal")
         st.caption("Unified interface · Staff · Supervisor · Management")
-    with right:
-        with st.popover("Settings ⚙️"):
-            st.text_input(
-                "Backend URL",
-                key="backend_url_settings",                      # unique key
-                value=st.session_state.backend_url,
-                help="e.g., http://localhost:8000",
-            )
-            if st.button("Save", key="settings_save_btn"):
-                val = (st.session_state.get("backend_url_settings") or "").strip()
-                if val:
-                    st.session_state.backend_url = val
-                st.success("Saved.")
-                st.rerun()
 
 def login_panel():
     st.sidebar.subheader("Connect to Backend")
@@ -150,6 +136,7 @@ def login_panel():
 # Tabs
 # ------------------------------------------------------------
 def render_tabs():
+    ensure_state()
     _prepare_role_state()  # mark embedded + seed flags
     role = (st.session_state.get("role") or "").lower()
 
@@ -222,6 +209,10 @@ def render_tabs():
 # Main
 # ------------------------------------------------------------
 def main():
+    ensure_state()
+    if "data_version" not in st.session_state:   # safe guard if helpers wasn’t changed
+        st.session_state["data_version"] = 0
+
     header()
     login_panel()
 

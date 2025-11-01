@@ -4,10 +4,10 @@ import io, base64
 from typing import Any, Tuple
 import pandas as pd
 import streamlit as st
-
+import requests
 from helpers import (
-    fmt_date, fmt_ampm, approve_request, reject_request,
-    fetch_attachment, get_admin_config_value
+    fmt_date, fmt_ampm, approve_request, reject_request, get_admin_config_value, bump_data_version,
+    attachment_url, preview_attachment_inline
 )
 
 # --------------------
@@ -68,6 +68,23 @@ def _ok_msg(resp: Any) -> Tuple[bool, str]:
         return True, str(resp.get("message", "Done"))
     return True, "Done"
 
+def _handle_action(do_request_fn, rid, sup_name, remark, success_label):
+    sup_email = st.session_state.get("email") or st.session_state.get("user_email") or ""
+    ok, msg = _ok_msg(do_request_fn(
+        rid,
+        supervisor_name=sup_name,
+        supervisor_email=sup_email,   # ✅ add this line
+        reason=remark
+    ))
+    if ok:
+        st.session_state.setdefault("sv_dismissed", set()).add(rid)
+        bump_data_version()
+        st.toast(f"✅ {success_label}")
+        st.success(msg or success_label)
+        st.rerun()
+    else:
+        st.error(msg or f"{success_label} failed.")
+
 def _norm_cols(df_in: pd.DataFrame) -> pd.DataFrame:
     if df_in is None or (isinstance(df_in, pd.DataFrame) and df_in.empty):
         return pd.DataFrame(columns=[
@@ -113,13 +130,14 @@ def _norm_cols(df_in: pd.DataFrame) -> pd.DataFrame:
         df = df.sort_values("created_date", ascending=False, kind="mergesort")
     return df
 
+
 # --------------------
 # CARD RENDERER (TOP-LEVEL!)
 # --------------------
 def _card(r: pd.Series, idx: int, *, min_hours: float):
     """Render one request card."""
     try:
-        rid = r.get("id")                     # ✅ define first
+        rid = r.get("id")                   
         title = f"{r.get('staff_name') or '—'} — {str(r.get('request_type') or '—').capitalize()}"
         reason = _safe_text(r.get("leave_description"), "—")
         start_d = _safe_date(r.get("start_date"))
@@ -133,8 +151,8 @@ def _card(r: pd.Series, idx: int, *, min_hours: float):
             cL, cU, cE = st.columns([0.65, 0.17, 0.18])
 
             with cL:
-                # ✅ rid is always defined now
-                st.markdown(f"**{title}**", help=(f"Record #{rid}" if pd.notna(rid) else None))
+                st.markdown(f"**{title}**", unsafe_allow_html=True)
+                st.caption(f"Record #{rid}")
                 st.caption(f"🕒 **Reason:** {reason}")
                 st.caption(
                     "Type: "
@@ -155,76 +173,56 @@ def _card(r: pd.Series, idx: int, *, min_hours: float):
 
         # ---- Attachment viewer ----
         st.markdown("#### 📎 Attachment")
-        att_name = r.get("attachment_name")
-        att_b64  = r.get("attachment_content")
-        rid      = r.get("id")
 
-        raw_bytes, mime = None, None
-        fname = (att_name or f"record_{rid}_attachment").strip() or "attachment"
+        rid       = r.get("id")
+        att_name  = r.get("attachment_name")
+        att_b64   = r.get("attachment_content")
+        att_path  = r.get("attachment_path")
 
-        # Try decode inline (if backend returned base64)
-        if isinstance(att_b64, str) and att_b64.strip():
+        # ✅ Determine if attachment exists either locally (in payload) or remotely (via API probe)
+        has_local = not _is_missing(att_name) or not _is_missing(att_b64) or not _is_missing(att_path)
+
+        has_remote = False
+        if not has_local and pd.notna(rid):
             try:
-                raw_bytes = base64.b64decode(att_b64, validate=True)
-            except Exception:
-                raw_bytes = None
-
-        # Otherwise try fetch from backend API
-        if raw_bytes is None and rid:
-            try:
-                backend = st.session_state.get("backend_url", "http://localhost:8000")
-                url = f"{backend.rstrip('/')}/api/records/{rid}/attachment"
-                import requests
-                resp = requests.get(url, timeout=6)
-                if resp.ok:
-                    raw_bytes = resp.content
-                    if "Content-Disposition" in resp.headers:
-                        from re import findall
-                        names = findall(r'filename="?([^";]+)"?', resp.headers["Content-Disposition"])
-                        if names: fname = names[0]
-                    mime = resp.headers.get("Content-Type", "application/octet-stream")
+                url = attachment_url(rid, inline=True)
+                resp = requests.head(url, timeout=5)
+                if resp.status_code == 405:
+                    resp = requests.get(url, stream=True, timeout=5)
+                has_remote = (resp.status_code == 200)
             except Exception as e:
-                st.caption(f"Could not fetch attachment: {e}")
+                st.caption(f"Attachment probe failed: {e}")
+                has_remote = False  # ✅ must be indented inside the except
 
-        # infer mime from filename
-        if mime is None and "." in fname:
-            ext = fname.rsplit(".", 1)[-1].lower()
-            mime = {
-                "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
-                "gif": "image/gif", "pdf": "application/pdf",
-                "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            }.get(ext, "application/octet-stream")
+        available = has_local or has_remote
 
-        if raw_bytes:
-            with st.expander(f"Attachment — {fname}", expanded=False):
-                c1, c2 = st.columns([0.7, 0.3])
-                with c1:
-                    st.markdown(f"**{fname}**")
-                    st.caption(mime or "application/octet-stream")
-                with c2:
-                    st.download_button(
-                        "⬇️ Download",
-                        data=io.BytesIO(raw_bytes),
-                        file_name=fname,
-                        mime=mime or "application/octet-stream",
-                        use_container_width=True,
-                        key=f"dl_{rid}"
-                    )
-
-                # preview zone
-                if mime and mime.startswith("image/"):
-                    st.image(raw_bytes, use_container_width=True)
-                elif mime and "pdf" in mime:
-                    st.caption("PDF preview placeholder (open with Download)")
-                else:
-                    st.caption("Preview not available")
-        else:
+        if not available:
             st.caption("No attachment uploaded.")
+        else:
+            # Always show a click-out link (works for any file type)
+            if pd.notna(rid):
+                st.markdown(
+                    f"[📎 {_safe_text(att_name, 'View attachment')}]({attachment_url(rid, inline=True)})",
+                    unsafe_allow_html=True
+                )
+
+            # Optional: inline preview button
+            pv_key = f"att_inline_{rid if pd.notna(rid) else idx}"
+            if st.button("View inline", key=pv_key, use_container_width=False):
+                st.session_state["pending_preview_id"] = rid
+
+            if st.session_state.get("pending_preview_id") == rid and pd.notna(rid):
+                with st.expander(f"Attachment preview: {_safe_text(att_name, f'record_{rid}_attachment')}", expanded=True):
+                    try:
+                        preview_attachment_inlines(rid)
+                    except Exception as e:
+                        st.error(f"Inline preview failed: {e}")
+
 
         if (used_h is not None) and (used_h < min_hours):
             st.warning(f"⚠️ Below minimum allowed hours ({min_hours}h). Approval not recommended.")
 
-        st.markdown("#### Remarks (optional)")
+        st.markdown("### Remarks (optional)")
         rkey = f"sv_remark_{rid if pd.notna(rid) else idx}"
         remark = st.text_area("Add context…", key=rkey, height=84, label_visibility="collapsed", placeholder="Add a note for the staff…")
 
@@ -232,22 +230,11 @@ def _card(r: pd.Series, idx: int, *, min_hours: float):
         sup_name = st.session_state.get("username") or st.session_state.get("user") or ""
 
         if cA.button("✅ Approve", key=f"approve_{rkey}"):
-            ok, msg = _ok_msg(approve_request(rid, supervisor_name=sup_name, reason=remark))
-            if ok:
-                st.session_state.setdefault("sv_dismissed", set()).add(rid)
-                st.success(msg or "Approved.")
-                st.rerun()
-            else:
-                st.error(msg or "Approve failed.")
+            _handle_action(approve_request, rid, sup_name, remark, "Approved")
 
         if cR.button("❌ Reject", key=f"reject_{rkey}"):
-            ok, msg = _ok_msg(reject_request(rid, supervisor_name=sup_name, reason=remark))
-            if ok:
-                st.session_state.setdefault("sv_dismissed", set()).add(rid)
-                st.success(msg or "Rejected.")
-                st.rerun()
-            else:
-                st.error(msg or "Reject failed.")
+            _handle_action(reject_request, rid, sup_name, remark, "Rejected")
+
     except Exception as e:
         st.error(f"❌ Error rendering card: {e}")
         import traceback; st.code(traceback.format_exc())
@@ -257,11 +244,17 @@ def _card(r: pd.Series, idx: int, *, min_hours: float):
 # --------------------
 def render(RAW: pd.DataFrame, TEAM=None):
     st.header("⏳ Pending Approvals")
-
-    settings = get_admin_config_value()
-    min_hours = float(settings.get("min_hours", 1))
-    max_staff_day = int(settings.get("max_staff_day", 3))
-    expiry_months = int(settings.get("expiry_months", 3))
+    colR1, colR2 = st.columns([1, 9])
+    with colR1:
+        if st.button("🔄 Refresh"):
+            bump_data_version()
+            st.rerun()
+    try:
+        min_hours = float(get_admin_config_value("min_hours") or 1)
+        max_staff_day = int(get_admin_config_value("max_staff_day") or 3)
+        expiry_months = int(get_admin_config_value("expiry_months") or 3)
+    except Exception:
+        min_hours, max_staff_day, expiry_months = 1, 3, 3
     st.caption(f"🛠️ Approval rules: Minimum {min_hours}h | Max {max_staff_day} staff/day | Expiry {expiry_months} months")
 
     df = _norm_cols(RAW)

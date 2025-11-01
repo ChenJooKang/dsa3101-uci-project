@@ -1,164 +1,141 @@
 # views/supervisor_app/history.py
 from __future__ import annotations
-
 import pandas as pd
 import streamlit as st
-from datetime import datetime
+from helpers import get_action_timeline
 
-# UI helpers you already have
-from helpers import df_filter_ui
+# --- emoji map (distinct icons for each type) ---
+STATUS_ICONS = {
+    "Approved": "✅",
+    "Rejected": "❌",
+    "Auto Rejected": "🔴",
+    "Auto Extended": "🔄",
+    "Cancelled": "🚫"
+}
 
-# -----------------------------
-# Small utilities
-# -----------------------------
+PRESENTABLE = [
+    "Req ID","Employee","Type","Leave Description","From","To","Expiry",
+    "Created","Actioned At","Status","Supervisor Remarks","Attachment"
+]
 
-def _coerce_dt(s):
-    return pd.to_datetime(s, errors="coerce")
+def _fmt_dt(x):
+    v = pd.to_datetime(x, errors="coerce")
+    return "" if pd.isna(v) else v.strftime("%Y-%m-%d %H:%M:%S")
 
-def _pretty_col(name: str) -> str:
-    parts = str(name).replace("_", " ").split()
-    return " ".join([p.upper() if p.upper() == "ID" else (p[:1].upper() + p[1:]) for p in parts])
-
-def _ensure_col(df: pd.DataFrame, name: str):
-    if name not in df.columns:
-        df[name] = pd.NA
-    return df
-
-def _pick_into(df: pd.DataFrame, target: str, candidates: list[str]):
-    """Create/overwrite df[target] from the first present candidate col."""
-    if target in df.columns:
-        return
-    for c in candidates:
-        if c in df.columns:
-            df[target] = df[c]
-            return
-    _ensure_col(df, target)
-
-# -----------------------------
-# Normalizer
-# -----------------------------
-
-def _normalize_history(df_in: pd.DataFrame) -> pd.DataFrame:
-    """
-    Map whatever the backend returns into a tidy table for History.
-    Adds a filename-only 'Attachment' column from attachment_name-esque sources.
-    """
-    if df_in is None or df_in.empty:
-        cols = [
-            "Req ID","Employee","Type","Leave Description",
-            "From","To","Expiry","Created","Actioned At",
-            "Status","Remarks","Attachment"
-        ]
-        return pd.DataFrame(columns=cols)
-
-    df = df_in.copy()
-
-    # Canonical fields
-    _pick_into(df, "id",                ["id","record_id","Req ID"])
-    _pick_into(df, "staff_name",        ["staff_name","employee","Employee"])
-    _pick_into(df, "request_type",      ["request_type","Type"])
-    _pick_into(df, "leave_description", ["leave_description","Leave Description","reason","Reason"])
-    _pick_into(df, "status",            ["status","approval_status","Approval"])
-    _pick_into(df, "created",           ["created","created_date","Created"])
-
-    # Dates / ranges
-    _pick_into(df, "from",   ["from","start_date","date_from","From"])
-    _pick_into(df, "to",     ["to","end_date","date_to","To"])
-    _pick_into(df, "expiry", ["expiry","expiry_date","Expiry"])
-
-    # Action timestamp
-    _pick_into(df, "Actioned At", [
-        "actioned_at","actioned_date","decision_date",
-        "updated_at","updated_date","approved_at","rejected_at"
-    ])
-
-    # Remarks from supervisor / action
-    _pick_into(df, "Remarks", ["supervisor_remarks","action_reason","remarks","reason_supervisor","Remarks"])
-
-    # ---- Attachment (filename only) ----
-    # We DO NOT expose blobs or links here—just the name to signal presence.
-    _pick_into(df, "attachment_name", ["attachment_name","att_name","filename"])
-    df["Attachment"] = df["attachment_name"].fillna("").replace("", "None")
-
-    # Friendly status with icons
-    df["Status"] = (
-        df["status"]
-        .astype("string")
-        .fillna("")
-        .str.title()
-        .replace({
-            "Approved": "✅ Approved",
-            "Pending": "⏳ Pending",
-            "Rejected": "❌ Rejected",
-            "Cancelled": "🚫 Cancelled",
-            "Auto Rejected": "⚙️ Auto Rejected"
+def _normalize(df: pd.DataFrame) -> pd.DataFrame:
+    """Ensure consistent columns regardless of backend shape."""
+    if set(PRESENTABLE).issubset(df.columns):
+        out = df[PRESENTABLE].copy()
+    else:
+        mapping = {
+            "Req ID": ["req_id","id","record_id"],
+            "Employee": ["employee","staff_name"],
+            "Type": ["type","request_type"],
+            "Leave Description": ["leave_description"],
+            "From": ["from_dt","start_date"],
+            "To": ["to_dt","end_date"],
+            "Expiry": ["expiry","expiry_date"],
+            "Created": ["created","created_date"],
+            "Actioned At": ["actioned_at","action_timestamp"],
+            "Status": ["status","approval_status","event_type"],
+            "Supervisor Remarks": ["supervisor_remarks","action_reason","remark"],
+            "Attachment": ["attachment","attachment_name"],
+        }
+        out = pd.DataFrame({
+            k: next((df[c] for c in v if c in df.columns), pd.Series([""]*len(df)))
+            for k, v in mapping.items()
         })
-    )
+    # format dates
+    for c in ["From","To","Expiry","Created","Actioned At"]:
+        out[c] = out[c].apply(_fmt_dt)
+    return out.fillna("").replace({"None": ""})[PRESENTABLE]
 
-    # Coerce datetimes
-    for dcol in ["created","from","to","expiry","Actioned At"]:
-        df[dcol] = _coerce_dt(df[dcol])
+def _add_emoji(status: str) -> str:
+    """Add emoji based on known status labels."""
+    if not status or not isinstance(status, str):
+        return ""
+    s = status.strip()
+    for key, emoji in STATUS_ICONS.items():
+        if key.lower() == s.lower():
+            return f"{emoji} {key}"
+    for key, emoji in STATUS_ICONS.items():
+        if key.lower() in s.lower():
+            return f"{emoji} {s}"
+    return s
 
-    # If there's no explicit "Actioned At", use Created as fallback
-    mask_na = df["Actioned At"].isna()
-    df.loc[mask_na, "Actioned At"] = df.loc[mask_na, "created"]
-
-    # Final selection / rename
-    out = pd.DataFrame({
-        "Req ID": df["id"],
-        "Employee": df["staff_name"],
-        "Type": df["request_type"],
-        "Leave Description": df["leave_description"],
-        "From": df["from"],
-        "To": df["to"],
-        "Expiry": df["expiry"],
-        "Created": df["created"],
-        "Actioned At": df["Actioned At"],
-        "Status": df["Status"],
-        "Remarks": df["Remarks"],
-        "Attachment": df["Attachment"],
-    })
-
-    # Pretty format for display (leave NaT blank)
-    for dcol in ["From","To","Expiry","Created","Actioned At"]:
-        out[dcol] = pd.to_datetime(out[dcol], errors="coerce").dt.strftime("%Y-%m-%d %H:%M:%S")
-        out[dcol] = out[dcol].str.replace("NaT", "", regex=False)
-
-    return out
-
-# -----------------------------
-# Render
-# -----------------------------
-
-def render(RAW: pd.DataFrame):
+def render(_RAW):
     st.header("📋 History of Actions")
 
-    if RAW is None or RAW.empty:
+    sup = st.session_state.get("supervisor_name") or st.session_state.get("username")
+    if not sup:
+        st.error("Not logged in as a supervisor.")
+        return
+
+    rows = get_action_timeline({"supervisor": sup})
+    df = pd.DataFrame(rows)
+    st.caption(f"Supervisor → {sup!r} · fetched {len(df)} rows")
+
+    if df.empty:
         st.info("No history records yet.")
         return
 
-    hist = _normalize_history(RAW)
+    table = _normalize(df)
+    table["Status"] = table["Status"].apply(_add_emoji)
 
-    # Your existing interactive filter UI; safe-guard with try in case filters aren't available
-    try:
-        filtered = df_filter_ui(hist, key_prefix="hist")
-    except Exception:
-        filtered = hist
+    # --- filters: single line for Search, Status, Type, Employee
+    c1, c2, c3, c4 = st.columns([3,2,2,2])
+    q = c1.text_input("Search", placeholder="Search any text…")
+    status = c2.selectbox("Status", [""] + sorted([s for s in table["Status"].unique() if s]), index=0)
+    typ = c3.selectbox("Type", [""] + sorted([t for t in table["Type"].unique() if t]), index=0)
+    emp = c4.selectbox("Employee", [""] + sorted([e for e in table["Employee"].unique() if e]), index=0)
 
-    # Sort newest first by Created (if present)
-    sort_cols = [c for c in ["Created","Actioned At"] if c in filtered.columns]
-    if sort_cols:
-        filtered = filtered.sort_values(by=sort_cols, ascending=[False] * len(sort_cols), na_position="last")
+    # --- second line: date range
+    d1, d2 = st.columns([1,1])
+    d_from = d1.date_input("From ≥", value=None, format="YYYY/MM/DD")
+    d_to   = d2.date_input("To ≤", value=None, format="YYYY/MM/DD")
 
-    # Column configs: filename only, no links
+    filt = table.copy()
+
+    # Apply filters
+    if q:
+        ql = q.lower()
+        filt = filt[filt.apply(lambda r: ql in " ".join(str(x) for x in r.values).lower(), axis=1)]
+    if status:
+        filt = filt[filt["Status"] == status]
+    if typ:
+        filt = filt[filt["Type"] == typ]
+    if emp:
+        filt = filt[filt["Employee"] == emp]
+
+    # Date filtering (Created or Actioned At)
+    eff_ts = pd.to_datetime(
+        filt["Actioned At"].replace("", pd.NaT), errors="coerce"
+    ).fillna(pd.to_datetime(filt["Created"].replace("", pd.NaT), errors="coerce"))
+
+    if d_from:
+        filt = filt[eff_ts.dt.date >= pd.to_datetime(d_from).date()]
+    if d_to:
+        filt = filt[eff_ts.dt.date <= pd.to_datetime(d_to).date()]
+
+    # Sort newest first
+    sort_ts = pd.to_datetime(
+        filt["Actioned At"].replace("", pd.NaT), errors="coerce"
+    ).fillna(pd.to_datetime(filt["Created"].replace("", pd.NaT), errors="coerce"))
+    filt = filt.assign(_ts=sort_ts).sort_values(by=["_ts","Req ID"], ascending=[False, True]).drop(columns=["_ts"])
+
+    # --- render table (Attachment shows only file name)
+    filt["Attachment"] = filt["Attachment"].apply(
+        lambda x: x.split("/")[-1] if isinstance(x, str) and x.strip() else ""
+    )
+
     st.dataframe(
-        filtered.reset_index(drop=True),
+        filt.reset_index(drop=True),
         use_container_width=True,
         hide_index=True,
         column_config={
-            "Leave Description": st.column_config.TextColumn("Leave Description", width="medium"),
-            "Remarks": st.column_config.TextColumn("Supervisor Remarks", width="medium"),
-            "Attachment": st.column_config.TextColumn("Attachment", width="small"),
-            "Status": st.column_config.TextColumn("Status"),
-        }
+            "Leave Description": st.column_config.TextColumn(width="medium"),
+            "Supervisor Remarks": st.column_config.TextColumn(width="medium"),
+            "Attachment": st.column_config.TextColumn(width="medium"),
+            "Status": st.column_config.TextColumn(width="medium"),
+        },
     )

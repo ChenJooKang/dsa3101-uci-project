@@ -3,14 +3,19 @@ from __future__ import annotations
 import streamlit as st
 import requests
 import pandas as pd
-from urllib.parse import urlparse, urljoin
+from urllib.parse import urlparse, urljoin, quote, urlencode
 from datetime import date
-import re
+import datetime as dt
+import os, re
 from calendar import monthrange
 import os
 from collections import defaultdict
+from typing import Dict, Iterable, Optional
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import traceback
+import math
 import base64
-import mimetypes
+import streamlit.components.v1 as components
 
 # =========================================
 # Session init
@@ -49,6 +54,8 @@ def _peek(resp: requests.Response, n=160) -> str:
     except Exception:
         return ""
 
+def bump_data_version():
+    st.session_state["data_version"] += 1
 # =========================================
 # API helpers 
 # =========================================
@@ -72,26 +79,31 @@ def api_get(path: str, params: dict | None = None):
         st.error(f"API GET {path} JSON parse failed: {e}\n{_peek(r)}")
         return None
 
-def api_post(path: str, json_body: dict | None = None):
-    base = st.session_state.backend_url.rstrip("/")
+def api_post(path: str, data: dict | None = None, **kwargs):
+    """
+    Generic POST to backend.
+    Accepts both positional dict payload and arbitrary kwargs (e.g. json=...).
+    """
+    s = _http()
+    backend = st.session_state.get("backend_url", "http://localhost:8000").rstrip("/")
+    url = f"{backend}{path}"
+
+    # allow 'data' to be automatically sent as JSON
+    payload = kwargs.pop("json", data)
     try:
-        r = _http().post(f"{base}{path}", json=json_body or {}, timeout=12, allow_redirects=False)
-        if r.status_code in (301,302,303,307,308):
-            st.error(f"POST {path} redirected — please login in the sidebar.")
-            return None
-        r.raise_for_status()
-        if not _is_json(r):
-            st.error(f"POST {path} returned non-JSON ({r.headers.get('Content-Type')}). First bytes:\n{_peek(r)}")
-            return None
-        t = (r.text or "").strip()
-        return {} if not t else r.json()
-    except requests.RequestException as e:
-        st.error(f"API POST {path} failed: {e}")
-        return None
-    except ValueError as e:
-        st.error(f"API POST {path} JSON parse failed: {e}")
-        return None
-    
+        resp = s.post(url, json=payload, timeout=10, **kwargs)
+    except Exception as e:
+        return False, f"POST failed: {e}"
+
+    try:
+        j = resp.json()
+    except Exception:
+        j = {"message": resp.text}
+
+    ok = resp.ok
+    msg = j.get("message") or j.get("error") or resp.reason
+    return ok, msg
+
 # --- add/keep at top of helpers.py ---
 def _valid_base(url: str) -> bool:
     try:
@@ -151,7 +163,6 @@ def api_login(username: str, password: str):
     except Exception as e:
         return False, f"Login error: {e}"
 
-# --- replace your current api_logout() with this ---
 def api_logout():
     """
     Best-effort backend logout + local session cleanup.
@@ -160,13 +171,10 @@ def api_logout():
     base = (st.session_state.get("backend_url") or "http://localhost:8000").rstrip("/")
     embedded_flag = st.session_state.get("embedded", False)
 
-    # 1) Try to tell backend we're logging out (ignore errors)
     try:
         _http().post(f"{base}/logout", timeout=6)
     except Exception:
         pass
-
-    # 2) Close HTTP session cleanly
     try:
         if st.session_state.get("http_session"):
             st.session_state["http_session"].close()
@@ -191,8 +199,62 @@ def logout_and_rerun():
     st.success("✅ You have logged out.")
     st.rerun()
 
-def get_fullview():
-    return api_get("/api/supervisor/fullview")
+def get_fullview(cache_bust: str | None = None):
+    """
+    Fetch supervisor fullview. Accepts an optional cache-busting param,
+    but falls back to the plain call if the backend chokes on query params.
+    Also unwraps {"data": [...]} shapes.
+    """
+    ver = st.session_state.get("data_version", 0)  # ensures cache-bust on mutations
+    params = {"_": cache_bust or ver}              # include version in the URL
+
+    def _unwrap(payload):
+        if isinstance(payload, dict) and "data" in payload and isinstance(payload["data"], list):
+            return payload["data"]
+        return payload
+
+    # 1) Try with cache-buster (always accept lists, even empty)
+    payload = _unwrap(api_get("/api/supervisor/fullview", params=params))
+    if isinstance(payload, list):
+        return payload
+
+    # 2) Fallback: try without params
+    payload2 = _unwrap(api_get("/api/supervisor/fullview"))
+    if isinstance(payload2, list):
+        return payload2
+
+    # Always return a list so callers never crash
+    return []
+
+def get_action_timeline(params: dict | None = None):
+    """Fetch /api/supervisor/history and return a list of rows."""
+    p = dict(params or {})
+    # resolve supervisor from session if not provided
+    sup = (p.get("supervisor")
+           or st.session_state.get("supervisor_name")
+           or st.session_state.get("username"))
+    if not sup:
+        raise RuntimeError("Missing supervisor in session_state (supervisor_name/username).")
+
+    p["supervisor"] = sup
+    data = api_get("/api/supervisor/history", params=p)
+    # backend returns {"rows":[...]} — unwrap it
+    if isinstance(data, dict) and "rows" in data:
+        return data["rows"]
+    return data or []
+
+def get_supervisor_team_balances_me(include_breakdown: bool = False, q: str = "") -> dict:
+    params = {}
+    if include_breakdown:
+        params["include_breakdown"] = "true"
+    if q:
+        params["q"] = q
+    try:
+        return api_get("/api/supervisors/me/team/balances", params=params) or {"items": []}
+    except Exception as e:
+        print(f"[WARN] team balances (me) failed: {e}")
+        return {"items": []}
+
 
 def get_supervisor_staff_records(staff_name: str):
     return api_get(f"/api/supervisor/staff/{staff_name}/records")
@@ -216,6 +278,34 @@ def api_patch(path: str, json_body: dict | None = None):
     except ValueError as e:
         st.error(f"API PATCH {path} JSON parse failed: {e}")
         return None
+
+def get_staff_balance_full(staff_name: str) -> Optional[Dict]:
+    """
+    Fetch the full balance object for a staff member from /api/staff/<staff_name>/balance
+    using the existing api_get() helper.
+    """
+    try:
+        data = api_get(f"/api/staff/{staff_name}/balance")
+        if isinstance(data, dict):
+            return data
+        elif isinstance(data, (list, tuple)) and data:
+            return data[0]
+    except Exception as e:
+        print(f"[WARN] get_staff_balance_full({staff_name}): {e}")
+    return None
+
+def get_supervisor_self_team_balances(include_breakdown: bool = False, q: str = "") -> dict:
+    params = {}
+    if include_breakdown:
+        params["include_breakdown"] = "true"
+    if q:
+        params["q"] = q
+    try:
+        return api_get("/api/supervisor/self/team/balances", params=params) or {"items": []}
+    except Exception as e:
+        print(f"[WARN] /api/supervisor/self/team/balances failed: {e}")
+        return {"items": []}
+
 
 # =========================================
 # Normalization
@@ -327,16 +417,25 @@ def compute_personal_balance_from_raw(raw_df: pd.DataFrame, person: str) -> dict
     util   = (used / earned * 100.0) if earned > 0 else 0.0
     return {"earned": earned, "used": used, "available": avail, "util": util}
 
-def fmt1(v):
-    try:
-        if v is None: return "—"
-        if isinstance(v, str) and not v.strip(): return "—"
-        if isinstance(v, (float,int)) and pd.isna(v): return "—"
-        v = float(v)
-        if pd.isna(v): return "—"
-        return f"{v:.1f}"
-    except Exception:
+def fmt1(val):
+    """One-line formatter used in KPI metrics: numbers, dates, and fallbacks."""
+    # blanks
+    if val is None:
         return "—"
+    if isinstance(val, float) and math.isnan(val):
+        return "—"
+
+    # datelike
+    if isinstance(val, (pd.Timestamp, dt.datetime, dt.date)):
+        ts = pd.to_datetime(val, errors="coerce")
+        return ts.strftime("%-d %b %Y") if not pd.isna(ts) else "—"
+
+    # numbers
+    if isinstance(val, (int, float)):
+        return f"{val:,.1f}"
+
+    # fallback
+    return str(val)
 
 def fmt_pct(v):
     try:
@@ -428,15 +527,6 @@ def to_abs_url(val: str | None) -> str | None:
 
     return f"{base}/static/{s_norm}"
 
-def fetch_fullview_df():
-    """Fetch and normalize the supervisor fullview only when called."""
-    try:
-        rows = get_fullview() or []
-        return normalize_records(rows)
-    except Exception as e:
-        print("Error fetching fullview:", e)
-        return pd.DataFrame()
-
 def build_team_list(raw_df: pd.DataFrame) -> list[str]:
     """Build staff list from the given DataFrame."""
     if raw_df is None or raw_df.empty:
@@ -447,10 +537,6 @@ def build_team_list(raw_df: pd.DataFrame) -> list[str]:
         if str(x).strip()
     ])
 
-def logout_and_rerun():
-    api_logout()
-    st.success("✅ You have logged out.")
-    st.rerun()
 
 # ---- CONFIG HELPER (frontend) ----
 def get_admin_config_value() -> dict:
@@ -503,17 +589,73 @@ def get_supervisor_approved(start_iso: str, end_iso: str) -> list[dict]:
     return []   # ← always a list so rendering never short-circuits
 
 # Supervisor actions
-def approve_request(record_id, supervisor_name, reason=""):
-    return api_post(f"/api/supervisor/approve/{record_id}", {"supervisor_name": supervisor_name, "reason": reason})
+def approve_request(record_id, supervisor_name, supervisor_email="", reason=""):
+    payload = {
+        "supervisor_name": supervisor_name,
+        "supervisor_email": supervisor_email,
+        "reason": reason,
+    }
+    return api_post(f"/api/supervisor/approve/{record_id}", payload)
 
-def reject_request(record_id, supervisor_name, reason=""):
-    return api_post(f"/api/supervisor/reject/{record_id}", {"supervisor_name": supervisor_name, "reason": reason})
+def reject_request(record_id, supervisor_name, supervisor_email="", reason=""):
+    payload = {
+        "supervisor_name": supervisor_name,
+        "supervisor_email": supervisor_email,
+        "reason": reason,
+    }
+    return api_post(f"/api/supervisor/reject/{record_id}", payload)
 
 def auto_extend_requests():
     return api_post("/api/supervisor/auto_extend", {})
 
 def auto_reject_requests():
     return api_post("/api/supervisor/auto_reject", {})
+
+def get_fullview(cache_bust: str | None = None):
+    """
+    Fetch supervisor fullview. Accepts an optional cache-busting param,
+    but falls back to the plain call if the backend chokes on query params.
+    Also unwraps {"data": [...]} shapes.
+    """
+    params = {"_": cache_bust} if cache_bust else None
+
+    def _unwrap(payload):
+        if isinstance(payload, dict) and "data" in payload and isinstance(payload["data"], list):
+            return payload["data"]
+        return payload
+
+    # 1) Try with cache-buster (if provided)
+    payload = api_get("/api/supervisor/fullview", params=params)
+    payload = _unwrap(payload)
+    if isinstance(payload, list) and payload:
+        return payload
+
+    # 2) Fallback: try without params
+    payload2 = api_get("/api/supervisor/fullview")
+    payload2 = _unwrap(payload2)
+    if isinstance(payload2, list):
+        return payload2
+
+    # Always return a list (even if empty) so callers never crash
+    return []
+def fetch_fullview_df() -> pd.DataFrame:
+    """
+    Fetch supervisor full view data (all staff requests) and return as a DataFrame.
+    Gracefully handles missing/invalid responses.
+    """
+    try:
+        data = api_get("/api/supervisor/fullview")
+        if not data:
+            return pd.DataFrame()
+        if isinstance(data, dict) and "records" in data:
+            rows = data["records"]
+        else:
+            rows = data if isinstance(data, list) else []
+        return pd.DataFrame(rows)
+    except Exception as e:
+        st.error(f"Failed to fetch fullview: {e}")
+        return pd.DataFrame()
+
 
 # ------------- Supervisor-side notifications (frontend-only) -------------
 def _ensure_sup_notif_store():
@@ -554,124 +696,67 @@ def show_supervisor_notifications(supervisor_username: str):
         st.caption("No new cancellation notifications.")
 
 #Attachment
-def _backend_base() -> str:
-    base = (st.session_state.get("backend_url") or os.getenv("BACKEND_URL") or "http://localhost:8000").strip()
-    if base and not base.startswith(("http://","https://")):
-        base = "http://" + base
-    return base.rstrip("/")
+def backend_base_url() -> str:
+    # already set by your ensure_state(); this is a safe fallback
+    return st.session_state.get("backend_url", os.getenv("BACKEND_URL", "http://localhost:8000"))
 
-def _filename_from_cd(content_disposition: str | None, default: str = "attachment") -> str:
-    """
-    Parse Content-Disposition to extract filename if provided.
-    """
-    try:
-        if not content_disposition:
-            return default
-        # e.g. attachment; filename="file.pdf"
-        m = re.search(r'filename\*?=(?:UTF-8\'\')?"?([^\";]+)"?', content_disposition, re.IGNORECASE)
-        if m:
-            return m.group(1)
-    except Exception:
-        pass
-    return default
+def attachment_url(record_id: int, inline: bool = True) -> str:
+    qs = urlencode({"inline": "1"}) if inline else ""
+    base = backend_base_url().rstrip("/")
+    return f"{base}/api/records/{record_id}/attachment" + (f"?{qs}" if qs else "")
 
-def _guess_mime_from_name(name: str | None) -> str:
-    name = (name or "").lower()
-    if name.endswith(".pdf"):  return "application/pdf"
-    if name.endswith(".png"):  return "image/png"
-    if name.endswith(".jpg") or name.endswith(".jpeg"): return "image/jpeg"
-    if name.endswith(".gif"):  return "image/gif"
-    if name.endswith(".docx"): return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    if name.endswith(".txt"):  return "text/plain"
-    return "application/octet-stream"
-
-def to_abs_url(val: str | None) -> str | None:
-    """
-    Resolve app-relative asset URLs against backend base.
-    """
-    if not val:
+def _extract_filename_from_disposition(disposition: str | None) -> str | None:
+    if not disposition:
         return None
-    s = val.strip()
-    if s.startswith(("http://","https://")):
-        return s
-    base = _backend_base()
-    if s.startswith("/"):
-        return base + s
-    # common static conventions
-    if s.startswith("static/"):
-        return f"{base}/{s}"
-    if s.startswith("uploads/"):
-        return f"{base}/static/{s}"
-    # otherwise treat as path under backend
-    return f"{base}/{s}"
+    m = re.search(r"filename\*=UTF-8''([^;]+)", disposition)
+    if m:
+        return m.group(1)
+    m = re.search(r'filename="?([^"]+)"?', disposition)
+    if m:
+        return m.group(1)
+    return None
 
-def fetch_attachment(src) -> Tuple[bytes, str, str]:
+def fetch_attachment_bytes(record_id: int):
     """
-    Fetch attachment bytes for a record.
-
-    Accepts:
-      - int / numeric string  -> uses /api/records/<id>/attachment
-      - str URL or relative path
-      - dict/row with keys: id, attachment_url/attachment_path, attachment_name
-
-    Returns: (raw_bytes, filename, mime_type)
-    Raises: requests.HTTPError or generic Exception on failure
+    GET the file bytes from backend and return (bytes, content_type, filename).
+    Raises if 4xx/5xx.
     """
-    base = _backend_base()
-
-    # 1) If we were handed a dict/row, pick the best source
-    att_name = None
-    if isinstance(src, dict):
-        att_name = (src.get("attachment_name") or "").strip() or None
-        # prefer explicit URL/path if provided
-        path = src.get("attachment_url") or src.get("attachment_path")
-        if path:
-            url = _to_abs_url(str(path))
-        else:
-            # fallback to record id
-            rid = src.get("id") or src.get("record_id")
-            if rid is None:
-                raise ValueError("No attachment_url/path or id found in row for fetch_attachment().")
-            url = f"{base}/api/records/{int(rid)}/attachment"
-    else:
-        # 2) Primitive types
-        if isinstance(src, int) or (isinstance(src, str) and src.strip().isdigit()):
-            url = f"{base}/api/records/{int(src)}/attachment"
-        elif isinstance(src, str):
-            url = _to_abs_url(src)
-        else:
-            raise TypeError("Unsupported src type for fetch_attachment().")
-
-    # 3) Fetch using shared HTTP session (preserves auth cookies)
-    sess = _http()
-    r = sess.get(url, timeout=30, stream=True)
+    url = attachment_url(record_id, inline=True)
+    r = _http().get(url, timeout=30)
     r.raise_for_status()
 
-    # 4) Derive filename and mime
-    cd = r.headers.get("Content-Disposition")
-    fname = _filename_from_cd(cd, default=(att_name or "attachment"))
-    # sanitize fallback if server didn't provide
-    if not fname or fname.strip() in ("", "attachment"):
-        # try to use path tail
-        try:
-            tail = urlparse(url).path.rsplit("/", 1)[-1]
-            if tail and tail != "attachment":
-                fname = tail
-        except Exception:
-            pass
-    # ensure an extension if we can infer
-    mime = r.headers.get("Content-Type") or _guess_mime_from_name(fname)
-    if not fname or "." not in fname:
-        # best-effort extension from mime
-        if "pdf" in (mime or ""):
-            fname = (fname or "attachment") + ".pdf"
-        elif (mime or "").startswith("image/"):
-            ext = (mime or "").split("/", 1)[-1] or "bin"
-            fname = (fname or "attachment") + f".{ext}"
+    # filename from Content-Disposition if present
+    disp = r.headers.get("Content-Disposition", "")
+    m = re.search(r'filename\*=UTF-8\'\'([^;]+)', disp)
+    if m:
+        fname = m.group(1)
+    else:
+        m = re.search(r'filename="?([^"]+)"?', disp)
+        fname = m.group(1) if m else None
 
-    # 5) Return bytes
-    content = r.content  # `stream=True` but we still read all; good for small docs
-    return content, fname, mime
+    ctype = r.headers.get("Content-Type", "application/octet-stream")
+    return r.content, ctype, fname or "attachment"
 
+def preview_attachment_inline(record_id: int):
+    """
+    Inline preview for images/PDFs; for other types show a download button.
+    """
+    try:
+        data, ctype, fname = fetch_attachment_bytes(record_id)
+    except Exception as e:
+        st.error(f"Failed to load attachment: {e}")
+        return
 
-
+    if ctype.startswith("image/"):
+        st.image(data, caption=fname)
+    elif ctype == "application/pdf":
+        b64 = base64.b64encode(data).decode("utf-8")
+        components.html(
+            f'<iframe src="data:application/pdf;base64,{b64}" width="100%" height="600" style="border:none;"></iframe>',
+            height=620,
+            scrolling=True
+        )
+        st.download_button("Download PDF", data, file_name=fname, mime=ctype)
+    else:
+        st.info(f"Preview not supported for {ctype}.")
+        st.download_button(f"Download {fname}", data, file_name=fname, mime=ctype)

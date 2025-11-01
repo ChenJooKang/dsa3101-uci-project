@@ -1,12 +1,12 @@
 # team.py
 import streamlit as st
 import pandas as pd
+from helpers import get_supervisor_self_team_balances 
 
 def _staff_num(name: str) -> int:
     import re
     m = re.match(r".*?(\d+)$", str(name).strip())
     return int(m.group(1)) if m else 10**9
-
 
 def render(RAW):
     st.header("👥 Team Overview")
@@ -16,39 +16,47 @@ def render(RAW):
         st.info("No records for your team yet.")
         return
 
+    me = st.session_state.get("username", "")
     df["Supervisor"] = df.get("Supervisor", df.get("supervisor_name"))
-    df["Employee"]   = df.get("Employee", df.get("staff_name"))
-    df["Type"]       = df.get("Type", df.get("request_type"))
-    df["status"]     = df.get("status", df.get("approval_status"))
-    df["Earned (h)"] = pd.to_numeric(df.get("Earned (h)"), errors="coerce")
-    df["Used (h)"]   = pd.to_numeric(df.get("Used (h)"),   errors="coerce")
-
-    me = st.session_state.get("username","")
     team = df[df["Supervisor"].astype(str).str.lower() == me.lower()].copy()
     if team.empty:
         st.info("No records for your team yet.")
         return
 
-    team["is_record"] = team["Type"].astype(str).str.contains("record time off", case=False, na=False)
-    team["is_apply"]  = team["Type"].astype(str).str.contains("apply for time off", case=False, na=False)
-    team["ok"]        = team["status"].astype(str).str.lower().eq("approved")
-
-    earned = team[team["is_record"] & team["ok"]].groupby("Employee")["Earned (h)"].sum(min_count=1)
-    used   = team[team["is_apply"]  & team["ok"]].groupby("Employee")["Used (h)"].sum(min_count=1)
-
-    out = pd.DataFrame({"Name": earned.index.union(used.index)}).sort_values("Name")
-    out["Earned Hours"]    = out["Name"].map(earned).fillna(0.0).astype(float)
-    out["Used Hours"]      = out["Name"].map(used).fillna(0.0).astype(float)
-    out["Available Hours"] = (out["Earned Hours"] - out["Used Hours"]).clip(lower=0.0)
-    out["Utilization %"]   = out.apply(
-        lambda r: (r["Used Hours"]/r["Earned Hours"]*100.0) if r["Earned Hours"]>0 else 0.0, axis=1
+    staff_names = (
+        team["staff_name"].dropna().unique().tolist()
+        if "staff_name" in team.columns
+        else team["Employee"].dropna().unique().tolist()
     )
-    out["_order"]          = out["Name"].apply(_staff_num)
-    out = out.sort_values(["_order","Name"]).drop(columns=["_order"]).reset_index(drop=True)
+
+    balances = get_supervisor_self_team_balances(include_breakdown=False)
+    items = balances.get("items") or []
+    balance_map = {it.get("staff_name"): it for it in items}
+    
+    out = pd.DataFrame({"Name": staff_names}).sort_values("Name").reset_index(drop=True)
+
+    def _get(n, k):
+        m = balance_map.get(n) or {}
+        v = m.get(k)
+        try:
+            return float(v) if v is not None else 0.0
+        except Exception:
+            return 0.0
+
+    out["Earned Hours"]    = out["Name"].apply(lambda n: _get(n, "earned_hours"))
+    out["Used Hours"]      = out["Name"].apply(lambda n: _get(n, "used_hours"))
+    out["Available Hours"] = out["Name"].apply(lambda n: _get(n, "claimable_hours"))
+    out["Utilization %"]   = out.apply(
+        lambda r: (r["Used Hours"] / r["Earned Hours"] * 100.0) if r["Earned Hours"] > 0 else 0.0,
+        axis=1,
+    )
+    out["_order"] = out["Name"].apply(_staff_num)
+    out = out.sort_values(["_order", "Name"]).drop(columns=["_order"]).reset_index(drop=True)
 
     st.dataframe(
-        out,
-        use_container_width=True, hide_index=True,
+        out.fillna(0),
+        use_container_width=True,
+        hide_index=True,
         column_config={
             "Name": st.column_config.TextColumn("Employee"),
             "Earned Hours": st.column_config.NumberColumn("Earned (h)", format="%.1f"),

@@ -1,5 +1,5 @@
 # ==================================================
-# Supervisor Portal (works standalone or via combined.py)
+# Supervisor Portal
 # ==================================================
 from __future__ import annotations
 
@@ -86,20 +86,19 @@ def _ensure_base_state():
 
 def _fetch_data() -> pd.DataFrame:
     """
-    Fetch supervisor fullview data from backend.
-    Always return a pandas DataFrame (never a list/dict/None).
+    Fetch supervisor fullview data from backend and normalize.
+    Never return None; always a DataFrame.
     """
     try:
-        data = get_fullview()  # usually returns list[dict]
-        df = normalize_records(data)
-        if df is not None and not df.empty:
+        ver = str(st.session_state.get("sv_data_version", 0))  # cache-buster
+        rows = get_fullview(cache_bust=ver)  # <-- now resilient
+        # Accept both [] and list[dict]
+        df = normalize_records(rows)
+        if df is not None:
             return df
     except Exception as e:
-        print(f"⚠️ _fetch_data error: {e}")
-
-    # Fallback: return an empty DataFrame instead of list
+        st.error(f"Fetch error: {e}")
     return pd.DataFrame()
-
 
 def _render_body():
     RAW = _fetch_data()
@@ -118,8 +117,6 @@ def _render_body():
     )
 
     if nav == "📊 Dashboard":
-        # Call the supervisor dashboard entrypoint
-        # We added an alias `render()` in supervisor_app/dashboard.py
         sv_dashboard.render(RAW)
 
     elif nav == "⏳ Pending Approvals":

@@ -1,11 +1,15 @@
 import datetime 
 from datetime import datetime, timedelta, date, time
-from flask import Flask, jsonify, request, session
+from flask import Flask, jsonify, request, session, send_file
 import pandas as pd
 import mysql.connector
 from mysql.connector import Error
 from dateutil.relativedelta import relativedelta
 from werkzeug.security import check_password_hash
+import base64
+import mimetypes
+from io import BytesIO
+
 
 app = Flask(__name__)
 app.secret_key = 'password123'
@@ -938,7 +942,6 @@ def get_staff_balance(staff_name):
 #         connection.close()
 #         return jsonify({"error": f"Failed to create entry: {str(e)}"}), 500
 
-#  NEW  
 @app.route("/api/staff/<staff_id>/extra_work", methods=["POST"])
 def create_extra_work(staff_id):
     """Create a new extra work/earned hours entry for a staff member"""
@@ -966,7 +969,8 @@ def create_extra_work(staff_id):
         return jsonify({"error": "Database connection failed"}), 500
 
     try:
-        cursor = connection.cursor()
+        # cursor = connection.cursor()
+        cursor = connection.cursor(dictionary=True)
         
         # # Calculate expiry date (3 months from date_earned)
         # date_earned_str = data.get("date_earned")
@@ -989,6 +993,58 @@ def create_extra_work(staff_id):
         #         print(f"DEBUG: Calculated expiry_date = {expiry_date}")
         #     except Exception as e:
         #         print(f"ERROR calculating expiry: {e}")
+        # 1️⃣ Check for existing overlapping entry
+
+
+        # 1️⃣ Check for overlapping entry
+        # overlap_query = """
+        #     SELECT COUNT(*) AS count
+        #     FROM time_off_records
+        #     WHERE staff_name = %s
+        #       AND date_earned = %s
+        #       AND start_time < %s
+        #       AND end_time > %s
+        # """
+        # cursor.execute(
+        #     overlap_query,
+        #     (
+        #         staff_id,
+        #         data["date_earned"],
+        #         data["end_time"],  # new entry's end
+        #         data["start_time"]  # new entry's start
+        #     )
+        # )
+        # if cursor.fetchone()["count"] > 0:
+        #     cursor.close()
+        #     connection.close()
+        #     return jsonify({"ok": False, "error": "An entry already exists for this date/time"}), 400
+# 1️⃣ Check for overlapping entry on the same date
+        overlap_query = """
+            SELECT COUNT(*) AS count
+            FROM time_off_records
+            WHERE staff_name = %s
+            AND date_earned = %s
+            AND (
+                    (start_time < %s AND end_time > %s)  -- overlap condition
+                )
+        """
+        cursor.execute(
+            overlap_query,
+            (
+                staff_id,
+                data["date_earned"],
+                data["end_time"],   # new entry’s end time
+                data["start_time"]  # new entry’s start time
+            )
+        )
+        result = cursor.fetchone()
+        existing_count = result[0] if result and isinstance(result, tuple) else result.get("count", 0)
+
+        if existing_count > 0:
+            cursor.close()
+            connection.close()
+            return jsonify({"ok": False, "error": "You already have an overlapping extra work entry on this date."}), 400
+
 
         date_earned_str = data.get("date_earned")
         expiry_date = None
@@ -1037,6 +1093,16 @@ def create_extra_work(staff_id):
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
 
+        attachment_content = data.get("attachment_content")
+        if attachment_content:
+            try:
+                attachment_content = base64.b64decode(attachment_content)
+            except Exception as e:
+                print(f"ERROR decoding attachment_content: {e}")
+                attachment_content = None
+        else:
+            attachment_content = None
+
         values = (
             datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "Record time off",
@@ -1056,7 +1122,7 @@ def create_extra_work(staff_id):
             start_time,
             end_time,
             data.get("attachment_name"),
-            data.get("attachment_content")
+            attachment_content
         )
 
         cursor.execute(insert_query, values)
@@ -1516,7 +1582,6 @@ def get_staff_notifications(staff_name):
         return jsonify({"error": str(e)}), 500
 # -------------------------------------------------------
 
-# ------ supervisor endpoints ------
 # @app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
 # def approve_request(record_id):
 #     """Approve time-off or extra-work request"""
@@ -1570,17 +1635,6 @@ def get_extra_work_records(staff_id):
     cursor.close()
     conn.close()
     return jsonify(records)
-#NEW
-def _jsonify_rows(rows):
-    out = []
-    for r in rows:
-        d = dict(r)
-        # make dates serializable
-        for k, v in d.items():
-            if isinstance(v, (date, datetime)):
-                d[k] = v.isoformat()
-        out.append(d)
-    return out
 
 #NEW, to fetch approval status for staff timeoff and extra work requests
 @app.route("/api/timeoff/staff/<int:staff_id>", methods=["GET"])
@@ -1603,6 +1657,18 @@ def get_staff_timeoff(staff_id):
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+# ------ supervisor endpoints ------
+def _jsonify_rows(rows):
+    out = []
+    for r in rows:
+        d = dict(r)
+        # make dates serializable
+        for k, v in d.items():
+            if isinstance(v, (date, datetime)):
+                d[k] = v.isoformat()
+        out.append(d)
+    return out
+
 def _get_max_capacity(conn) -> int: #NEW
     cur = conn.cursor(dictionary=True)
     cur.execute("SELECT setting_value FROM global_settings WHERE setting_key='max_staff_day'")
@@ -1619,96 +1685,100 @@ def _daterange(d0: date, d1: date): #NEW
         yield cur
         cur += timedelta(days=1)
 
+'''
 @app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
 def approve_request(record_id):
-    """Approve time-off or extra-work request"""
-    data = request.get_json() or {}
-    supervisor_name = data.get("supervisor_name", "")
-    reason = data.get("reason", None)
+"""Approve time-off or extra-work request"""
+data = request.get_json() or {}
+supervisor_name = data.get("supervisor_name", "")
+reason = data.get("reason", None)
 
-    connection = get_db_connection()
-    if not connection:
-        return jsonify({"error": "Database connection failed"}), 500
+connection = get_db_connection()
+if not connection:
+    return jsonify({"error": "Database connection failed"}), 500
 
-    try:
-        cursor = connection.cursor(dictionary=True)
+try:
+    cursor = connection.cursor(dictionary=True)
 
-        # confirm existence
-        cursor.execute("SELECT staff_name, approval_status FROM time_off_records WHERE id = %s", (record_id,))
-        record = cursor.fetchone()
+    # confirm existence
+    cursor.execute("SELECT staff_name, approval_status FROM time_off_records WHERE id = %s", (record_id,))
+    record = cursor.fetchone()
 
-        if not record:
-            return jsonify({"error": "Record not found"}), 404
-        if record["approval_status"] == "Approved":
-            return jsonify({"message": "Already approved"}), 200
-        cap = _get_max_capacity(conn)
-        days_blocked = []
+    if not record:
+        return jsonify({"error": "Record not found"}), 404
+    if record["approval_status"] == "Approved":
+        return jsonify({"message": "Already approved"}), 200
+    cap = _get_max_capacity(conn)
+    days_blocked = []
 
-        # Check each day; lock overlapping approved rows to avoid races
-        for d in _daterange(s, e):
-            # Lock all approved rows that overlap this day (so competing approvals serialize)
-            cur.execute("""
-                SELECT id
-                FROM time_off_records
-                WHERE approval_status = 'Approved'
-                  AND request_type = 'Apply for time off'
-                  AND start_date <= %s
-                  AND end_date   >= %s
-                FOR UPDATE
-            """, (d, d))
-            approved_rows = cur.fetchall()
-            current_count = len(approved_rows)
+    # Check each day; lock overlapping approved rows to avoid races
+    for d in _daterange(s, e):
+        # Lock all approved rows that overlap this day (so competing approvals serialize)
+        cur.execute("""
+            SELECT id
+            FROM time_off_records
+            WHERE approval_status = 'Approved'
+              AND request_type = 'Apply for time off'
+              AND start_date <= %s
+              AND end_date   >= %s
+            FOR UPDATE
+        """, (d, d))
+        approved_rows = cur.fetchall()
+        current_count = len(approved_rows)
 
-            if current_count >= cap:
-                days_blocked.append(d.isoformat())
+        if current_count >= cap:
+            days_blocked.append(d.isoformat())
 
-        if days_blocked:
-            cur.close()
-            conn.rollback()
-            return jsonify({
-                "error": "Daily capacity reached on one or more dates.",
-                "days_blocked": days_blocked,
-                "capacity": cap
-            }), 409
+    if days_blocked:
+        cur.close()
+        conn.rollback()
+        return jsonify({
+            "error": "Daily capacity reached on one or more dates.",
+            "days_blocked": days_blocked,
+            "capacity": cap
+        }), 409
 
-        # update approval status
-        cursor.execute("""
-            UPDATE time_off_records
-            SET approval_status = 'Approved',
-                approval_flag = 1
-            WHERE id = %s
-        """, (record_id,))
-        connection.commit()
+    # update approval status
+    cursor.execute("""
+        UPDATE time_off_records
+        SET approval_status = 'Approved',
+            approval_flag = 1,
+            supervisor_name = %s,
+            supervisor_email = %s
+        WHERE id = %s
+    """, (supervisor_name, supervisor_email, record_id))
+    connection.commit()
 
-        # log supervisor action
-        log_supervisor_action(
-            record_id=record_id,
-            supervisor_name=supervisor_name,
-            staff_name=staff_name,
-            action_type="Approved",
-            reason=reason,  # <-- stores remarks
-        )
+    # log supervisor action
+    log_supervisor_action(
+        record_id=record_id,
+        supervisor_name=supervisor_name,
+        staff_name=staff_name,
+        action_type="Approved",
+        reason=reason
+    )
+    connection.commit()
 ##        # create notification for staff NEWLY ADDED
 ##        create_notification(
 ##            staff_name=record["staff_name"],
 ##            message=f"Your request #{record_id} has been approved by {supervisor_name}.")
 
-        cursor.close()
-        connection.close()
-        return jsonify({"message": f"Record {record_id} approved successfully"}), 200
+    cursor.close()
+    connection.close()
+    return jsonify({"message": f"Record {record_id} approved successfully"}), 200
 
-    except Error as e:
-        connection.close()
+except Error as e:
+    connection.close()
 
-    try:
-        # create notification for staff NEWLY ADDED
-        create_notification(
-            staff_name=record["staff_name"],
-            message=f"Your request #{record_id} has been approved by {supervisor_name}.")
-    except Exception as e:
-        # If notifications table is absent, don't crash
-        print(f"[WARN] create_notification failed for {record_id}: {e}")
-        return jsonify({"error": str(e)}), 500
+try:
+    # create notification for staff NEWLY ADDED
+    create_notification(
+        staff_name=record["staff_name"],
+        message=f"Your request #{record_id} has been approved by {supervisor_name}.")
+except Exception as e:
+    # If notifications table is absent, don't crash
+    print(f"[WARN] create_notification failed for {record_id}: {e}")
+    return jsonify({"error": str(e)}), 500
 
 
 # @app.route("/api/supervisor/reject/<int:record_id>", methods=["POST"])
@@ -1806,135 +1876,138 @@ def approve_request(record_id):
 #NEW
 @app.route("/api/supervisor/reject/<int:record_id>", methods=["POST"])
 def reject_request(record_id: int):
-    """Reject time-off or extra-work request"""
-    data = request.get_json(silent=True) or {}
-    supervisor_name = (data.get("supervisor_name") or "").strip()
-    reason = (data.get("reason") or "").strip()
+"""Reject time-off or extra-work request"""
+data = request.get_json(silent=True) or {}
+supervisor_name = (data.get("supervisor_name") or "").strip()
+reason = (data.get("reason") or "").strip()
 
-    conn = get_db_connection()
-    if not conn:
-        return jsonify({"error": "Database connection failed"}), 500
+conn = get_db_connection()
+if not conn:
+    return jsonify({"error": "Database connection failed"}), 500
 
-    cursor = None
+cursor = None
+try:
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT staff_name, approval_status FROM time_off_records WHERE id = %s",
+        (record_id,)
+    )
+    rec = cursor.fetchone()
+
+    if not rec:
+        print(f"Record {record_id} not found")
+        return jsonify({"error": "Record not found"}), 404
+
+    if str(rec["approval_status"]).lower() == "rejected":
+        print(f"Record {record_id} already rejected")
+        return jsonify({"message": "Already rejected"}), 200
+
+    # 2. Update approval status
+    cursor.execute("""
+        UPDATE time_off_records
+        SET approval_status = 'Rejected',
+            approval_flag = 0,
+            supervisor_name = %s,
+            supervisor_email = %s
+        WHERE id = %s
+    """, (supervisor_name, supervisor_email, record_id))
+    conn.commit()
+    print(f"Record {record_id} marked as Rejected")
+
+    # 3. Log supervisor action (won’t crash if missing)
     try:
-        cursor = conn.cursor(dictionary=True)
-
-        cursor.execute(
-            "SELECT staff_name, approval_status FROM time_off_records WHERE id = %s",
-            (record_id,)
+        log_supervisor_action(
+            record_id=record_id,
+            supervisor_name=supervisor_name,
+            staff_name=staff_name,
+            action_type="Rejected",
+            reason=reason
         )
-        rec = cursor.fetchone()
-
-        if not rec:
-            print(f"Record {record_id} not found")
-            return jsonify({"error": "Record not found"}), 404
-
-        if str(rec["approval_status"]).lower() == "rejected":
-            print(f"Record {record_id} already rejected")
-            return jsonify({"message": "Already rejected"}), 200
-
-        # 2. Update approval status
-        cursor.execute("""
-            UPDATE time_off_records
-            SET approval_status = 'Rejected',
-                approval_flag = 0
-            WHERE id = %s
-        """, (record_id,))
         conn.commit()
-        print(f"Record {record_id} marked as Rejected")
-
-        # 3. Log supervisor action (won’t crash if missing)
-        try:
-            log_supervisor_action(
-                record_id=record_id,
-                supervisor_name=supervisor_name,
-                staff_name=staff_name,
-                action_type="Rejected",
-                reason=reason,  # <-- stores remarks
-            )
-            print(f"🪶 Logged supervisor action for record {record_id}")
-        except Exception as e:
-            print(f"log_supervisor_action failed: {e}")
-
-        # 4. Notification — disable or wrap safely
-        try:
-            # create_notification(rec["staff_name"], f"Your request #{record_id} was rejected by {supervisor_name}.")
-            pass
-        except Exception as e:
-            print(f"create_notification failed: {e}")
-
-        return jsonify({
-            "message": f"Record {record_id} rejected successfully",
-            "record_id": record_id,
-            "status": "Rejected"
-        }), 200
-
-    except Error as e:
-        print(f"Database error rejecting record {record_id}: {e}")
-        return jsonify({"error": str(e)}), 500
-
+        print(f"🪶 Logged supervisor action for record {record_id}")
     except Exception as e:
-        print(f"Unexpected error rejecting record {record_id}: {e}")
-        return jsonify({"error": "Internal server error"}), 500
+        print(f"log_supervisor_action failed: {e}")
 
-    finally:
-        if cursor:
-            cursor.close()
-        conn.close()
+    # 4. Notification — disable or wrap safely
+    try:
+        # create_notification(rec["staff_name"], f"Your request #{record_id} was rejected by {supervisor_name}.")
+        pass
+    except Exception as e:
+        print(f"create_notification failed: {e}")
+
+    return jsonify({
+        "message": f"Record {record_id} rejected successfully",
+        "record_id": record_id,
+        "status": "Rejected"
+    }), 200
+
+except Error as e:
+    print(f"Database error rejecting record {record_id}: {e}")
+    return jsonify({"error": str(e)}), 500
+
+except Exception as e:
+    print(f"Unexpected error rejecting record {record_id}: {e}")
+    return jsonify({"error": "Internal server error"}), 500
+
+finally:
+    if cursor:
+        cursor.close()
+    conn.close()
 
 @app.route("/api/supervisor/auto_reject", methods=["POST"])
 def auto_reject_pending_requests():
+"""
+Automatically reject requests that are pending for more than 7 days.
+Marks as 'Auto Rejected' and log action.
+"""
+connection = get_db_connection()
+if not connection:
+    return jsonify({"error": "Database connection failed"}), 500
+
+try:
+    cursor = connection.cursor(dictionary=True)
+
+    query = """
+        SELECT id, staff_name, approval_status, created_date
+        FROM time_off_records
+        WHERE approval_status = 'Pending'
+          AND created_date < DATE_SUB(NOW(), INTERVAL 7 DAY)
     """
-    Automatically reject requests that are pending for more than 7 days.
-    Marks as 'Auto Rejected' and log action.
-    """
-    connection = get_db_connection()
-    if not connection:
-        return jsonify({"error": "Database connection failed"}), 500
+    cursor.execute(query)
+    old_pending = cursor.fetchall()
 
-    try:
-        cursor = connection.cursor(dictionary=True)
-
-        query = """
-            SELECT id, staff_name, approval_status, created_date
-            FROM time_off_records
-            WHERE approval_status = 'Pending'
-              AND created_date < DATE_SUB(NOW(), INTERVAL 7 DAY)
-        """
-        cursor.execute(query)
-        old_pending = cursor.fetchall()
-
-        if not old_pending:
-            cursor.close()
-            connection.close()
-            return jsonify({"message": "No pending records older than 7 days."}), 200
-
-        # Update all those records to Auto Rejected
-        cursor.execute("""
-            UPDATE time_off_records
-            SET approval_status = 'Auto Rejected', approval_flag = 0
-            WHERE approval_status = 'Pending'
-              AND created_date < DATE_SUB(NOW(), INTERVAL 7 DAY)
-        """)
-        connection.commit()
-
-        # Log actions
-        for record in old_pending:
-            log_supervisor_action(
-                record_id=record["id"],
-                supervisor_name="System Auto",
-                staff_name=record["staff_name"],
-                action_type="Auto Rejected",
-                reason="Pending >7 days"
-            )
-
+    if not old_pending:
         cursor.close()
         connection.close()
-        return jsonify({"message": f"{len(old_pending)} requests auto-rejected."}), 200
+        return jsonify({"message": "No pending records older than 7 days."}), 200
 
-    except Error as e:
-        connection.close()
-        return jsonify({"error": str(e)}), 500
+    # Update all those records to Auto Rejected
+    cursor.execute("""
+        UPDATE time_off_records
+        SET approval_status = 'Auto Rejected', approval_flag = 0
+        WHERE approval_status = 'Pending'
+          AND created_date < DATE_SUB(NOW(), INTERVAL 7 DAY)
+    """)
+    connection.commit()
+
+    # Log actions
+    for record in old_pending:
+        log_supervisor_action(
+            record_id=record["id"],
+            supervisor_name="System Auto",
+            staff_name=record["staff_name"],
+            action_type="Auto Rejected",
+            reason="Pending >7 days"
+        )
+
+    cursor.close()
+    connection.close()
+    return jsonify({"message": f"{len(old_pending)} requests auto-rejected."}), 200
+
+except Error as e:
+    connection.close()
+    return jsonify({"error": str(e)}), 500
     
 @app.route("/api/supervisor/auto_extend", methods=["POST"])
 def auto_extend_expiring_records():
@@ -2092,8 +2165,206 @@ def auto_extend_expiring_records():
 ##        except Exception:
 ##            pass
 ##        return jsonify({"error": str(e)}), 500
+'''
 
-from datetime import datetime, date, time  # make sure these are imported
+# --- helpers (optional) -------------------------------------------------
+def _get_max_capacity(conn=None) -> int:
+    """
+    Return max staff per day. If you already have this elsewhere, keep your version.
+    Accepts optional conn to re-use transaction; opens its own if None.
+    """
+    opened_here = False
+    if conn is None:
+        conn = get_db_connection()
+        opened_here = True
+        if not conn:
+            return 3  # sensible fallback
+
+    try:
+        cur = conn.cursor(dictionary=True)
+        # Prefer existing table/logic you already use. Fallback to 3 if not found.
+        cur.execute("SELECT setting_value FROM global_settings WHERE setting_key = 'max_staff_day'")
+        row = cur.fetchone()
+        try:
+            val = int(row["setting_value"]) if row and row["setting_value"] is not None else 3
+        except Exception:
+            val = 3
+        cur.close()
+        if opened_here:
+            conn.close()
+        return max(1, val)
+    except Exception:
+        if opened_here and conn:
+            conn.close()
+        return 3
+
+
+def _each_date_inclusive(d0, d1):
+    """Yield date objects inclusive; both inputs may be date/datetime/str/None."""
+    import datetime as dt, pandas as pd
+    s = pd.to_datetime(d0, errors="coerce")
+    e = pd.to_datetime(d1, errors="coerce")
+    if pd.isna(s) or pd.isna(e):
+        return
+    s = s.date()
+    e = e.date()
+    step = dt.timedelta(days=1)
+    d = s
+    while d <= e:
+        yield d
+        d += step
+
+# --- endpoints ----------------------------------------------------------
+
+@app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
+def approve_request(record_id):
+    """Approve time-off or extra-work request with capacity check for applications."""
+    data = request.get_json(silent=True) or {}
+    supervisor_name = (data.get("supervisor_name") or "").strip()
+    reason = (data.get("reason") or "").strip()
+
+    conn = get_db_connection()
+    if not conn:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    cur = None
+    try:
+        cur = conn.cursor(dictionary=True)
+
+        # Lock the target row to serialize competing approvals
+        cur.execute("""
+            SELECT id, staff_name, request_type, approval_status, start_date, end_date
+            FROM time_off_records
+            WHERE id = %s
+            FOR UPDATE
+        """, (record_id,))
+        rec = cur.fetchone()
+        if not rec:
+            return jsonify({"error": "Record not found"}), 404
+
+        if str(rec["approval_status"]).lower() == "approved":
+            return jsonify({"message": "Already approved"}), 200
+
+        # Capacity check ONLY for Apply-for-time-off requests with valid dates
+        if str(rec.get("request_type") or "").lower().startswith("apply"):
+            cap = _get_max_capacity(conn)
+            blocked = []
+            for d in _each_date_inclusive(rec.get("start_date"), rec.get("end_date")):
+                # count already-approved overlapping applications on that day
+                cur.execute("""
+                    SELECT COUNT(*) AS n
+                    FROM time_off_records
+                    WHERE approval_status = 'Approved'
+                      AND request_type = 'Apply for time off'
+                      AND start_date <= %s
+                      AND end_date   >= %s
+                """, (d, d))
+                n = (cur.fetchone() or {}).get("n", 0)
+                if n >= cap:
+                    blocked.append(d.isoformat())
+            if blocked:
+                conn.rollback()
+                return jsonify({
+                    "error": "Daily capacity reached on one or more dates.",
+                    "days_blocked": blocked,
+                    "capacity": cap
+                }), 409
+
+        # Approve
+        cur.execute("""
+            UPDATE time_off_records
+            SET approval_status = 'Approved',
+                approval_flag   = 1
+            WHERE id = %s
+        """, (record_id,))
+        conn.commit()
+
+        # Log action (action_timestamp has DEFAULT CURRENT_TIMESTAMP)
+        try:
+            log_supervisor_action(
+                record_id=record_id,
+                supervisor_name=supervisor_name,
+                staff_name=rec["staff_name"],
+                action_type="Approved",
+                reason=reason
+            )
+        except Exception as e:
+            # non-fatal
+            app.logger.warning(f"log_supervisor_action failed for {record_id}: {e}")
+
+        return jsonify({"message": f"Record {record_id} approved successfully"}), 200
+
+    except Error as e:
+        if conn: conn.rollback()
+        return jsonify({"error": str(e)}), 500
+    finally:
+        try:
+            if cur: cur.close()
+        finally:
+            conn.close()
+
+
+@app.route("/api/supervisor/reject/<int:record_id>", methods=["POST"])
+def reject_request(record_id: int):
+    """Reject time-off or extra-work request."""
+    data = request.get_json(silent=True) or {}
+    supervisor_name = (data.get("supervisor_name") or "").strip()
+    reason = (data.get("reason") or "").strip()
+
+    conn = get_db_connection()
+    if not conn:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    cur = None
+    try:
+        cur = conn.cursor(dictionary=True)
+
+        cur.execute("""
+            SELECT id, staff_name, approval_status
+            FROM time_off_records
+            WHERE id = %s
+            FOR UPDATE
+        """, (record_id,))
+        rec = cur.fetchone()
+        if not rec:
+            return jsonify({"error": "Record not found"}), 404
+
+        if str(rec["approval_status"]).lower() == "rejected":
+            return jsonify({"message": "Already rejected"}), 200
+
+        cur.execute("""
+            UPDATE time_off_records
+            SET approval_status = 'Rejected',
+                approval_flag   = 0
+            WHERE id = %s
+        """, (record_id,))
+        conn.commit()
+
+        try:
+            log_supervisor_action(
+                record_id=record_id,
+                supervisor_name=supervisor_name,
+                staff_name=rec["staff_name"],
+                action_type="Rejected",
+                reason=reason
+            )
+        except Exception as e:
+            app.logger.warning(f"log_supervisor_action failed for {record_id}: {e}")
+
+        return jsonify({
+            "message": f"Record {record_id} rejected successfully",
+            "record_id": record_id,
+            "status": "Rejected"
+        }), 200
+
+    except Error as e:
+        if conn: conn.rollback()
+        return jsonify({"error": str(e)}), 500
+    finally:
+        try:
+            if cur: cur.close()
+        finally:
+            conn.close()
 
 @app.route("/api/supervisor/fullview", methods=["GET"])
 def api_supervisor_fullview():
@@ -2313,13 +2584,26 @@ def api_supervisor_approved():
             pass
         return jsonify({"error": str(e)}), 500
 
-# --- NEW: download/preview a single attachment for a record ---
-@app.route("/api/records/<int:record_id>/attachment", methods=["GET"])
+#NEW
+def _guess_mime_from_magic(data: bytes) -> str | None:
+    # Minimal magic-number sniffing as fallback
+    if len(data) >= 4:
+        h4 = data[:4]
+        if h4.startswith(b"%PDF"):
+            return "application/pdf"
+        if h4 == b"\x89PNG":
+            return "image/png"
+        if h4[:3] == b"\xFF\xD8\xFF":
+            return "image/jpeg"
+        if h4[:3] == b"GIF":
+            return "image/gif"
+        if h4 == b"PK\x03\x04":  # zip container (docx/xlsx/pptx, etc.)
+            # keep octet-stream; browsers don't render these inline anyway
+            return "application/octet-stream"
+    return None
+#NEW
+@app.route("/api/records/<int:record_id>/attachment", methods=["GET", "HEAD"])
 def api_get_attachment(record_id: int):
-    """
-    Streams the attachment for a single record.
-    Returns 404 if there is no attachment.
-    """
     conn = get_db_connection()
     if not conn:
         return jsonify({"error": "Database connection failed"}), 500
@@ -2334,30 +2618,52 @@ def api_get_attachment(record_id: int):
         row = cur.fetchone()
         cur.close(); conn.close()
 
+        print(f"[ATTACH] record_id={record_id} found={bool(row)} has_blob={bool(row and row.get('attachment_content'))}")
+
+        if request.method == "HEAD":
+            # return 200 only if an attachment exists
+            return ("", 200 if row and row.get("attachment_content") else 404)
+
         if not row or not row.get("attachment_content"):
             return jsonify({"error": "No attachment"}), 404
+        
+        name = (row.get("attachment_name") or "attachment").strip() or "attachment"
+        blob = row["attachment_content"]
 
-        name = row.get("attachment_name") or "attachment.bin"
-        data_b64 = row["attachment_content"]
-        import base64
-        try:
-            blob = base64.b64decode(data_b64)
-        except Exception:
-            # if stored raw bytes, not base64
-            blob = data_b64 if isinstance(data_b64, (bytes, bytearray)) else bytes(str(data_b64), "utf-8")
+        # --- Normalize to bytes without double-decoding ---
+        if isinstance(blob, (bytes, bytearray)):
+            data = bytes(blob)
+        else:
+            # Might be base64 stored as TEXT/longtext
+            try:
+                data = base64.b64decode(blob, validate=True)
+            except Exception:
+                # Fallback: treat as utf-8 text bytes (last resort)
+                data = str(blob).encode("utf-8")
 
-        from flask import send_file
-        from io import BytesIO
-        return send_file(
-            BytesIO(blob),
-            as_attachment=True,
+        # --- Pick a mimetype: filename -> magic -> default ---
+        mime = mimetypes.guess_type(name)[0]
+        if not mime:
+            mime = _guess_mime_from_magic(data) or "application/octet-stream"
+
+        # --- Inline vs download ---
+        as_attachment = request.args.get("inline") not in ("1", "true", "yes")
+
+        # Flask 2 vs 3 compatibility for cache disabling
+        kwargs = dict(
+            mimetype=mime,
             download_name=name,
-            mimetype="application/octet-stream",
-            max_age=0,
+            as_attachment=as_attachment,
         )
+        try:
+            return send_file(BytesIO(data), max_age=0, **kwargs)   # Flask ≥3
+        except TypeError:
+            return send_file(BytesIO(data), cache_timeout=0, **kwargs)  # Flask <3
+
     except Exception as e:
         try:
-            if conn and conn.is_connected(): conn.close()
+            if conn and conn.is_connected():
+                conn.close()
         except Exception:
             pass
         return jsonify({"error": str(e)}), 500
@@ -2455,6 +2761,134 @@ def api_get_attachment(record_id: int):
 ##        if conn and conn.is_connected(): conn.close()
 ##        return jsonify({"error": str(e)}), 500
 
+@app.route("/api/supervisor/history", methods=["GET"])
+def supervisor_history():
+    """
+    Build supervisor History from time_off_records (non-Pending),
+    with Actioned At / Status / Remarks taken from the LATEST action
+    in supervisor_action_history for each record (via scalar subqueries).
+
+    Required:
+      supervisor : name or email (matched case-insensitively against supervisor_name OR supervisor_email)
+
+    Optional:
+      type, employee, status, from, to, q  (same semantics as before)
+    """
+    sup = (request.args.get("supervisor") or "").strip()
+    if not sup:
+        return jsonify({"error": "Missing supervisor"}), 400
+
+    type_f   = request.args.get("type")
+    emp_f    = request.args.get("employee")
+    status_f = request.args.get("status")
+    dt_from  = request.args.get("from")
+    dt_to    = request.args.get("to")
+    q        = request.args.get("q")
+
+    conn = get_db_connection()
+    if not conn:
+        return jsonify({"error": "Database connection failed"}), 500
+
+    try:
+        cur = conn.cursor(dictionary=True)
+
+        # Scalar subqueries for latest action on this record (no JOIN needed)
+        latest_ts = """
+            (SELECT sah.action_timestamp
+             FROM supervisor_action_history sah
+             WHERE sah.record_id = tor.id
+               AND sah.action_type IN ('Approved','Rejected','Auto Extended','Auto Rejected','Cancelled')
+             ORDER BY sah.action_timestamp DESC
+             LIMIT 1)
+        """
+        latest_type = """
+            (SELECT sah.action_type
+             FROM supervisor_action_history sah
+             WHERE sah.record_id = tor.id
+               AND sah.action_type IN ('Approved','Rejected','Auto Extended','Auto Rejected','Cancelled')
+             ORDER BY sah.action_timestamp DESC
+             LIMIT 1)
+        """
+        latest_reason = """
+            (SELECT sah.action_reason
+             FROM supervisor_action_history sah
+             WHERE sah.record_id = tor.id
+               AND sah.action_type IN ('Approved','Rejected','Auto Extended','Auto Rejected','Cancelled')
+             ORDER BY sah.action_timestamp DESC
+             LIMIT 1)
+        """
+
+        sql = f"""
+            SELECT
+                tor.id                   AS req_id,
+                tor.staff_name           AS employee,
+                tor.request_type         AS type,
+                tor.leave_description    AS leave_description,
+                tor.start_date           AS from_dt,
+                tor.end_date             AS to_dt,
+                tor.expiry_date          AS expiry,
+                tor.created_date         AS created,
+                {latest_ts}              AS actioned_at,
+                COALESCE({latest_type}, tor.approval_status)  AS status,
+                COALESCE({latest_reason}, '')                  AS supervisor_remarks,
+                tor.attachment_name      AS attachment
+            FROM time_off_records tor
+            WHERE (LOWER(tor.supervisor_name) = LOWER(%s)
+                   OR LOWER(tor.supervisor_email) = LOWER(%s))
+              AND tor.approval_status IS NOT NULL
+              AND tor.approval_status <> 'Pending'
+        """
+        params = [sup, sup]
+
+        # Filters
+        if status_f:
+            sql += f" AND COALESCE({latest_type}, tor.approval_status) = %s"
+            params.append(status_f)
+        if type_f:
+            sql += " AND tor.request_type = %s"
+            params.append(type_f)
+        if emp_f:
+            sql += " AND tor.staff_name = %s"
+            params.append(emp_f)
+        if q:
+            sql += " AND tor.leave_description LIKE %s"
+            params.append(f"%{q}%")
+        if dt_from:
+            sql += f" AND DATE(COALESCE({latest_ts}, tor.created_date)) >= %s"
+            params.append(dt_from)
+        if dt_to:
+            sql += f" AND DATE(COALESCE({latest_ts}, tor.created_date)) <= %s"
+            params.append(dt_to)
+
+        sql += f" ORDER BY COALESCE({latest_ts}, tor.created_date) DESC, tor.id DESC LIMIT 1000"
+
+        cur.execute(sql, tuple(params))
+        rows = cur.fetchall()
+        cur.close(); conn.close()
+
+        # Map to frontend headers
+        out = [{
+            "Req ID": r["req_id"],
+            "Employee": r["employee"],
+            "Type": r["type"],
+            "Leave Description": r["leave_description"] or "",
+            "From": r["from_dt"],
+            "To": r["to_dt"],
+            "Expiry": r["expiry"],
+            "Created": r["created"],
+            "Actioned At": r["actioned_at"],            # true action time (latest)
+            "Status": r["status"],
+            "Supervisor Remarks": r["supervisor_remarks"] or "None",
+            "Attachment": r["attachment"] or "None",
+        } for r in rows]
+
+        return jsonify({"rows": out})
+
+    except Exception as e:
+        try: cur.close()
+        except Exception: pass
+        conn.close()
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/api/supervisor/self/records", methods=["GET"])
 # @role_required('supervisor')
@@ -2503,6 +2937,144 @@ def api_supervisor_self_records():
         except Exception:
             pass
         return jsonify({"error": str(e)}), 500
+
+def _normalize_user_from_session() -> dict:
+    """
+    Return {"username": "...", "role": "...", "email": "..."} from session.
+    Accepts dict, JSON string, or plain username string. Falls back to
+    session["username"]/["role"]/["email"] if present.
+    """
+    import json
+    u = session.get("user")
+    if not u:
+        return {
+            "username": session.get("username"),
+            "role": session.get("role"),
+            "email": session.get("email"),
+        }
+    if isinstance(u, dict):
+        return u
+    if isinstance(u, str):
+        try:
+            parsed = json.loads(u)
+            return parsed if isinstance(parsed, dict) else {"username": u}
+        except Exception:
+            return {"username": u}
+    return {}
+
+def _list_staff_under_supervisor(supervisor_name: str, q_substring: str | None = None) -> list[str]:
+    """
+    Returns distinct staff_name reporting to supervisor_name using time_off_records.supervisor_name.
+    If you have a 'staff' table, switch to that for accuracy.
+    """
+    conn = get_db_connection()
+    if not conn:
+        return []
+    try:
+        cur = conn.cursor()
+        sql = """
+            SELECT DISTINCT staff_name
+            FROM time_off_records
+            WHERE staff_name IS NOT NULL AND staff_name <> ''
+              AND LOWER(supervisor_name) = LOWER(%s)
+        """
+        params = [supervisor_name]
+        if q_substring:
+            sql += " AND LOWER(staff_name) LIKE LOWER(%s)"
+            params.append(f"%{q_substring}%")
+        cur.execute(sql, tuple(params))
+        rows = cur.fetchall()
+        cur.close(); conn.close()
+        return [r[0] for r in rows]
+    except Exception as e:
+        print(f"[WARN] _list_staff_under_supervisor: {e}")
+        try:
+            if conn and conn.is_connected(): conn.close()
+        except Exception:
+            pass
+        return []
+
+def _get_staff_balance_dict(staff_name: str) -> dict:
+    """
+    Call your existing per-staff balance function and coerce Flask Response -> dict.
+    Assumes get_staff_balance(staff_name) exists (FIFO + admin-config expiry).
+    """
+    resp = get_staff_balance(staff_name)
+    if isinstance(resp, tuple):
+        r, code = resp
+        data = r.get_json(silent=True) if hasattr(r, "get_json") else {}
+        return data if code == 200 else {}
+    return resp.get_json(silent=True) if hasattr(resp, "get_json") else {}
+
+def get_admin_expiry_months(default_value: int = 3) -> int:
+    """
+    1) Try DB global_settings(setting_key='expiry_months')
+    2) Fallback to config file written by /api/management/config
+    3) Fallback to ENV EXPIRY_MONTHS
+    4) Default=3
+    """
+    # 1) DB
+    try:
+        conn = get_db_connection()
+        if conn:
+            cur = conn.cursor()
+            cur.execute("""
+                SELECT CAST(setting_value AS UNSIGNED)
+                FROM global_settings
+                WHERE setting_key='expiry_months'
+                LIMIT 1
+            """)
+            row = cur.fetchone()
+            cur.close(); conn.close()
+            if row and row[0] is not None:
+                return max(0, int(row[0]))
+    except Exception:
+        pass
+
+    # 2) config file
+    try:
+        cfg = _load_config_file()
+        if "expiry_months" in cfg:
+            return max(0, int(cfg["expiry_months"]))
+    except Exception:
+        pass
+
+    # 3) ENV
+    try:
+        return max(0, int(os.getenv("EXPIRY_MONTHS", default_value)))
+    except Exception:
+        return default_value
+
+def _add_months(d: date | datetime | None, months: int) -> date | None:
+    if not d: return None
+    if isinstance(d, datetime):
+        d = d.date()
+    if relativedelta:
+        return d + relativedelta(months=months)
+    # naive fallback
+    return d + timedelta(days=30 * months)
+
+@app.route("/api/supervisor/self/team/balances", methods=["GET"])
+def api_supervisor_self_team_balances():
+    sup = (_normalize_user_from_session().get("username")
+           or _normalize_user_from_session().get("email"))
+    if not sup:
+        return jsonify({"error": "Not authenticated"}), 401
+
+    q = (request.args.get("q") or "").strip()
+    include_breakdown = str(request.args.get("include_breakdown") or "false").lower() in ("1","true","yes","y","on")
+
+    staff_names = _list_staff_under_supervisor(sup, q_substring=q)
+    items = []
+    for name in staff_names:
+        data = _get_staff_balance_dict(name) or {}
+        if not include_breakdown:
+            data.pop("fifo_breakdown", None)
+        if data:
+            data["staff_name"] = name
+            items.append(data)
+    return jsonify({"items": items})
+
 
 #########################################
 #   Management Dashboard API Endpoints  #
