@@ -71,7 +71,6 @@ def _portal_logout():
         api_logout()  # best-effort backend logout + local cleanup
     except Exception:
         pass
-    # ensure a clean slate (helpers already reseeded backend_url etc.)
     st.session_state.clear()
     st.session_state["embedded"] = False
     st.success("Signed out.")
@@ -89,15 +88,14 @@ def header():
 def login_panel():
     st.sidebar.subheader("Connect to Backend")
     st.sidebar.text_input(
-        "Backend URL",
-        key="backend_url_sidebar",                               # unique key
-        value=st.session_state.backend_url,
+        "UCI API BASE",
+        key="uci_api_base_sidebar",                               # unique key
+        value=st.session_state.uci_api_base,
         help="e.g., http://localhost:8000",
     )
-    # sync canonical backend_url if edited here
-    v = (st.session_state.get("backend_url_sidebar") or "").strip()
-    if v and v != st.session_state.backend_url:
-        st.session_state.backend_url = v
+    v = (st.session_state.get("uci_api_base_sidebar") or "").strip()
+    if v and v != st.session_state.uci_api_base:
+        st.session_state.uci_api_base = v
 
     st.sidebar.subheader("Login")
     u = st.sidebar.text_input("Username", key="login_username")
@@ -222,7 +220,7 @@ def main():
 
     st.write(
         f"**Signed in:** {st.session_state.get('username') or 'User'}"
-        f" · **Backend:** `{st.session_state.backend_url}`"
+        f" · **Backend:** `{st.session_state.uci_api_base}`"
         f" · **Role:** `{st.session_state.get('role') or 'unknown'}`"
     )
     st.divider()

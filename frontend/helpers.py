@@ -32,7 +32,7 @@ def _ss(k, v):
     return st.session_state[k]
 
 def ensure_state():
-    _ss("backend_url", os.getenv("BACKEND_URL", "http://localhost:8000"))
+    _ss("uci_api_base", os.getenv("UCI_API_BASE", "http://localhost:8000"))
     _ss("http_session", None)
     _ss("logged_in", False)
     _ss("username", None)
@@ -66,7 +66,7 @@ def _get_json_cached(url: str, version: int):
     return r.json()
 
 def api_get_json(path: str):
-    base = st.session_state.backend_url.rstrip("/")
+    base = st.session_state.uci_api_base.rstrip("/")
     ver  = st.session_state["data_version"]
     return _get_json_cached(f"{base}/{path.lstrip('/')}", ver)# =========================================================
 # API helpers
@@ -81,10 +81,10 @@ def _peek(resp: requests.Response, n=160) -> str:
         return ""
 
 def _base() -> str:
-    return (st.session_state.get("backend_url") or "http://localhost:8000").rstrip("/")
+    return (st.session_state.get("uci_api_base") or "http://localhost:8000").rstrip("/")
 
 def api_get(path: str, params: dict | None = None):
-    base = st.session_state.backend_url.rstrip("/")
+    base = st.session_state.uci_api_base.rstrip("/")
     url = f"{base}{path}"
     try:
         r = _http().get(url, params=params or {}, timeout=12, allow_redirects=False)
@@ -126,7 +126,7 @@ def api_post(path: str, data: dict | None = None, **kwargs):
     Accepts both positional dict payload and arbitrary kwargs (e.g. json=...).
     """
     s = _http()
-    backend = st.session_state.get("backend_url", "http://localhost:8000").rstrip("/")
+    backend = st.session_state.get("uci_api_base", "http://localhost:8000").rstrip("/")
     url = f"{backend}{path}"
 
     # allow 'data' to be automatically sent as JSON
@@ -389,7 +389,7 @@ def resolve_role_from_backend() -> str | None:
     """
     Probe several endpoints to detect the logged-in role and normalize it.
     """
-    base = (st.session_state.get("backend_url") or "").rstrip("/")
+    base = (st.session_state.get("uci_api_base") or "").rstrip("/")
     if not base:
         return None
     s = _http()
@@ -415,7 +415,7 @@ def resolve_role_from_backend() -> str | None:
     return None
 
 def api_login(username: str, password: str):
-    base = (st.session_state.get("backend_url") or "").rstrip("/")
+    base = (st.session_state.get("uci_api_base") or "").rstrip("/")
     if not base:
         return False, "Backend URL is empty."
 
@@ -482,7 +482,7 @@ def api_login(username: str, password: str):
 def api_logout():
     """
     Best-effort backend logout + local session cleanup.
-    Keeps backend_url and embedded flag. Re-seeds minimal keys so the app won't break.
+    Keeps uci_api_base and embedded flag. Re-seeds minimal keys so the app won't break.
     """
     base = _base()
     embedded_flag = st.session_state.get("embedded", False)
@@ -503,7 +503,7 @@ def api_logout():
 
     # Clear & reseed
     st.session_state.clear()
-    st.session_state.backend_url = base
+    st.session_state.uci_api_base = base
     st.session_state.http_session = None
     st.session_state.logged_in = False
     st.session_state.username = None
@@ -860,7 +860,7 @@ def to_abs_url(val: str | None) -> str | None:
 #Attachment
 def backend_base_url() -> str:
     # already set by your ensure_state(); this is a safe fallback
-    return st.session_state.get("backend_url", os.getenv("BACKEND_URL", "http://localhost:8000"))
+    return st.session_state.get("uci_api_base", os.getenv("UCI_API_BASE", "http://localhost:8000"))
 
 def attachment_url(record_id: int, inline: bool = True) -> str:
     qs = urlencode({"inline": "1"}) if inline else ""

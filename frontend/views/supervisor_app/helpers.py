@@ -26,7 +26,7 @@ def _ss(k, v):
     return st.session_state[k]
 
 def ensure_state():
-    _ss("backend_url", os.getenv("BACKEND_URL", "http://localhost:8000")) 
+    _ss("uci_api_base", os.getenv("UCI_API_BASE", "http://localhost:8000")) 
     _ss("http_session", None)
     _ss("logged_in", False)
     _ss("username", None)
@@ -60,7 +60,7 @@ def bump_data_version():
 # API helpers 
 # =========================================
 def api_get(path: str, params: dict | None = None):
-    base = st.session_state.backend_url.rstrip("/")
+    base = st.session_state.uci_api_base.rstrip("/")
     try:
         r = _http().get(f"{base}{path}", params=params or {}, timeout=12, allow_redirects=False)
         if r.status_code in (301,302,303,307,308):
@@ -85,7 +85,7 @@ def api_post(path: str, data: dict | None = None, **kwargs):
     Accepts both positional dict payload and arbitrary kwargs (e.g. json=...).
     """
     s = _http()
-    backend = st.session_state.get("backend_url", "http://localhost:8000").rstrip("/")
+    backend = st.session_state.get("uci_api_base", "http://localhost:8000").rstrip("/")
     url = f"{backend}{path}"
 
     # allow 'data' to be automatically sent as JSON
@@ -120,7 +120,7 @@ def resolve_role_from_backend() -> str | None:
     Ask backend for the current session identity and role via /api/auth/whoami.
     Returns 'admin' | 'supervisor' | 'staff' | None.
     """
-    base = (st.session_state.backend_url or "").strip()
+    base = (st.session_state.uci_api_base or "").strip()
     if not base:
         return None
     base = base.rstrip("/")
@@ -138,7 +138,7 @@ def resolve_role_from_backend() -> str | None:
     return None
 
 def api_login(username: str, password: str):
-    base = st.session_state.backend_url.rstrip("/")
+    base = st.session_state.uci_api_base.rstrip("/")
     try:
         r = _http().post(
             f"{base}/login",
@@ -166,9 +166,9 @@ def api_login(username: str, password: str):
 def api_logout():
     """
     Best-effort backend logout + local session cleanup.
-    Keeps backend_url and embedded flag. Re-seeds minimal keys so the UI won't break.
+    Keeps uci_api_base and embedded flag. Re-seeds minimal keys so the UI won't break.
     """
-    base = (st.session_state.get("backend_url") or "http://localhost:8000").rstrip("/")
+    base = (st.session_state.get("uci_api_base") or "http://localhost:8000").rstrip("/")
     embedded_flag = st.session_state.get("embedded", False)
 
     try:
@@ -183,7 +183,7 @@ def api_logout():
 
     # 3) Clear and re-seed minimal keys
     st.session_state.clear()
-    st.session_state.backend_url = base
+    st.session_state.uci_api_base = base
     st.session_state.http_session = None
     st.session_state.logged_in = False
     st.session_state.username = None
@@ -260,7 +260,7 @@ def get_supervisor_staff_records(staff_name: str):
     return api_get(f"/api/supervisor/staff/{staff_name}/records")
 
 def api_patch(path: str, json_body: dict | None = None):
-    base = st.session_state.backend_url.rstrip("/")
+    base = st.session_state.uci_api_base.rstrip("/")
     try:
         r = _http().patch(f"{base}{path}", json=json_body or {}, timeout=12, allow_redirects=False)
         if r.status_code in (301,302,303,307,308):
@@ -512,7 +512,7 @@ def to_abs_url(val: str | None) -> str | None:
     if s.startswith("//"):  
         return "https:" + s
 
-    base = (st.session_state.get("backend_url") or os.getenv("BACKEND_URL") or "http://localhost:8000").rstrip("/")
+    base = (st.session_state.get("uci_api_base") or os.getenv("UCI_API_BASE") or "http://localhost:8000").rstrip("/")
 
     if s.startswith("/"):
         return base + s
@@ -698,7 +698,7 @@ def show_supervisor_notifications(supervisor_username: str):
 #Attachment
 def backend_base_url() -> str:
     # already set by your ensure_state(); this is a safe fallback
-    return st.session_state.get("backend_url", os.getenv("BACKEND_URL", "http://localhost:8000"))
+    return st.session_state.get("uci_api_base", os.getenv("UCI_API_BASE", "http://localhost:8000"))
 
 def attachment_url(record_id: int, inline: bool = True) -> str:
     qs = urlencode({"inline": "1"}) if inline else ""

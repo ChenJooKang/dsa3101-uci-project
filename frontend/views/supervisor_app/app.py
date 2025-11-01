@@ -73,7 +73,7 @@ def _as_df(data) -> pd.DataFrame:
 
 def _ensure_base_state():
     """Seed session keys if missing (safe when embedded)."""
-    _ss("backend_url", "http://localhost:8000")
+    _ss("uci_api_base", "http://localhost:8000")
     _ss("http_session", None)
     _ss("logged_in", False)
     _ss("username", None)
@@ -164,10 +164,10 @@ def main():
     # Sidebar: backend URL + login
     st.sidebar.subheader("🔗 Backend & Login")
 
-    if "backend_url_input" not in st.session_state:
-        st.session_state.backend_url_input = st.session_state.backend_url
+    if "uci_api_base_input" not in st.session_state:
+        st.session_state.uci_api_base_input = st.session_state.uci_api_base
 
-    st.sidebar.text_input("Backend URL", key="backend_url_input")
+    st.sidebar.text_input("UCI API BASE", key="uci_api_base_input")
 
     if not st.session_state.logged_in:
         with st.sidebar.form("login_form"):
@@ -179,7 +179,7 @@ def main():
                 ok, msg = api_login(u, p)
                 if ok:
                     st.sidebar.success(msg)
-                    st.session_state.backend_url = st.session_state.backend_url_input
+                    st.session_state.uci_api_base = st.session_state.uci_api_base
                     st.rerun()
                 else:
                     st.sidebar.error(msg)

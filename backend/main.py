@@ -1325,7 +1325,7 @@ def get_calendar_capacity():
 
 # NEW
 @app.route("/api/staff/<staff_id>/time_off", methods=["POST"])
-def create_time_off(staff_id):
+def create_timeoff(staff_id):
     print(f"\n=== DEBUG: create_time_off called for staff_id={staff_id} ===")
     
     try:
@@ -1657,6 +1657,7 @@ def get_staff_timeoff(staff_id):
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+<<<<<<< HEAD
 # ------ supervisor endpoints ------
 def _jsonify_rows(rows):
     out = []
@@ -1684,6 +1685,8 @@ def _daterange(d0: date, d1: date): #NEW
     while cur <= d1:
         yield cur
         cur += timedelta(days=1)
+=======
+>>>>>>> 6b8aefaf37d2257a4ef59c7ae447ccb3f78db502
 
 '''
 @app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
@@ -1704,6 +1707,7 @@ try:
     cursor.execute("SELECT staff_name, approval_status FROM time_off_records WHERE id = %s", (record_id,))
     record = cursor.fetchone()
 
+<<<<<<< HEAD
     if not record:
         return jsonify({"error": "Record not found"}), 404
     if record["approval_status"] == "Approved":
@@ -1737,6 +1741,12 @@ try:
             "days_blocked": days_blocked,
             "capacity": cap
         }), 409
+=======
+        if not record:
+            return jsonify({"error": "Record not found"}), 404
+        if record["approval_status"] == "Approved":
+            return jsonify({"message": "Already approved"}), 200
+>>>>>>> 6b8aefaf37d2257a4ef59c7ae447ccb3f78db502
 
     # update approval status
     cursor.execute("""
@@ -2072,6 +2082,7 @@ def auto_extend_expiring_records():
         connection.close()
         return jsonify({"error": str(e)}), 500
     
+<<<<<<< HEAD
 ##@app.route("/api/supervisor/fullview", methods=["GET"])
 ##def api_supervisor_fullview():
 ##    """
@@ -2366,16 +2377,22 @@ def reject_request(record_id: int):
         finally:
             conn.close()
 
+=======
+>>>>>>> 6b8aefaf37d2257a4ef59c7ae447ccb3f78db502
 @app.route("/api/supervisor/fullview", methods=["GET"])
 def api_supervisor_fullview():
-    sup = session.get("username")
-    if not sup:
+    """
+    All records visible to THIS supervisor, with optional filters/sort.
+    Returns used/earned hours and attachment metadata for the Pending view.
+    """
+    supervisor_name = session.get("username")
+    if not supervisor_name:
         return jsonify({"error": "Not authenticated"}), 401
 
     status  = (request.args.get("status") or "").strip()
-    staff   = (request.args.get("staff")  or "").strip()
-    sort_by = (request.args.get("sort_by") or "created_date").strip().lower()
-    order   = "DESC" if (request.args.get("order", "desc").lower() == "desc") else "ASC"
+    staff   = (request.args.get("staff") or "").strip()
+    sort_by = (request.args.get("sort_by") or "expiry_date").strip().lower()
+    order   = "DESC" if (request.args.get("order", "asc").lower() == "desc") else "ASC"
 
     sort_map = {
         "created": "created_date", "created_date": "created_date",
@@ -2383,7 +2400,7 @@ def api_supervisor_fullview():
         "expiry": "expiry_date", "expiry_date": "expiry_date",
         "id": "id", "employee": "staff_name", "staff_name": "staff_name"
     }
-    sort_col = sort_map.get(sort_by, "created_date")
+    sort_col = sort_map.get(sort_by, "expiry_date")
 
     conn = get_db_connection()
     if not conn:
@@ -2391,9 +2408,8 @@ def api_supervisor_fullview():
 
     try:
         cur = conn.cursor(dictionary=True)
-
         where = ["supervisor_name = %s"]
-        params = [sup]
+        params = [supervisor_name]
         if status:
             where.append("approval_status = %s"); params.append(status)
         if staff:
@@ -2414,7 +2430,6 @@ def api_supervisor_fullview():
                 expiry_date,
                 hours_earned,
                 hours_to_clear_num,
-
                 -- derived hours for UI
                 CASE WHEN COALESCE(is_application, 0) = 1
                      THEN ABS(COALESCE(hours_to_clear_num, 0))
@@ -2424,113 +2439,63 @@ def api_supervisor_fullview():
                      THEN COALESCE(hours_earned, 0)
                      ELSE NULL
                 END AS earned_hours,
-
                 leave_description,
-
-                -- attachment presence
                 attachment_name,
                 CASE
                     WHEN attachment_content IS NULL OR attachment_content = '' THEN 0
                     ELSE 1
                 END AS has_attachment
-
-                -- NOTE: do NOT select attachment_path (column doesn't exist in your schema)
             FROM time_off_records
             WHERE {" AND ".join(where)}
             ORDER BY {sort_col} {order}
         """
-
         cur.execute(sql, params)
         rows = cur.fetchall()
-        cur.close()
-        conn.close()
+        cur.close(); conn.close()
 
-        def iso_dt(x):
-            if x is None: return None
-            if isinstance(x, datetime): return x.isoformat(sep=" ")
-            if isinstance(x, date):     return x.isoformat()
-            return str(x)
+        # Normalize types for safe JSON
+        def _coerce(r):
+            for k in ("created_date","start_date","end_date","expiry_date"):
+                if k in r and r[k] is not None and hasattr(r[k], "isoformat"):
+                    r[k] = r[k].isoformat()
+            for k in ("hours_earned","hours_to_clear_num","used_hours","earned_hours"):
+                if k in r and r[k] is not None:
+                    r[k] = float(r[k])
+            r["has_attachment"] = bool(r.get("has_attachment", 0))
+            return r
 
-        def hhmm(x):
-            if x is None: return None
-            if isinstance(x, time): return x.strftime("%H:%M")
-            s = str(x)
-            for fmt in ("%H:%M:%S", "%H:%M"):
-                try: return datetime.strptime(s, fmt).strftime("%H:%M")
-                except Exception: pass
-            return None
-
-        out = []
-        for r in rows:
-            # description
-            desc = (r.get("leave_description") or
-                    r.get("reason") or
-                    r.get("duty_description") or
-                    r.get("remarks") or
-                    "")
-
-            req = (r.get("request_type") or "").lower()
-            used_hours = abs(float(r["hours_to_clear_num"])) if ("apply" in req and r.get("hours_to_clear_num") is not None) else None
-            earned_hours = float(r["hours_earned"]) if ("record" in req and r.get("hours_earned") is not None) else None
-
-            # Always expose a streaming URL when an attachment exists
-            att_url = f"/api/records/{r['id']}/attachment" if r.get("has_attachment") else None
-
-            out.append({
-                "id": r.get("id"),
-                "staff_name": r.get("staff_name"),
-                "supervisor_name": r.get("supervisor_name"),
-                "request_type": r.get("request_type"),
-                "approval_status": r.get("approval_status"),
-
-                "created_date": iso_dt(r.get("created_date")),
-                "start_date": iso_dt(r.get("start_date")),
-                "end_date": iso_dt(r.get("end_date")),
-                "expiry_date": iso_dt(r.get("expiry_date")),
-                "start_time": hhmm(r.get("start_time")),
-                "end_time": hhmm(r.get("end_time")),
-
-                "hours_earned": float(r["hours_earned"]) if r.get("hours_earned") is not None else None,
-                "hours_to_clear_num": float(r["hours_to_clear_num"]) if r.get("hours_to_clear_num") is not None else None,
-
-                "used_hours": used_hours,
-                "earned_hours": earned_hours,
-
-                "leave_description": str(desc).strip(),
-                "attachment_name": r.get("attachment_name"),
-                "has_attachment": bool(r.get("has_attachment", 0)),
-                "attachment_url": att_url,     # <-- frontend uses this
-            })
-
-        return jsonify(out), 200
+        return jsonify([_coerce(dict(x)) for x in rows])
 
     except Exception as e:
         try:
             if conn and conn.is_connected(): conn.close()
         except Exception:
             pass
-        return jsonify({"error": "internal error", "detail": str(e)}), 500
+        return jsonify({"error": str(e)}), 500
 
-@app.route("/api/supervisor/approved", methods=["GET"])
+@app.route("/api/supervisor/approved", methods=["GET"]) #NEWLY ADDED
 # @role_required('supervisor')
-def api_supervisor_approved():
+def api_supervisor_approved_from_log():
     """
-    Returns APPROVED 'Apply for time off' records for the logged-in supervisor's team,
-    filtered to those that OVERLAP the provided date window (?start=YYYY-MM-DD&end=YYYY-MM-DD).
-
-    Output columns match what the frontend expects:
-      id, staff_name, supervisor_name, request_type, approval_status,
-      start_date, end_date, hours_to_clear_num AS hours_to_clear
+    Approved time-offs for supervisor calendar, derived from supervisor_action_history.
+    - Uses the *latest* action per record_id; includes only those whose latest is 'Approved'
+    - Joins time_off_records to get start_date/end_date/request_type, etc.
+    - Optional ?start=YYYY-MM-DD & ?end=YYYY-MM-DD to limit to a window
+    Response: list[dict] with keys: record_id, staff_name, supervisor_name, request_type,
+              start_date, end_date, created_date, is_self (bool)
     """
-    # who is logged in
-    supervisor_name = session.get("username")
-    if not supervisor_name:
+    sup = session.get("username")
+    if not sup:
         return jsonify({"error": "Not authenticated"}), 401
 
-    start = (request.args.get("start") or "").strip()
-    end   = (request.args.get("end") or "").strip()
-    if not start or not end:
-        return jsonify({"error": "Missing start/end"}), 400
+    def _parse(d):
+        try:  # accept 'YYYY-MM-DD'
+            return datetime.fromisoformat(d).date()
+        except Exception:
+            return None
+
+    start_q = _parse(request.args.get("start", ""))
+    end_q   = _parse(request.args.get("end", ""))
 
     conn = get_db_connection()
     if not conn:
@@ -2539,42 +2504,71 @@ def api_supervisor_approved():
     try:
         cur = conn.cursor(dictionary=True)
 
-        # Only return rows we can draw on a calendar:
-        # - approved (case-insensitive)
-        # - request_type == 'Apply for time off'  (ignore "Record time off" rows with NULL dates)
-        # - non-NULL dates
-        # - overlap filter: start_date <= :end AND end_date >= :start
-        # - belong to this supervisor (exact match)
+        # NOTE: adjust column names if your history table uses different ones.
+        # We assume supervisor_action_history has: id (PK, monotonic), record_id, supervisor_name, staff_name,
+        # action_type, action_reason, old_expiry_date, new_expiry_date, created_at (optional).
         sql = """
+            /* latest action per record_id */
+            WITH latest AS (
+                SELECT sah.record_id, MAX(sah.id) AS max_id
+                FROM supervisor_action_history sah
+                GROUP BY sah.record_id
+            )
             SELECT
-                id,
-                staff_name,
-                supervisor_name,
-                request_type,
-                approval_status,
-                start_date,
-                end_date,
-                hours_to_clear_num AS hours_to_clear
-            FROM time_off_records
-            WHERE LOWER(approval_status) = 'approved'
-              AND request_type = 'Apply for time off'
-              AND start_date IS NOT NULL
-              AND end_date   IS NOT NULL
-              AND start_date <= %s
-              AND end_date   >= %s
-              AND supervisor_name = %s
-            ORDER BY start_date, end_date, id
+                sah.record_id,
+                sah.supervisor_name,
+                sah.staff_name,
+                sah.action_type,
+                sah.action_reason,
+                sah.old_expiry_date,
+                sah.new_expiry_date,
+                tor.request_type,
+                tor.start_date,
+                tor.end_date,
+                tor.created_date
+            FROM supervisor_action_history sah
+            JOIN latest l
+              ON l.max_id = sah.id
+            JOIN time_off_records tor
+              ON tor.id = sah.record_id
+            WHERE LOWER(sah.action_type) = 'approved'
         """
-        params = (end, start, supervisor_name)
 
-        # Optional: quick debug so you can see what the session is
-        # print(f"[api_supervisor_approved] user={supervisor_name} start={start} end={end}")
+        params = []
 
-        cur.execute(sql, params)
-        rows = cur.fetchall()
-        cur.close()
-        conn.close()
-        return jsonify(rows)
+        # optional date-window overlap (using tor.start_date/end_date)
+        if start_q and end_q:
+            sql += """
+              AND (
+                    (tor.start_date BETWEEN %s AND %s)
+                 OR (tor.end_date   BETWEEN %s AND %s)
+                 OR (tor.start_date <= %s AND tor.end_date >= %s)
+              )
+            """
+            params += [start_q, end_q, start_q, end_q, start_q, end_q]
+
+        # If you only want the *logged-in supervisor's* approvals, uncomment:
+        sql += " AND LOWER(sah.supervisor_name) = LOWER(%s)"
+        params += [sup]
+
+        sql += " ORDER BY COALESCE(CAST(tor.start_date AS DATETIME), tor.created_date) DESC, sah.record_id DESC"
+
+        cur.execute(sql, tuple(params))
+        rows = cur.fetchall() or []
+        cur.close(); conn.close()
+
+        # tag is_self and ensure ISO date strings
+        out = []
+        for r in rows:
+            rr = dict(r)
+            rr["is_self"] = (str(rr.get("staff_name") or "").strip().lower() == sup.strip().lower())
+            for k in ("created_date", "start_date", "end_date", "old_expiry_date", "new_expiry_date"):
+                v = rr.get(k)
+                if hasattr(v, "isoformat"):
+                    rr[k] = v.isoformat()
+            out.append(rr)
+
+        return jsonify(out), 200
 
     except Exception as e:
         try:
@@ -3842,10 +3836,8 @@ def get_lot_breakdown():
       - Active & Non-Expired   → view=active
       - Historical (Expired)   → view=historical
 
-    Uses time_off_records table.
-    Dynamically computes:
-      - expiry_date = date_earned + expiry_months (from global_settings)
-      - hours_used = cumulative_balance - balance_after_claim
+    Expiry date is computed dynamically using the Admin config value 'expiry_months'
+    from the global_settings table.
     """
 
     view = request.args.get("view", "active").lower()
@@ -3853,54 +3845,47 @@ def get_lot_breakdown():
     cursor = conn.cursor(dictionary=True)
 
     try:
-        
+        # Dynamically fetch expiry configuration from global_settings
         expiry_months = get_admin_config_value("expiry_months")
 
+        # Safety check: if the admin config doesn’t exist, stop with error
         if expiry_months is None:
             return jsonify({
                 "error": "Missing configuration: expiry_months not found in global_settings."
             }), 500
 
+        # Fetch relevant base data
         cursor.execute("""
             SELECT 
                 staff_name,
-                cumulative_balance,
-                balance_after_claim,
+                hours_used,
+                remaining_hours AS hours_remaining,
                 hours_earned,
                 date_earned
-            FROM time_off_records
-            WHERE request_type = 'Record time off'
-              AND date_earned IS NOT NULL;
+            FROM earned_claim_status;
         """)
         all_records = cursor.fetchall()
 
-        today = datetime.today().date()
         results = []
+        today = datetime.today().date()
 
-        
         for r in all_records:
-            # Normalize date_earned
+            # Ensure proper date_earned parsing
             date_earned = r["date_earned"]
             if isinstance(date_earned, datetime):
                 date_earned = date_earned.date()
 
-            # Compute expiry
+            # Compute expiry date dynamically using admin-configured months
             expiry_date = date_earned + relativedelta(months=expiry_months)
             days_to_expire = (expiry_date - today).days
             expiry_status = "Expired" if expiry_date < today else "Active"
 
-            # Compute usage
-            cumulative_balance = float(r["cumulative_balance"] or 0)
-            balance_after_claim = float(r["balance_after_claim"] or 0)
-            hours_used = cumulative_balance - balance_after_claim
-            hours_remaining = balance_after_claim  
-
             record = {
                 "staff_name": r["staff_name"],
-                "hours_used": round(hours_used, 2),
-                "hours_remaining": round(hours_remaining, 2),
-                "hours_earned": round(float(r["hours_earned"] or 0), 2),
-                "expiry_date": expiry_date.strftime("%Y-%m-%d"),
+                "hours_used": float(r["hours_used"]) if r["hours_used"] else 0,
+                "hours_remaining": float(r["hours_remaining"]) if r["hours_remaining"] else 0,
+                "hours_earned": float(r["hours_earned"]) if r["hours_earned"] else 0,
+                "expiry_date": expiry_date.isoformat(),
                 "expiry_status": expiry_status,
                 "days_to_expire": max(days_to_expire, 0)
             }
@@ -3911,6 +3896,7 @@ def get_lot_breakdown():
             elif view == "historical" and expiry_status == "Expired":
                 results.append(record)
 
+        # Sort by expiry date
         results.sort(
             key=lambda x: x["expiry_date"],
             reverse=(view == "historical")
@@ -3925,6 +3911,7 @@ def get_lot_breakdown():
     finally:
         cursor.close()
         conn.close()
+
 
 @app.route("/api/management/overview", methods=["GET"])
 def get_management_overview():
@@ -4016,7 +4003,6 @@ def admin_settings():
     try:
         if request.method == 'POST':
             data = request.get_json()
-
             if not data:
                 return jsonify({"error": "No data provided"}), 400
 
@@ -4026,16 +4012,10 @@ def admin_settings():
             notify_days = data.get('notify_days')
 
             try:
-                # Use an "UPDATE" query to save each setting
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
-                            (min_hours, 'min_hours'))
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
-                            (max_staff_day, 'max_staff_day'))
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
-                            (expiry_months, 'expiry_months'))
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
-                            (notify_days, 'notify_days'))
-                # Apply all the queries
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (min_hours, 'min_hours'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (max_staff_day, 'max_staff_day'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (expiry_months, 'expiry_months'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (notify_days, 'notify_days'))
                 conn.commit()
                 flash('Settings updated successfully!', 'success')
             except Error as e:
@@ -4043,27 +4023,21 @@ def admin_settings():
             finally:
                 cursor.close()
                 conn.close()
-            
+
         elif request.method == 'GET':
-            #Select all the settings and values from table
             cursor.execute("SELECT setting_key, setting_value FROM global_settings")
-            #Executes select query and returns a list of tuples
-            settings_list = cursor.fetchall()
-            # Ensure that the table actually had data
-            if not settings_list:
+            settings_rows = cursor.fetchall()
+            if not settings_rows:
                 return jsonify({"error": "No settings found or settings not defined yet"}), 400
-            # Convert the list of tuples into dict, but note that this only works if it's tuples of 2
-            settings_dict = dict(settings_list)
-            return jsonify(settings_dict)
-            cursor.close()
-            conn.close()
+
+            settings_dict = {row["setting_key"]: row["setting_value"] for row in settings_rows}
+            return jsonify(settings_dict), 200
 
     except Error as e:
         conn.close()
         return jsonify({"error": str(e)}), 500
-    
-    return jsonify({'message':'executed without error'
-    }), 200
+
+    return jsonify({'message': 'executed without error'}), 200
 
 def get_admin_config_value(key):
     """
@@ -4087,6 +4061,7 @@ def get_admin_config_value(key):
         except ValueError:
             return val
     return None
+
 
 
 if __name__ == "__main__":
