@@ -1,7 +1,8 @@
 # dashboard.py
+
 import streamlit as st
 import pandas as pd
-from datetime import date as _date
+from datetime import date, datetime, timedelta
 import requests
 from urllib.parse import quote as _q
 from streamlit_autorefresh import st_autorefresh
@@ -98,7 +99,8 @@ def show_dashboard_tab(staff_id: int):
 
     if notifications:
         for n in notifications:
-            created_at = datetime.fromisoformat(n["created_at"]).strftime("%Y-%m-%d %H:%M")
+            # created_at = datetime.fromisoformat(n["created_at"]).strftime("%Y-%m-%d %H:%M")
+            created_at = datetime.strptime(n["created_at"], "%a, %d %b %Y %H:%M:%S %Z").strftime("%Y-%m-%d %H:%M")
             notif_container.markdown(f"- **{created_at}** — {n['message']}")
     else:
         notif_container.info("No new notifications.")

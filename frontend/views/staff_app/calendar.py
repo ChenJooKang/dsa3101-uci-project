@@ -196,6 +196,19 @@ def show_calendar_tab(_unused_staff_id: int = 0):
     show_actions_fragment(_unused_staff_id, selected_date)
 
 # Create a new fragment function for the actions section
+# @st.fragment
+# def show_actions_fragment(_unused_staff_id: int, selected_date):
+#     st.subheader("✏️ Actions")
+#     action = st.selectbox(
+#         "Choose an action for this date",
+#         ["— Pick an action —", "Record Extra Work", "Apply for Time Off"],
+#         key="selected_action"
+#     )
+#     if action == "Record Extra Work":
+#         extra_work_form(_unused_staff_id, selected_date)
+#     elif action == "Apply for Time Off":
+#         time_off_form(_unused_staff_id, selected_date)
+    
 @st.fragment
 def show_actions_fragment(_unused_staff_id: int, selected_date):
     st.subheader("✏️ Actions")
@@ -204,8 +217,19 @@ def show_actions_fragment(_unused_staff_id: int, selected_date):
         ["— Pick an action —", "Record Extra Work", "Apply for Time Off"],
         key="selected_action"
     )
+
+    today = date.today()
+
     if action == "Record Extra Work":
+        # Restrict selected_date to today or earlier
+        if selected_date > today:
+            st.warning("⚠️ Cannot record extra work for a future date.")
+            return
         extra_work_form(_unused_staff_id, selected_date)
+
     elif action == "Apply for Time Off":
+        # Restrict selected_date to today or later
+        if selected_date < today:
+            st.warning("⚠️ Cannot apply for time off for a past date.")
+            return
         time_off_form(_unused_staff_id, selected_date)
-    
