@@ -2093,22 +2093,18 @@ def auto_extend_expiring_records():
 ##            pass
 ##        return jsonify({"error": str(e)}), 500
 
-from decimal import Decimal
+from datetime import datetime, date, time  # make sure these are imported
 
 @app.route("/api/supervisor/fullview", methods=["GET"])
 def api_supervisor_fullview():
-    """
-    All records visible to THIS supervisor, with optional filters/sort.
-    Returns used/earned hours and attachment metadata for the Pending view.
-    """
-    supervisor_name = session.get("username")
-    if not supervisor_name:
+    sup = session.get("username")
+    if not sup:
         return jsonify({"error": "Not authenticated"}), 401
 
     status  = (request.args.get("status") or "").strip()
-    staff   = (request.args.get("staff") or "").strip()
-    sort_by = (request.args.get("sort_by") or "expiry_date").strip().lower()
-    order   = "DESC" if (request.args.get("order", "asc").lower() == "desc") else "ASC"
+    staff   = (request.args.get("staff")  or "").strip()
+    sort_by = (request.args.get("sort_by") or "created_date").strip().lower()
+    order   = "DESC" if (request.args.get("order", "desc").lower() == "desc") else "ASC"
 
     sort_map = {
         "created": "created_date", "created_date": "created_date",
@@ -2116,7 +2112,7 @@ def api_supervisor_fullview():
         "expiry": "expiry_date", "expiry_date": "expiry_date",
         "id": "id", "employee": "staff_name", "staff_name": "staff_name"
     }
-    sort_col = sort_map.get(sort_by, "expiry_date")
+    sort_col = sort_map.get(sort_by, "created_date")
 
     conn = get_db_connection()
     if not conn:
@@ -2126,13 +2122,12 @@ def api_supervisor_fullview():
         cur = conn.cursor(dictionary=True)
 
         where = ["supervisor_name = %s"]
-        params = [supervisor_name]
+        params = [sup]
         if status:
             where.append("approval_status = %s"); params.append(status)
         if staff:
             where.append("LOWER(staff_name) = LOWER(%s)"); params.append(staff)
 
-        # TIP: compute days_to_expiry in SQL as an INT (avoids timedelta in Python)
         sql = f"""
             SELECT
                 id,
@@ -2146,9 +2141,10 @@ def api_supervisor_fullview():
                 start_time,
                 end_time,
                 expiry_date,
-                DATEDIFF(expiry_date, CURDATE()) AS days_to_expiry,
                 hours_earned,
                 hours_to_clear_num,
+
+                -- derived hours for UI
                 CASE WHEN COALESCE(is_application, 0) = 1
                      THEN ABS(COALESCE(hours_to_clear_num, 0))
                      ELSE NULL
@@ -2157,64 +2153,92 @@ def api_supervisor_fullview():
                      THEN COALESCE(hours_earned, 0)
                      ELSE NULL
                 END AS earned_hours,
+
                 leave_description,
+
+                -- attachment presence
                 attachment_name,
                 CASE
                     WHEN attachment_content IS NULL OR attachment_content = '' THEN 0
                     ELSE 1
                 END AS has_attachment
+
+                -- NOTE: do NOT select attachment_path (column doesn't exist in your schema)
             FROM time_off_records
             WHERE {" AND ".join(where)}
             ORDER BY {sort_col} {order}
         """
+
         cur.execute(sql, params)
         rows = cur.fetchall()
         cur.close()
         conn.close()
 
-        # ---- JSON-safe coercion -------------------------------------------------
-        def _json_safe(v):
-            if v is None:
-                return None
-            # dates / datetimes
-            if isinstance(v, (datetime, date)):
-                return v.isoformat()
-            # timedeltas → number of days (or seconds if you prefer)
-            if isinstance(v, timedelta):
-                return v.days
-            # decimals → float
-            if isinstance(v, Decimal):
-                return float(v)
-            # anything else stays
-            return v
+        def iso_dt(x):
+            if x is None: return None
+            if isinstance(x, datetime): return x.isoformat(sep=" ")
+            if isinstance(x, date):     return x.isoformat()
+            return str(x)
 
-        def _coerce_row(r: dict) -> dict:
-            out = {}
-            for k, v in r.items():
-                out[k] = _json_safe(v)
-            # normalize booleans/nums explicitly
-            out["has_attachment"] = bool(out.get("has_attachment", 0))
-            # ensure numeric types are numbers (not strings)
-            for k in ("hours_earned","hours_to_clear_num","used_hours","earned_hours","days_to_expiry"):
-                if k in out and out[k] is not None:
-                    try:
-                        out[k] = float(out[k]) if k != "days_to_expiry" else int(out[k])
-                    except Exception:
-                        pass
-            return out
-        # -------------------------------------------------------------------------
+        def hhmm(x):
+            if x is None: return None
+            if isinstance(x, time): return x.strftime("%H:%M")
+            s = str(x)
+            for fmt in ("%H:%M:%S", "%H:%M"):
+                try: return datetime.strptime(s, fmt).strftime("%H:%M")
+                except Exception: pass
+            return None
 
-        return jsonify([_coerce_row(dict(x)) for x in rows])
+        out = []
+        for r in rows:
+            # description
+            desc = (r.get("leave_description") or
+                    r.get("reason") or
+                    r.get("duty_description") or
+                    r.get("remarks") or
+                    "")
+
+            req = (r.get("request_type") or "").lower()
+            used_hours = abs(float(r["hours_to_clear_num"])) if ("apply" in req and r.get("hours_to_clear_num") is not None) else None
+            earned_hours = float(r["hours_earned"]) if ("record" in req and r.get("hours_earned") is not None) else None
+
+            # Always expose a streaming URL when an attachment exists
+            att_url = f"/api/records/{r['id']}/attachment" if r.get("has_attachment") else None
+
+            out.append({
+                "id": r.get("id"),
+                "staff_name": r.get("staff_name"),
+                "supervisor_name": r.get("supervisor_name"),
+                "request_type": r.get("request_type"),
+                "approval_status": r.get("approval_status"),
+
+                "created_date": iso_dt(r.get("created_date")),
+                "start_date": iso_dt(r.get("start_date")),
+                "end_date": iso_dt(r.get("end_date")),
+                "expiry_date": iso_dt(r.get("expiry_date")),
+                "start_time": hhmm(r.get("start_time")),
+                "end_time": hhmm(r.get("end_time")),
+
+                "hours_earned": float(r["hours_earned"]) if r.get("hours_earned") is not None else None,
+                "hours_to_clear_num": float(r["hours_to_clear_num"]) if r.get("hours_to_clear_num") is not None else None,
+
+                "used_hours": used_hours,
+                "earned_hours": earned_hours,
+
+                "leave_description": str(desc).strip(),
+                "attachment_name": r.get("attachment_name"),
+                "has_attachment": bool(r.get("has_attachment", 0)),
+                "attachment_url": att_url,     # <-- frontend uses this
+            })
+
+        return jsonify(out), 200
 
     except Exception as e:
         try:
-            if conn and conn.is_connected():
-                conn.close()
+            if conn and conn.is_connected(): conn.close()
         except Exception:
             pass
-        app.logger.exception("fullview failed")
         return jsonify({"error": "internal error", "detail": str(e)}), 500
-
 
 @app.route("/api/supervisor/approved", methods=["GET"])
 # @role_required('supervisor')
@@ -3246,8 +3270,10 @@ def get_lot_breakdown():
       - Active & Non-Expired   → view=active
       - Historical (Expired)   → view=historical
 
-    Expiry date is computed dynamically using the Admin config value 'expiry_months'
-    from the global_settings table.
+    Uses time_off_records table.
+    Dynamically computes:
+      - expiry_date = date_earned + expiry_months (from global_settings)
+      - hours_used = cumulative_balance - balance_after_claim
     """
 
     view = request.args.get("view", "active").lower()
@@ -3255,47 +3281,54 @@ def get_lot_breakdown():
     cursor = conn.cursor(dictionary=True)
 
     try:
-        # Dynamically fetch expiry configuration from global_settings
+        
         expiry_months = get_admin_config_value("expiry_months")
 
-        # Safety check: if the admin config doesn’t exist, stop with error
         if expiry_months is None:
             return jsonify({
                 "error": "Missing configuration: expiry_months not found in global_settings."
             }), 500
 
-        # Fetch relevant base data
         cursor.execute("""
             SELECT 
                 staff_name,
-                hours_used,
-                remaining_hours AS hours_remaining,
+                cumulative_balance,
+                balance_after_claim,
                 hours_earned,
                 date_earned
-            FROM earned_claim_status;
+            FROM time_off_records
+            WHERE request_type = 'Record time off'
+              AND date_earned IS NOT NULL;
         """)
         all_records = cursor.fetchall()
 
-        results = []
         today = datetime.today().date()
+        results = []
 
+        
         for r in all_records:
-            # Ensure proper date_earned parsing
+            # Normalize date_earned
             date_earned = r["date_earned"]
             if isinstance(date_earned, datetime):
                 date_earned = date_earned.date()
 
-            # Compute expiry date dynamically using admin-configured months
+            # Compute expiry
             expiry_date = date_earned + relativedelta(months=expiry_months)
             days_to_expire = (expiry_date - today).days
             expiry_status = "Expired" if expiry_date < today else "Active"
 
+            # Compute usage
+            cumulative_balance = float(r["cumulative_balance"] or 0)
+            balance_after_claim = float(r["balance_after_claim"] or 0)
+            hours_used = cumulative_balance - balance_after_claim
+            hours_remaining = balance_after_claim  
+
             record = {
                 "staff_name": r["staff_name"],
-                "hours_used": float(r["hours_used"]) if r["hours_used"] else 0,
-                "hours_remaining": float(r["hours_remaining"]) if r["hours_remaining"] else 0,
-                "hours_earned": float(r["hours_earned"]) if r["hours_earned"] else 0,
-                "expiry_date": expiry_date.isoformat(),
+                "hours_used": round(hours_used, 2),
+                "hours_remaining": round(hours_remaining, 2),
+                "hours_earned": round(float(r["hours_earned"] or 0), 2),
+                "expiry_date": expiry_date.strftime("%Y-%m-%d"),
                 "expiry_status": expiry_status,
                 "days_to_expire": max(days_to_expire, 0)
             }
@@ -3306,7 +3339,6 @@ def get_lot_breakdown():
             elif view == "historical" and expiry_status == "Expired":
                 results.append(record)
 
-        # Sort by expiry date
         results.sort(
             key=lambda x: x["expiry_date"],
             reverse=(view == "historical")
@@ -3321,7 +3353,6 @@ def get_lot_breakdown():
     finally:
         cursor.close()
         conn.close()
-
 
 @app.route("/api/management/overview", methods=["GET"])
 def get_management_overview():

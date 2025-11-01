@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 import requests
 import pandas as pd
 import streamlit as st
+from typing import Tuple
 
 # Default display format (falls back if no fmt is given)
 try:
@@ -497,38 +498,6 @@ def logout_and_rerun():
 # =========================================================
 # Common utilities
 # =========================================================
-def to_abs_url(val: str | None) -> str | None:
-    if not val:
-        return None
-    s = str(val).strip()
-    if s.lower().startswith(("http://", "https://")):
-        return s
-    if s.startswith("//"):
-        return "https:" + s
-
-    base = _base()
-    if s.startswith("/"):
-        return base + s
-
-    s_norm = s.replace("\\", "/").lstrip("./")
-    if s_norm.startswith("uploads/"):
-        return f"{base}/static/{s_norm}"
-    if s_norm.startswith("static/"):
-        return f"{base}/{s_norm}"
-    return f"{base}/static/{s_norm}"
-
-def fetch_attachment(att_url: str):
-    base = _base()
-    if str(att_url).startswith(("http://", "https://")):
-        url = str(att_url)
-    elif str(att_url).startswith("/"):
-        url = base + str(att_url)
-    else:
-        url = f"{base}/{att_url}"
-    r = _http().get(url, timeout=20)
-    r.raise_for_status()
-    return r.content, urlparse(url).path.rsplit("/", 1)[-1] or "attachment", r.headers.get("Content-Type", "application/octet-stream")
-
 def fetch_fullview_df() -> pd.DataFrame:
     """
     Fetch supervisor full view data (all staff requests) and return as a DataFrame.
@@ -780,3 +749,122 @@ def get_admin_config_value() -> dict:
         "notify_days":   _i(data.get("notify_days", 14), 14),
     }
 
+#Attachment
+def _backend_base() -> str:
+    base = (st.session_state.get("backend_url") or os.getenv("BACKEND_URL") or "http://localhost:8000").strip()
+    if base and not base.startswith(("http://","https://")):
+        base = "http://" + base
+    return base.rstrip("/")
+
+def _filename_from_cd(content_disposition: str | None, default: str = "attachment") -> str:
+    """
+    Parse Content-Disposition to extract filename if provided.
+    """
+    try:
+        if not content_disposition:
+            return default
+        # e.g. attachment; filename="file.pdf"
+        m = re.search(r'filename\*?=(?:UTF-8\'\')?"?([^\";]+)"?', content_disposition, re.IGNORECASE)
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
+    return default
+
+def _guess_mime_from_name(name: str | None) -> str:
+    name = (name or "").lower()
+    if name.endswith(".pdf"):  return "application/pdf"
+    if name.endswith(".png"):  return "image/png"
+    if name.endswith(".jpg") or name.endswith(".jpeg"): return "image/jpeg"
+    if name.endswith(".gif"):  return "image/gif"
+    if name.endswith(".docx"): return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    if name.endswith(".txt"):  return "text/plain"
+    return "application/octet-stream"
+
+def to_abs_url(val: str | None) -> str | None:
+    """
+    Resolve app-relative asset URLs against backend base.
+    """
+    if not val:
+        return None
+    s = val.strip()
+    if s.startswith(("http://","https://")):
+        return s
+    base = _backend_base()
+    if s.startswith("/"):
+        return base + s
+    # common static conventions
+    if s.startswith("static/"):
+        return f"{base}/{s}"
+    if s.startswith("uploads/"):
+        return f"{base}/static/{s}"
+    # otherwise treat as path under backend
+    return f"{base}/{s}"
+
+def fetch_attachment(src) -> Tuple[bytes, str, str]:
+    """
+    Fetch attachment bytes for a record.
+
+    Accepts:
+      - int / numeric string  -> uses /api/records/<id>/attachment
+      - str URL or relative path
+      - dict/row with keys: id, attachment_url/attachment_path, attachment_name
+
+    Returns: (raw_bytes, filename, mime_type)
+    Raises: requests.HTTPError or generic Exception on failure
+    """
+    base = _backend_base()
+
+    # 1) If we were handed a dict/row, pick the best source
+    att_name = None
+    if isinstance(src, dict):
+        att_name = (src.get("attachment_name") or "").strip() or None
+        # prefer explicit URL/path if provided
+        path = src.get("attachment_url") or src.get("attachment_path")
+        if path:
+            url = _to_abs_url(str(path))
+        else:
+            # fallback to record id
+            rid = src.get("id") or src.get("record_id")
+            if rid is None:
+                raise ValueError("No attachment_url/path or id found in row for fetch_attachment().")
+            url = f"{base}/api/records/{int(rid)}/attachment"
+    else:
+        # 2) Primitive types
+        if isinstance(src, int) or (isinstance(src, str) and src.strip().isdigit()):
+            url = f"{base}/api/records/{int(src)}/attachment"
+        elif isinstance(src, str):
+            url = _to_abs_url(src)
+        else:
+            raise TypeError("Unsupported src type for fetch_attachment().")
+
+    # 3) Fetch using shared HTTP session (preserves auth cookies)
+    sess = _http()
+    r = sess.get(url, timeout=30, stream=True)
+    r.raise_for_status()
+
+    # 4) Derive filename and mime
+    cd = r.headers.get("Content-Disposition")
+    fname = _filename_from_cd(cd, default=(att_name or "attachment"))
+    # sanitize fallback if server didn't provide
+    if not fname or fname.strip() in ("", "attachment"):
+        # try to use path tail
+        try:
+            tail = urlparse(url).path.rsplit("/", 1)[-1]
+            if tail and tail != "attachment":
+                fname = tail
+        except Exception:
+            pass
+    # ensure an extension if we can infer
+    mime = r.headers.get("Content-Type") or _guess_mime_from_name(fname)
+    if not fname or "." not in fname:
+        # best-effort extension from mime
+        if "pdf" in (mime or ""):
+            fname = (fname or "attachment") + ".pdf"
+        elif (mime or "").startswith("image/"):
+            ext = (mime or "").split("/", 1)[-1] or "bin"
+            fname = (fname or "attachment") + f".{ext}"
+
+    # 5) Return bytes
+    content = r.content  # `stream=True` but we still read all; good for small docs
+    return content, fname, mime
