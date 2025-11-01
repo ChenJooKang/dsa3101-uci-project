@@ -978,17 +978,34 @@ def create_extra_work(staff_id):
         #         print(f"DEBUG: Calculated expiry_date = {expiry_date}")
         #     except Exception as e:
         #         print(f"ERROR calculating expiry: {e}")
+        # date_earned_str = data.get("date_earned")
+        # expiry_date = None
+        # if date_earned_str:
+        #     try:
+        #         date_earned_dt = datetime.strptime(date_earned_str, "%Y-%m-%d")
+        #         expiry_months = get_admin_config_value('expiry_months')
+        #         print(f"DEBUG: expiry_months from config = {expiry_months}")
+        #         expiry_date = (date_earned_dt + timedelta(days=days_to_expire)).strftime("%Y-%m-%d")
+        #         print(f"DEBUG: Calculated expiry_date = {expiry_date}")
+        #     except Exception as e:
+        #         print(f"ERROR calculating expiry: {e}")
+
         date_earned_str = data.get("date_earned")
         expiry_date = None
         if date_earned_str:
             try:
                 date_earned_dt = datetime.strptime(date_earned_str, "%Y-%m-%d")
-                expiry_months = get_admin_config_value('expiry_months')
-                print(f"DEBUG: expiry_months from config = {expiry_months}")
-                expiry_date = (date_earned_dt + timedelta(days=days_to_expire)).strftime("%Y-%m-%d")
-                print(f"DEBUG: Calculated expiry_date = {expiry_date}")
+                
+                # Get months from config table in DB
+                expiry_months = get_admin_config_value('expiry_months')  # should return an int
+                
+                # Add months properly
+                expiry_dt = date_earned_dt + relativedelta(months=int(expiry_months))
+                expiry_date = expiry_dt.strftime("%Y-%m-%d")
+                print(f"DEBUG: Calculated expiry_date = {expiry_date} (months={expiry_months})")
             except Exception as e:
                 print(f"ERROR calculating expiry: {e}")
+
 
          
         # Convert time strings to proper format for MySQL - DO THIS BEFORE values tuple

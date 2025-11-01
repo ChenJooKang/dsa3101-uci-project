@@ -296,6 +296,7 @@ def _twelve_hour_end_picker_capped(
 def extra_work_form(staff_id: int, selected_date=None):
     st.markdown("### Record Extra Work")
 
+
     # Time pickers
     start_t = _twelve_hour_picker("Start time", default_h=18, default_m=0, default_period="PM", key_prefix="ew_start")
     end_t   = _twelve_hour_picker("End time", default_h=20, default_m=0, default_period="PM", key_prefix="ew_end")
@@ -323,14 +324,35 @@ def extra_work_form(staff_id: int, selected_date=None):
             file_content_b64 = base64.b64encode(file_bytes).decode("utf-8")
 
         # Supervisor selection
+        # sup_list = get_staff_supervisors()
+        # labels = [
+        #     f"{s['supervisor_name']} ({s['supervisor_email']})" if s.get("supervisor_email") else s["supervisor_name"]
+        #     for s in sup_list
+        # ] or ["— No supervisors found —"]
+        # choice = st.selectbox("Supervisor", labels, key="sup_rec")
+        # selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
+
+        # Supervisor selection
         sup_list = get_staff_supervisors()
         labels = [
             f"{s['supervisor_name']} ({s['supervisor_email']})" if s.get("supervisor_email") else s["supervisor_name"]
             for s in sup_list
-        ] or ["— No supervisors found —"]
-        choice = st.selectbox("Supervisor", labels, key="sup_rec")
-        selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
-        
+        ]
+
+        # Handle empty supervisor list
+        if not labels:
+            labels = ["— No supervisors found —"]
+            default_index = 0
+        else:
+            # Choose the first non-blank supervisor
+            default_index = next((i for i, s in enumerate(labels) if s.strip() and s != "— No supervisors found —"), 0)
+
+        # Selectbox with auto-selected option
+        choice = st.selectbox("Supervisor", labels, index=default_index, key="sup_rec")
+
+        # Get selected supervisor data
+        selected_sup = sup_list[default_index] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
+
         # Submit button now checks session_state.confirm_submit
         submitted = st.form_submit_button(
             "Submit Extra Work Record", 
@@ -366,13 +388,6 @@ def extra_work_form(staff_id: int, selected_date=None):
             st.session_state.cal_rev += 1
 
         st.rerun()
-
-##### --- frontend can show this??? for the above
-# for rec in records:
-#     st.write(f"Hours: {rec['hours_earned']}")
-#     if rec['attachment_path']:
-#         st.download_button("Download attachment", open(rec['attachment_path'], "rb").read(), file_name=os.path.basename(rec['attachment_path']))
-# ####
 
 
 def time_off_form(staff_id: int, selected_date=None):
@@ -460,14 +475,38 @@ def time_off_form(staff_id: int, selected_date=None):
 
     # Supervisor selection + reason INSIDE form
     with st.form("timeoff_form", clear_on_submit=False):
+
+
+        # sup_list = get_staff_supervisors()
+        # labels = [
+        #     (f"{s['supervisor_name']} ({s['supervisor_email']})"
+        #      if s.get('supervisor_email') else s['supervisor_name'])
+        #     for s in sup_list
+        # ] or ["— No supervisors found —"]
+        # choice = st.selectbox("Supervisor", labels, key="sup_app")
+        # selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
+
+        # Supervisor selection
         sup_list = get_staff_supervisors()
         labels = [
-            (f"{s['supervisor_name']} ({s['supervisor_email']})"
-             if s.get('supervisor_email') else s['supervisor_name'])
+            f"{s['supervisor_name']} ({s['supervisor_email']})" if s.get("supervisor_email") else s["supervisor_name"]
             for s in sup_list
-        ] or ["— No supervisors found —"]
-        choice = st.selectbox("Supervisor", labels, key="sup_app")
-        selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
+        ]
+
+        # Handle empty supervisor list
+        if not labels:
+            labels = ["— No supervisors found —"]
+            default_index = 0
+        else:
+            # Choose the first non-blank supervisor
+            default_index = next((i for i, s in enumerate(labels) if s.strip() and s != "— No supervisors found —"), 0)
+
+        # Selectbox with auto-selected option
+        choice = st.selectbox("Supervisor", labels, index=default_index, key="sup_rec")
+
+        # Get selected supervisor data
+        selected_sup = sup_list[default_index] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
+
 
         reason = st.text_input("Reason (optional)", key="reason_app")
 
