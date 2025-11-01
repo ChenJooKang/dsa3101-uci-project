@@ -8,6 +8,7 @@ import base64
 from datetime import datetime
 from views.staff_app.helpers import within_working_hours, DATE_FMT, set_notice, show_notice
 from views.staff_app.data import create_extra_work, create_timeoff, get_balance, get_staff_supervisors, get_calendar_capacity, send_extra_work
+import requests
 
 # Backend endpoints needed (to be integrated into data.py): 
 # - POST /api/staff/{id}/extra_work
@@ -295,6 +296,19 @@ def _twelve_hour_end_picker_capped(
 
 def extra_work_form(staff_id: int, selected_date=None):
     st.markdown("### Record Extra Work")
+    # Display message if exists
+    # if "flash_msg" in st.session_state:
+    #     msg = st.session_state.pop("flash_msg")  # show once, then remove
+    #     if msg["type"] == "error":
+    #         st.error(msg["text"])
+    #     elif msg["type"] == "success":
+    #         st.success(msg["text"])
+    if "flash_msg" in st.session_state:
+        msg = st.session_state.pop("flash_msg")  # remove after showing once
+        icon = "✅" if msg["type"] == "success" else "❌"
+        st.toast(msg["text"], icon=icon)
+    
+
 
 
     # Time pickers
@@ -377,17 +391,50 @@ def extra_work_form(staff_id: int, selected_date=None):
             "attachment_content": file_content_b64,
         }
 
-        # Send to backend
-        res = create_extra_work(payload)
-  # make sure this sends JSON to Flask
+        print("DEBUG — Payload keys:", payload.keys())
+        print("DEBUG — attachment_name =", payload.get("attachment_name"))
+        print("DEBUG — attachment_content length =", len(payload.get("attachment_content") or ""))
+        
+#         url = f"http://localhost:8000/api/staff/{staff_id}/extra_work"
+#         res = requests.post(url, json=payload)
+#         return res.json()
+
+#         # Send to backend
+#         res = create_extra_work(payload)
+#   # make sure this sends JSON to Flask
+#         # if res.get("ok") is False:
+#         #     msg = res.get("message") or res.get("error") or "Failed to record."
+#         #     st.error(f"{msg}", icon="❌")
+#         # else:
+#         #     st.toast(f"{res.get('message', 'Submitted successfully!')}", icon="✅")
+#         #     st.session_state.cal_rev += 1
+
+#         # st.rerun()
+#         if res.get("ok") is False:
+#             msg = res.get("message") or res.get("error") or "Failed to record."
+#             st.session_state["flash_msg"] = {"type": "error", "text": msg}
+#         else:
+#             st.session_state["flash_msg"] = {"type": "success", "text": res.get("message", "Submitted successfully!")}
+#             st.session_state.cal_rev += 1
+
+#         st.rerun()
+        # Send to backend API
+        url = f"http://localhost:8000/api/staff/{staff_id}/extra_work"
+        try:
+            res = requests.post(url, json=payload, timeout=10).json()
+        except Exception as e:
+            st.session_state["flash_msg"] = {"type": "error", "text": f"API request failed: {e}"}
+            st.rerun()
+
         if res.get("ok") is False:
             msg = res.get("message") or res.get("error") or "Failed to record."
-            st.toast(f"{msg}", icon="❌")
+            st.session_state["flash_msg"] = {"type": "error", "text": msg}
         else:
-            st.toast(f"{res.get('message', 'Submitted successfully!')}", icon="✅")
+            st.session_state["flash_msg"] = {"type": "success", "text": res.get("message", "Submitted successfully!")}
             st.session_state.cal_rev += 1
 
         st.rerun()
+
 
 
 def time_off_form(staff_id: int, selected_date=None):
