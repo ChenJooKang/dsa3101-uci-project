@@ -62,18 +62,40 @@ def _base() -> str:
     return (st.session_state.get("backend_url") or "http://localhost:8000").rstrip("/")
 
 def api_get(path: str, params: dict | None = None):
+    base = st.session_state.backend_url.rstrip("/")
+    url = f"{base}{path}"
     try:
-        r = _http().get(f"{_base()}{path}", params=params or {}, timeout=12, allow_redirects=False)
-        if r.status_code in (301, 302, 303, 307, 308):
-            st.error(f"GET {path} redirected — authentication required.")
+        r = _http().get(url, params=params or {}, timeout=12, allow_redirects=False)
+
+        # If not OK, surface the backend body so we can see the real error
+        if not (200 <= r.status_code < 300):
+            body = (r.text or "").strip()
+            ctype = (r.headers.get("Content-Type","") or "").lower()
+            # try to parse JSON if possible for nicer display
+            try:
+                payload = r.json() if "json" in ctype and body else {"raw": body[:1000]}
+            except Exception:
+                payload = {"raw": body[:1000]}
+            st.error(f"API GET {path} failed: {r.status_code} {r.reason}")
+            st.write(payload)  # 👈 show detail
             return None
-        r.raise_for_status()
-        if not _is_json(r):
-            st.error(f"GET {path} returned non-JSON ({r.headers.get('Content-Type')}). First bytes:\n{_peek(r)}")
+
+        # OK case: insist on JSON, but be forgiving if server sets a weird content-type
+        t = (r.text or "").strip()
+        if not t:
+            return {}
+        if "json" in (r.headers.get("Content-Type","") or "").lower():
+            return r.json()
+        # Best effort: sometimes dev servers send text/html with JSON content
+        try:
+            return r.json()
+        except Exception:
+            st.warning(f"GET {path} returned non-JSON content-type; showing raw text.")
+            st.code(t)
             return None
-        return r.json() if r.text.strip() else {}
+
     except requests.RequestException as e:
-        st.error(f"API GET {path} failed: {e}")
+        st.error(f"API GET {path} network error: {e}")
         return None
 
 def api_post(path: str, json_body: dict | None = None):

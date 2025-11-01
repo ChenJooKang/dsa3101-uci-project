@@ -1999,6 +1999,102 @@ def auto_extend_expiring_records():
         connection.close()
         return jsonify({"error": str(e)}), 500
     
+##@app.route("/api/supervisor/fullview", methods=["GET"])
+##def api_supervisor_fullview():
+##    """
+##    All records visible to THIS supervisor, with optional filters/sort.
+##    Returns used/earned hours and attachment metadata for the Pending view.
+##    """
+##    supervisor_name = session.get("username")
+##    if not supervisor_name:
+##        return jsonify({"error": "Not authenticated"}), 401
+##
+##    status  = (request.args.get("status") or "").strip()
+##    staff   = (request.args.get("staff") or "").strip()
+##    sort_by = (request.args.get("sort_by") or "expiry_date").strip().lower()
+##    order   = "DESC" if (request.args.get("order", "asc").lower() == "desc") else "ASC"
+##
+##    sort_map = {
+##        "created": "created_date", "created_date": "created_date",
+##        "from": "start_date", "to": "end_date",
+##        "expiry": "expiry_date", "expiry_date": "expiry_date",
+##        "id": "id", "employee": "staff_name", "staff_name": "staff_name"
+##    }
+##    sort_col = sort_map.get(sort_by, "expiry_date")
+##
+##    conn = get_db_connection()
+##    if not conn:
+##        return jsonify({"error": "Database connection failed"}), 500
+##
+##    try:
+##        cur = conn.cursor(dictionary=True)
+##        where = ["supervisor_name = %s"]
+##        params = [supervisor_name]
+##        if status:
+##            where.append("approval_status = %s"); params.append(status)
+##        if staff:
+##            where.append("LOWER(staff_name) = LOWER(%s)"); params.append(staff)
+##
+##        sql = f"""
+##            SELECT
+##                id,
+##                staff_name,
+##                supervisor_name,
+##                request_type,
+##                approval_status,
+##                created_date,
+##                start_date,
+##                end_date,
+##                start_time,
+##                end_time,
+##                expiry_date,
+##                hours_earned,
+##                hours_to_clear_num,
+##                -- derived hours for UI
+##                CASE WHEN COALESCE(is_application, 0) = 1
+##                     THEN ABS(COALESCE(hours_to_clear_num, 0))
+##                     ELSE NULL
+##                END AS used_hours,
+##                CASE WHEN COALESCE(is_application, 0) = 0
+##                     THEN COALESCE(hours_earned, 0)
+##                     ELSE NULL
+##                END AS earned_hours,
+##                leave_description,
+##                attachment_name,
+##                CASE
+##                    WHEN attachment_content IS NULL OR attachment_content = '' THEN 0
+##                    ELSE 1
+##                END AS has_attachment
+##            FROM time_off_records
+##            WHERE {" AND ".join(where)}
+##            ORDER BY {sort_col} {order}
+##        """
+##        cur.execute(sql, params)
+##        rows = cur.fetchall()
+##        cur.close(); conn.close()
+##
+##        # Normalize types for safe JSON
+##        def _coerce(r):
+##            for k in ("created_date","start_date","end_date","expiry_date"):
+##                if k in r and r[k] is not None and hasattr(r[k], "isoformat"):
+##                    r[k] = r[k].isoformat()
+##            for k in ("hours_earned","hours_to_clear_num","used_hours","earned_hours"):
+##                if k in r and r[k] is not None:
+##                    r[k] = float(r[k])
+##            r["has_attachment"] = bool(r.get("has_attachment", 0))
+##            return r
+##
+##        return jsonify([_coerce(dict(x)) for x in rows])
+##
+##    except Exception as e:
+##        try:
+##            if conn and conn.is_connected(): conn.close()
+##        except Exception:
+##            pass
+##        return jsonify({"error": str(e)}), 500
+
+from decimal import Decimal
+
 @app.route("/api/supervisor/fullview", methods=["GET"])
 def api_supervisor_fullview():
     """
@@ -2028,6 +2124,7 @@ def api_supervisor_fullview():
 
     try:
         cur = conn.cursor(dictionary=True)
+
         where = ["supervisor_name = %s"]
         params = [supervisor_name]
         if status:
@@ -2035,6 +2132,7 @@ def api_supervisor_fullview():
         if staff:
             where.append("LOWER(staff_name) = LOWER(%s)"); params.append(staff)
 
+        # TIP: compute days_to_expiry in SQL as an INT (avoids timedelta in Python)
         sql = f"""
             SELECT
                 id,
@@ -2048,9 +2146,9 @@ def api_supervisor_fullview():
                 start_time,
                 end_time,
                 expiry_date,
+                DATEDIFF(expiry_date, CURDATE()) AS days_to_expiry,
                 hours_earned,
                 hours_to_clear_num,
-                -- derived hours for UI
                 CASE WHEN COALESCE(is_application, 0) = 1
                      THEN ABS(COALESCE(hours_to_clear_num, 0))
                      ELSE NULL
@@ -2071,27 +2169,52 @@ def api_supervisor_fullview():
         """
         cur.execute(sql, params)
         rows = cur.fetchall()
-        cur.close(); conn.close()
+        cur.close()
+        conn.close()
 
-        # Normalize types for safe JSON
-        def _coerce(r):
-            for k in ("created_date","start_date","end_date","expiry_date"):
-                if k in r and r[k] is not None and hasattr(r[k], "isoformat"):
-                    r[k] = r[k].isoformat()
-            for k in ("hours_earned","hours_to_clear_num","used_hours","earned_hours"):
-                if k in r and r[k] is not None:
-                    r[k] = float(r[k])
-            r["has_attachment"] = bool(r.get("has_attachment", 0))
-            return r
+        # ---- JSON-safe coercion -------------------------------------------------
+        def _json_safe(v):
+            if v is None:
+                return None
+            # dates / datetimes
+            if isinstance(v, (datetime, date)):
+                return v.isoformat()
+            # timedeltas → number of days (or seconds if you prefer)
+            if isinstance(v, timedelta):
+                return v.days
+            # decimals → float
+            if isinstance(v, Decimal):
+                return float(v)
+            # anything else stays
+            return v
 
-        return jsonify([_coerce(dict(x)) for x in rows])
+        def _coerce_row(r: dict) -> dict:
+            out = {}
+            for k, v in r.items():
+                out[k] = _json_safe(v)
+            # normalize booleans/nums explicitly
+            out["has_attachment"] = bool(out.get("has_attachment", 0))
+            # ensure numeric types are numbers (not strings)
+            for k in ("hours_earned","hours_to_clear_num","used_hours","earned_hours","days_to_expiry"):
+                if k in out and out[k] is not None:
+                    try:
+                        out[k] = float(out[k]) if k != "days_to_expiry" else int(out[k])
+                    except Exception:
+                        pass
+            return out
+        # -------------------------------------------------------------------------
+
+        return jsonify([_coerce_row(dict(x)) for x in rows])
 
     except Exception as e:
         try:
-            if conn and conn.is_connected(): conn.close()
+            if conn and conn.is_connected():
+                conn.close()
         except Exception:
             pass
-        return jsonify({"error": str(e)}), 500
+        app.logger.exception("fullview failed")
+        return jsonify({"error": "internal error", "detail": str(e)}), 500
+
 
 @app.route("/api/supervisor/approved", methods=["GET"])
 # @role_required('supervisor')

@@ -100,9 +100,11 @@ def _fetch_data() -> pd.DataFrame:
     # Fallback: return an empty DataFrame instead of list
     return pd.DataFrame()
 
+
 def _render_body():
     RAW = _fetch_data()
-
+    RAW = RAW.copy()
+    RAW = RAW.where(pd.notna(RAW), None)
     # right before your tab switch (or immediately after computing `nav`)
     intent = st.session_state.pop("nav_intent", None)
     if intent == "pending":

@@ -82,6 +82,19 @@ def _ok_msg(resp: Any) -> Tuple[bool, str]:
         return True, str(resp.get("message", "Done"))
     return True, "Done"
 
+def _is_missing(x) -> bool:
+    if x is None:
+        return True
+    try:
+        if pd.isna(x):  # catches pd.NA / NaN / NaT
+            return True
+    except Exception:
+        pass
+    return isinstance(x, str) and x.strip() == ""
+
+def _safe_text(x, default="—") -> str:
+    return default if _is_missing(x) else str(x).strip()
+
 def _norm_cols(df_in: pd.DataFrame) -> pd.DataFrame:
     """Shape incoming RAW from /api/supervisor/fullview into a stable schema."""
     if df_in is None or df_in.empty:
@@ -186,7 +199,7 @@ def render(RAW: pd.DataFrame, TEAM=None):
     def _card(r: pd.Series, idx: int):
         rid      = r.get("id")
         title    = f"{r.get('staff_name') or '—'} — {str(r.get('request_type') or '—').capitalize()}"
-        reason   = r.get("leave_description") or "—"
+        reason = _safe_text(r.get("leave_description"), "—")
         start_d  = _safe_date(r.get("start_date"))
         end_d    = _safe_date(r.get("end_date"))
         created  = _safe_date(r.get("created_date"))
