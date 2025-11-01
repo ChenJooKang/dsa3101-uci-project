@@ -8,10 +8,40 @@ import pandas as pd
 from datetime import date
 
 from helpers import (
-    api_login, api_logout, get_fullview, normalize_records, _ss, logout_and_rerun
+    api_get, api_login, api_logout, get_fullview, normalize_records, _ss, logout_and_rerun
 )
 
-from supervisor_app import dashboard as sv_dashboard, pending as sv_pending, team as sv_team, calendar_view as sv_cal,history as sv_history,supervisor_own as sv_own
+# --- SAFE IMPORTS for sibling modules (no __init__.py needed) ---
+try:
+    # When imported as views.supervisor_app.app (combined portal)
+    from views.supervisor_app import (
+        dashboard as sv_dashboard,
+        pending as sv_pending,
+        team as sv_team,
+        calendar_view as sv_cal,
+        history as sv_history,
+        supervisor_own as sv_own,
+    )
+except Exception:
+    # Fallback when running app.py directly
+    import importlib.util, os, sys
+    _DIR = os.path.dirname(__file__)
+    if _DIR not in sys.path:
+        sys.path.insert(0, _DIR)
+
+    def _load(mod_name: str):
+        p = os.path.join(_DIR, f"{mod_name}.py")
+        spec = importlib.util.spec_from_file_location(mod_name, p)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)  # type: ignore
+        return mod
+
+    sv_dashboard   = _load("dashboard")
+    sv_pending     = _load("pending")
+    sv_team        = _load("team")
+    sv_cal         = _load("calendar_view")
+    sv_history     = _load("history")
+    sv_own         = _load("supervisor_own")
 
 
 def _logout_and_rerun():
@@ -21,7 +51,25 @@ def _logout_and_rerun():
         pass
     st.success("✅ You have logged out.")
     st.rerun()
-
+    
+def _as_df(data) -> pd.DataFrame:
+    """Coerce API output (list/dict/None) into a DataFrame."""
+    if data is None:
+        return pd.DataFrame()
+    if isinstance(data, pd.DataFrame):
+        return data
+    if isinstance(data, dict):
+        return pd.DataFrame([data])
+    if isinstance(data, list):
+        # Prefer your project-wide normalizer if items are dict-like
+        if data and isinstance(data[0], dict):
+            try:
+                return normalize_records(data)
+            except Exception:
+                return pd.DataFrame(data)
+        # fallback for list of scalars
+        return pd.DataFrame({"value": data})
+    return pd.DataFrame()
 
 def _ensure_base_state():
     """Seed session keys if missing (safe when embedded)."""
@@ -36,20 +84,29 @@ def _ensure_base_state():
     _ss("cal_ref", date.today())
     _ss("max_off_per_day", 2)
 
-
 def _fetch_data() -> pd.DataFrame:
-    """Fetch + normalize supervisor fullview data."""
+    """
+    Fetch supervisor fullview data from backend.
+    Always return a pandas DataFrame (never a list/dict/None).
+    """
     try:
-        raw_rows = get_fullview() or []
+        data = get_fullview()  # usually returns list[dict]
+        df = normalize_records(data)
+        if df is not None and not df.empty:
+            return df
     except Exception as e:
-        st.error(f"❌ Failed to fetch data from backend: {e}")
-        raw_rows = []
-    df = normalize_records(raw_rows)
-    return df if isinstance(df, pd.DataFrame) else pd.DataFrame()
+        print(f"⚠️ _fetch_data error: {e}")
 
+    # Fallback: return an empty DataFrame instead of list
+    return pd.DataFrame()
 
 def _render_body():
     RAW = _fetch_data()
+
+    # right before your tab switch (or immediately after computing `nav`)
+    intent = st.session_state.pop("nav_intent", None)
+    if intent == "pending":
+        nav = "⏳ Pending Approvals"  # make sure this matches your actual tab label
 
     st.title("Supervisor Portal")
     nav = st.segmented_control(

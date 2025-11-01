@@ -1,8 +1,9 @@
-# supervisor_own.py 
+# views/supervisor_app/supervisor_own.py
+from __future__ import annotations
 import pandas as pd
 import streamlit as st
 from helpers import (
-    api_get, normalize_records, to_abs_url, fmt1,
+    api_get, normalize_records, fmt1,
     fetch_fullview_df, build_team_list
 )
 
@@ -50,10 +51,14 @@ def render(RAW: pd.DataFrame, TEAM=None):
     candidates = derive_candidates(user)
     picked = next((emp_lut.get(c.lower()) for c in candidates if c.lower() in emp_lut), user)
 
+    # Fetch only the supervisor's own records
     payload = api_get("/api/supervisor/self/records")
     rows = _extract_list(payload)
     mine = normalize_records(rows)
 
+    # -----------------------------
+    # KPI Metrics
+    # -----------------------------
     if not mine.empty:
         m = mine.copy()
         lower = m["status"].astype(str).str.lower()
@@ -76,49 +81,56 @@ def render(RAW: pd.DataFrame, TEAM=None):
     st.caption(f"Utilization: {util:.1f}%")
     st.progress(min(max(util / 100.0, 0.0), 1.0))
 
+    # -----------------------------
+    # Time-Off Records Table
+    # -----------------------------
     st.subheader("📁 Time-Off Records")
 
     if mine.empty:
         st.caption("No records found.")
         return
 
-    att_aliases = ["attachment_url", "attachment", "file_url", "file_path", "document_url"]
-    for a in att_aliases:
-        if a in mine.columns:
-            mine["Attachment"] = mine[a].apply(to_abs_url)
-            break
-    else:
-        mine["Attachment"] = None
+    # Include attachment_name column if exists
+    if "attachment_name" not in mine.columns:
+        mine["attachment_name"] = pd.NA
 
+    mine["Attachment"] = mine["attachment_name"].fillna("").replace("", "None")
+
+    # Human-readable Status
     mine["Status"] = mine["status"].astype(str).str.title().replace({
         "Approved": "✅ Approved",
         "Pending": "⏳ Pending",
         "Rejected": "❌ Rejected",
-        "Cancelled": "🚫 Cancelled"
+        "Cancelled": "🚫 Cancelled",
+        "Auto Rejected": "⚙️ Auto Rejected"
     })
 
+    # Order columns
     show_cols = [
         "Req ID", "Type", "Leave Description", "Status",
         "Created", "From", "To", "Expiry",
         "Earned (h)", "Used (h)", "Attachment"
     ]
     show = [c for c in show_cols if c in mine.columns]
+
+    # Sort by creation date
     mine = mine.sort_values(by=["Created"], ascending=False)
 
+    # Column display configs
     column_cfg = {
-        "Attachment": st.column_config.LinkColumn("Attachment", display_text="Open / Download"),
         "Earned (h)": st.column_config.NumberColumn("Earned (h)", format="%.1f"),
         "Used (h)": st.column_config.NumberColumn("Used (h)", format="%.1f"),
         "Created": st.column_config.DatetimeColumn("Created", format="YYYY-MM-DD"),
         "From": st.column_config.DatetimeColumn("From", format="YYYY-MM-DD"),
         "To": st.column_config.DatetimeColumn("To", format="YYYY-MM-DD"),
         "Expiry": st.column_config.DatetimeColumn("Expiry", format="YYYY-MM-DD"),
+        "Attachment": st.column_config.TextColumn("Attachment", width="small"),
     }
 
+    # Render table
     st.dataframe(
         mine[show].reset_index(drop=True),
         use_container_width=True,
         hide_index=True,
         column_config=column_cfg,
     )
-

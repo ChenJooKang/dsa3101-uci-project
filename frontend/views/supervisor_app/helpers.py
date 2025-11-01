@@ -8,6 +8,9 @@ from datetime import date
 import re
 from calendar import monthrange
 import os
+from collections import defaultdict
+import base64
+import mimetypes
 
 # =========================================
 # Session init
@@ -267,6 +270,37 @@ def normalize_records(rows) -> pd.DataFrame:
 # =========================================
 # Helpers
 # =========================================
+def status_color(status: str) -> str:
+    """Return a consistent color code for each status."""
+    if not status:
+        return "#6c757d"  # grey fallback
+    s = status.lower()
+    if "pending" in s:
+        return "#f0ad4e"  # amber/orange
+    if "approved" in s or "accepted" in s:
+        return "#5cb85c"  # green
+    if "rejected" in s or "denied" in s:
+        return "#d9534f"  # red
+    if "expired" in s:
+        return "#999999"  # greyed out
+    return "#0275d8"      # blue default
+
+
+def status_icon(status: str) -> str:
+    """Return a small emoji/icon for each status."""
+    if not status:
+        return "❓"
+    s = status.lower()
+    if "pending" in s:
+        return "⏳"
+    if "approved" in s or "accepted" in s:
+        return "✅"
+    if "rejected" in s or "denied" in s:
+        return "❌"
+    if "expired" in s:
+        return "⌛"
+    return "📄"
+
 STAFF_NUM_RE = re.compile(r".*?(\d+)$")
 def _staff_num(name: str) -> int:
     if not name: return 10**9
@@ -320,6 +354,17 @@ def fmt_date(dt):
     except Exception:
         return "—"
 
+def fmt_ampm(dt: datetime | str) -> str:
+    """Return time portion in 12-hour format with AM/PM, or empty if not valid."""
+    if dt is None:
+        return ""
+    if isinstance(dt, str):
+        try:
+            dt = datetime.fromisoformat(dt)
+        except Exception:
+            return ""
+    return dt.strftime("%I:%M %p").lstrip("0")
+
 def df_filter_ui(df: pd.DataFrame, key_prefix: str = "") -> pd.DataFrame:
     with st.container():
         top = st.columns([2,1,1,1,1,1])
@@ -356,17 +401,6 @@ def build_events(df: pd.DataFrame) -> pd.DataFrame:
         for dd in pd.date_range(r["From"], r["To"], freq="D"):
             rr = r.to_dict(); rr["Day"] = dd.date(); rows.append(rr)
     return pd.DataFrame(rows) if rows else pd.DataFrame(columns=list(d.columns)+["Day"])
-
-def fetch_attachment(att_url: str):
-    base = st.session_state.backend_url.rstrip("/")
-    if str(att_url).startswith(("http://","https://")):
-        url = str(att_url)
-    elif str(att_url).startswith("/"):
-        url = base + str(att_url)
-    else:
-        url = f"{base}/{att_url}"
-    r = _http().get(url, timeout=20); r.raise_for_status()
-    return r.content, urlparse(url).path.rsplit("/", 1)[-1] or "attachment", r.headers.get("Content-Type", "application/octet-stream")
 
 def to_abs_url(val: str | None) -> str | None:
 
@@ -417,6 +451,56 @@ def logout_and_rerun():
     api_logout()
     st.success("✅ You have logged out.")
     st.rerun()
+
+# ---- CONFIG HELPER (frontend) ----
+def get_admin_config_value() -> dict:
+    """
+    Reads config from /api/management/config (your current backend route).
+    Accepts either a list of rows [{'setting_key':..,'setting_value':..}, ...]
+    or a dict {'min_hours': '1', ...}. Always returns ints with safe defaults.
+    """
+    data = {}
+    try:
+        r = api_get("/api/management/config")
+        if r is not None and getattr(r, "ok", False):
+            raw = r.json() or {}
+            # normalize to dict
+            if isinstance(raw, list):
+                tmp = {}
+                for row in raw:
+                    k = row.get("setting_key") or row.get("config_key")
+                    v = row.get("setting_value") or row.get("config_value")
+                    if k is not None:
+                        tmp[k] = v
+                data = tmp
+            elif isinstance(raw, dict):
+                data = raw
+    except Exception:
+        data = {}
+
+    def _i(x, d):
+        try:
+            return int(x)
+        except Exception:
+            return d
+
+    return {
+        "min_hours":     _i(data.get("min_hours", 1), 1),
+        "max_staff_day": _i(data.get("max_staff_day", 3), 3),
+        "expiry_months": _i(data.get("expiry_months", 3), 3),
+        "notify_days":   _i(data.get("notify_days", 14), 14),
+    }
+
+
+def get_supervisor_approved(start_iso: str, end_iso: str) -> list[dict]:
+    resp = api_get(f"/api/supervisor/approved?start={start_iso}&end={end_iso}")
+    try:
+        if resp and resp.ok:
+            data = resp.json()
+            return data if isinstance(data, list) else []
+    except Exception:
+        pass
+    return []   # ← always a list so rendering never short-circuits
 
 # Supervisor actions
 def approve_request(record_id, supervisor_name, reason=""):
@@ -469,3 +553,112 @@ def show_supervisor_notifications(supervisor_username: str):
     else:
         st.caption("No new cancellation notifications.")
 
+# =============================================================
+# 🔗 Attachment Fetching + Display Helpers
+# =============================================================
+import base64
+import mimetypes
+from urllib.parse import urlparse
+import streamlit as st
+
+def fetch_attachment(att_url: str):
+    """
+    Downloads attachment bytes from the backend using the existing session.
+    Returns: (content_bytes, filename, mime_type)
+    """
+    from helpers import _http  # ensures reuse of session setup
+
+    base = st.session_state.backend_url.rstrip("/")
+    if str(att_url).startswith(("http://", "https://")):
+        url = str(att_url)
+    elif str(att_url).startswith("/"):
+        url = base + str(att_url)
+    else:
+        url = f"{base}/{att_url}"
+
+    try:
+        r = _http().get(url, timeout=20)
+        r.raise_for_status()
+        fname = urlparse(url).path.rsplit("/", 1)[-1] or "attachment"
+        mime = r.headers.get("Content-Type", "application/octet-stream")
+        return r.content, fname, mime
+    except Exception as e:
+        st.warning(f"⚠️ Unable to fetch attachment from {url}: {e}")
+        return None, None, None
+
+
+def render_attachment(att_name: str | None = None,
+                      att_url: str | None = None,
+                      att_b64: str | None = None,
+                      key: str = ""):
+    """
+    Displays attachments in Streamlit.
+    Priority: base64 > URL > fallback fetch.
+    - Shows inline image preview if possible
+    - Offers PDF download or open links
+    - Safe to call even if none provided
+    """
+    def _guess_mime(name: str | None, fallback="application/octet-stream") -> str:
+        if not name:
+            return fallback
+        mt, _ = mimetypes.guess_type(name)
+        return mt or fallback
+
+    if not (att_b64 or att_url):
+        st.caption("No attachment provided.")
+        return
+
+    mime = _guess_mime(att_name)
+    content = None
+
+    # --- Case 1: Base64 inline ---
+    if att_b64:
+        try:
+            content = base64.b64decode(att_b64)
+        except Exception:
+            st.caption(f"Attachment: {att_name or '(invalid base64)'}")
+            return
+        if mime.startswith("image/"):
+            st.image(content, caption=att_name or "attachment", use_container_width=True)
+        elif mime == "application/pdf":
+            st.download_button(
+                label=f"📄 Download {att_name or 'attachment.pdf'}",
+                data=content,
+                file_name=att_name or "attachment.pdf",
+                mime=mime,
+                key=f"pdf_{key}"
+            )
+        else:
+            st.download_button(
+                label=f"⬇️ Download {att_name or 'attachment'}",
+                data=content,
+                file_name=att_name or "attachment.bin",
+                mime=mime,
+                key=f"dl_{key}"
+            )
+        return
+
+    # --- Case 2: URL fetch fallback ---
+    content, fname, mime = fetch_attachment(att_url)
+    if not content:
+        st.caption("Attachment not available.")
+        return
+
+    if mime.startswith("image/"):
+        st.image(content, caption=fname, use_container_width=True)
+    elif mime == "application/pdf":
+        st.download_button(
+            label=f"📄 Download {fname}",
+            data=content,
+            file_name=fname,
+            mime=mime,
+            key=f"pdf2_{key}"
+        )
+    else:
+        st.download_button(
+            label=f"⬇️ Download {fname}",
+            data=content,
+            file_name=fname,
+            mime=mime,
+            key=f"dl2_{key}"
+        )

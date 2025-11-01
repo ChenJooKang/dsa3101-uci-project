@@ -1574,6 +1574,21 @@ def get_staff_timeoff(staff_id):
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+def _get_max_capacity(conn) -> int: #NEW
+    cur = conn.cursor(dictionary=True)
+    cur.execute("SELECT setting_value FROM global_settings WHERE setting_key='max_staff_day'")
+    row = cur.fetchone()
+    cur.close()
+    try:
+        return int(row["setting_value"]) if row and row["setting_value"] is not None else 3
+    except Exception:
+        return 3
+
+def _daterange(d0: date, d1: date): #NEW
+    cur = d0
+    while cur <= d1:
+        yield cur
+        cur += timedelta(days=1)
 
 @app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
 def approve_request(record_id):
@@ -1597,6 +1612,35 @@ def approve_request(record_id):
             return jsonify({"error": "Record not found"}), 404
         if record["approval_status"] == "Approved":
             return jsonify({"message": "Already approved"}), 200
+        cap = _get_max_capacity(conn)
+        days_blocked = []
+
+        # Check each day; lock overlapping approved rows to avoid races
+        for d in _daterange(s, e):
+            # Lock all approved rows that overlap this day (so competing approvals serialize)
+            cur.execute("""
+                SELECT id
+                FROM time_off_records
+                WHERE approval_status = 'Approved'
+                  AND request_type = 'Apply for time off'
+                  AND start_date <= %s
+                  AND end_date   >= %s
+                FOR UPDATE
+            """, (d, d))
+            approved_rows = cur.fetchall()
+            current_count = len(approved_rows)
+
+            if current_count >= cap:
+                days_blocked.append(d.isoformat())
+
+        if days_blocked:
+            cur.close()
+            conn.rollback()
+            return jsonify({
+                "error": "Daily capacity reached on one or more dates.",
+                "days_blocked": days_blocked,
+                "capacity": cap
+            }), 409
 
         # update approval status
         cursor.execute("""
@@ -2020,29 +2064,26 @@ def api_supervisor_fullview():
             pass
         return jsonify({"error": str(e)}), 500
 
-@app.route("/api/supervisor/approved", methods=["GET"]) #NEWLY ADDED
+@app.route("/api/supervisor/approved", methods=["GET"])
 # @role_required('supervisor')
-def api_supervisor_approved_from_log():
+def api_supervisor_approved():
     """
-    Approved time-offs for supervisor calendar, derived from supervisor_action_history.
-    - Uses the *latest* action per record_id; includes only those whose latest is 'Approved'
-    - Joins time_off_records to get start_date/end_date/request_type, etc.
-    - Optional ?start=YYYY-MM-DD & ?end=YYYY-MM-DD to limit to a window
-    Response: list[dict] with keys: record_id, staff_name, supervisor_name, request_type,
-              start_date, end_date, created_date, is_self (bool)
+    Returns APPROVED 'Apply for time off' records for the logged-in supervisor's team,
+    filtered to those that OVERLAP the provided date window (?start=YYYY-MM-DD&end=YYYY-MM-DD).
+
+    Output columns match what the frontend expects:
+      id, staff_name, supervisor_name, request_type, approval_status,
+      start_date, end_date, hours_to_clear_num AS hours_to_clear
     """
-    sup = session.get("username")
-    if not sup:
+    # who is logged in
+    supervisor_name = session.get("username")
+    if not supervisor_name:
         return jsonify({"error": "Not authenticated"}), 401
 
-    def _parse(d):
-        try:  # accept 'YYYY-MM-DD'
-            return datetime.fromisoformat(d).date()
-        except Exception:
-            return None
-
-    start_q = _parse(request.args.get("start", ""))
-    end_q   = _parse(request.args.get("end", ""))
+    start = (request.args.get("start") or "").strip()
+    end   = (request.args.get("end") or "").strip()
+    if not start or not end:
+        return jsonify({"error": "Missing start/end"}), 400
 
     conn = get_db_connection()
     if not conn:
@@ -2051,71 +2092,42 @@ def api_supervisor_approved_from_log():
     try:
         cur = conn.cursor(dictionary=True)
 
-        # NOTE: adjust column names if your history table uses different ones.
-        # We assume supervisor_action_history has: id (PK, monotonic), record_id, supervisor_name, staff_name,
-        # action_type, action_reason, old_expiry_date, new_expiry_date, created_at (optional).
+        # Only return rows we can draw on a calendar:
+        # - approved (case-insensitive)
+        # - request_type == 'Apply for time off'  (ignore "Record time off" rows with NULL dates)
+        # - non-NULL dates
+        # - overlap filter: start_date <= :end AND end_date >= :start
+        # - belong to this supervisor (exact match)
         sql = """
-            /* latest action per record_id */
-            WITH latest AS (
-                SELECT sah.record_id, MAX(sah.id) AS max_id
-                FROM supervisor_action_history sah
-                GROUP BY sah.record_id
-            )
             SELECT
-                sah.record_id,
-                sah.supervisor_name,
-                sah.staff_name,
-                sah.action_type,
-                sah.action_reason,
-                sah.old_expiry_date,
-                sah.new_expiry_date,
-                tor.request_type,
-                tor.start_date,
-                tor.end_date,
-                tor.created_date
-            FROM supervisor_action_history sah
-            JOIN latest l
-              ON l.max_id = sah.id
-            JOIN time_off_records tor
-              ON tor.id = sah.record_id
-            WHERE LOWER(sah.action_type) = 'approved'
+                id,
+                staff_name,
+                supervisor_name,
+                request_type,
+                approval_status,
+                start_date,
+                end_date,
+                hours_to_clear_num AS hours_to_clear
+            FROM time_off_records
+            WHERE LOWER(approval_status) = 'approved'
+              AND request_type = 'Apply for time off'
+              AND start_date IS NOT NULL
+              AND end_date   IS NOT NULL
+              AND start_date <= %s
+              AND end_date   >= %s
+              AND supervisor_name = %s
+            ORDER BY start_date, end_date, id
         """
+        params = (end, start, supervisor_name)
 
-        params = []
+        # Optional: quick debug so you can see what the session is
+        # print(f"[api_supervisor_approved] user={supervisor_name} start={start} end={end}")
 
-        # optional date-window overlap (using tor.start_date/end_date)
-        if start_q and end_q:
-            sql += """
-              AND (
-                    (tor.start_date BETWEEN %s AND %s)
-                 OR (tor.end_date   BETWEEN %s AND %s)
-                 OR (tor.start_date <= %s AND tor.end_date >= %s)
-              )
-            """
-            params += [start_q, end_q, start_q, end_q, start_q, end_q]
-
-        # If you only want the *logged-in supervisor's* approvals, uncomment:
-        sql += " AND LOWER(sah.supervisor_name) = LOWER(%s)"
-        params += [sup]
-
-        sql += " ORDER BY COALESCE(CAST(tor.start_date AS DATETIME), tor.created_date) DESC, sah.record_id DESC"
-
-        cur.execute(sql, tuple(params))
-        rows = cur.fetchall() or []
-        cur.close(); conn.close()
-
-        # tag is_self and ensure ISO date strings
-        out = []
-        for r in rows:
-            rr = dict(r)
-            rr["is_self"] = (str(rr.get("staff_name") or "").strip().lower() == sup.strip().lower())
-            for k in ("created_date", "start_date", "end_date", "old_expiry_date", "new_expiry_date"):
-                v = rr.get(k)
-                if hasattr(v, "isoformat"):
-                    rr[k] = v.isoformat()
-            out.append(rr)
-
-        return jsonify(out), 200
+        cur.execute(sql, params)
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+        return jsonify(rows)
 
     except Exception as e:
         try:
@@ -3249,6 +3261,7 @@ def admin_settings():
     try:
         if request.method == 'POST':
             data = request.get_json()
+
             if not data:
                 return jsonify({"error": "No data provided"}), 400
 
@@ -3258,10 +3271,16 @@ def admin_settings():
             notify_days = data.get('notify_days')
 
             try:
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (min_hours, 'min_hours'))
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (max_staff_day, 'max_staff_day'))
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (expiry_months, 'expiry_months'))
-                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", (notify_days, 'notify_days'))
+                # Use an "UPDATE" query to save each setting
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (min_hours, 'min_hours'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (max_staff_day, 'max_staff_day'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (expiry_months, 'expiry_months'))
+                cursor.execute("UPDATE global_settings SET setting_value = %s WHERE setting_key = %s", 
+                            (notify_days, 'notify_days'))
+                # Apply all the queries
                 conn.commit()
                 flash('Settings updated successfully!', 'success')
             except Error as e:
@@ -3269,21 +3288,27 @@ def admin_settings():
             finally:
                 cursor.close()
                 conn.close()
-
+            
         elif request.method == 'GET':
+            #Select all the settings and values from table
             cursor.execute("SELECT setting_key, setting_value FROM global_settings")
-            settings_rows = cursor.fetchall()
-            if not settings_rows:
+            #Executes select query and returns a list of tuples
+            settings_list = cursor.fetchall()
+            # Ensure that the table actually had data
+            if not settings_list:
                 return jsonify({"error": "No settings found or settings not defined yet"}), 400
-
-            settings_dict = {row["setting_key"]: row["setting_value"] for row in settings_rows}
-            return jsonify(settings_dict), 200
+            # Convert the list of tuples into dict, but note that this only works if it's tuples of 2
+            settings_dict = dict(settings_list)
+            return jsonify(settings_dict)
+            cursor.close()
+            conn.close()
 
     except Error as e:
         conn.close()
         return jsonify({"error": str(e)}), 500
-
-    return jsonify({'message': 'executed without error'}), 200
+    
+    return jsonify({'message':'executed without error'
+    }), 200
 
 def get_admin_config_value(key):
     """
@@ -3307,7 +3332,6 @@ def get_admin_config_value(key):
         except ValueError:
             return val
     return None
-
 
 
 if __name__ == "__main__":

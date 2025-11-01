@@ -549,6 +549,30 @@ def build_team_list(df: pd.DataFrame, supervisor_name: str | None = None) -> lis
 
     return names
 
+def build_events(df: pd.DataFrame) -> pd.DataFrame:
+    if df is None or df.empty:
+        return pd.DataFrame(columns=list(df.columns)+["Day"] if df is not None else ["Day"])
+    d = df.copy()
+    d["From"] = pd.to_datetime(d["From"], errors="coerce").dt.date
+    d["To"]   = pd.to_datetime(d["To"], errors="coerce").dt.date
+    rows = []
+    for _, r in d.iterrows():
+        if pd.isna(r["From"]) or pd.isna(r["To"]): 
+            continue
+        for dd in pd.date_range(r["From"], r["To"], freq="D"):
+            rr = r.to_dict(); rr["Day"] = dd.date(); rows.append(rr)
+    return pd.DataFrame(rows) if rows else pd.DataFrame(columns=list(d.columns)+["Day"])
+
+def get_supervisor_approved(start_iso: str, end_iso: str) -> list[dict]:
+    resp = api_get(f"/api/supervisor/approved?start={start_iso}&end={end_iso}")
+    try:
+        if resp and resp.ok:
+            data = resp.json()
+            return data if isinstance(data, list) else []
+    except Exception:
+        pass
+    return []   # ← always a list so rendering never short-circuits
+
 # =========================================================
 # Normalization & shared data helpers
 # =========================================================
@@ -687,3 +711,50 @@ def auto_extend_requests():
 
 def auto_reject_requests():
     return api_post("/api/supervisor/auto_reject", {})
+
+# =========================================================
+# Admin Config
+# =========================================================
+def get_admin_config_value() -> dict:
+    """
+    Reads config from /api/management/config (Flask backend route).
+    Accepts:
+      • list of rows [{'setting_key':..,'setting_value':..}, ...]
+      • or dict {'min_hours': '1', ...}
+    Returns all values coerced to int with safe numeric fallbacks.
+    """
+    data = {}
+    try:
+        r = api_get("/api/management/config")
+        # api_get likely wraps requests.get and returns a Response-like object
+        if r is not None and getattr(r, "ok", False):
+            raw = r.json() or {}
+            # normalize to dict
+            if isinstance(raw, list):
+                tmp = {}
+                for row in raw:
+                    k = row.get("setting_key") or row.get("config_key")
+                    v = row.get("setting_value") or row.get("config_value")
+                    if k is not None:
+                        tmp[k] = v
+                data = tmp
+            elif isinstance(raw, dict):
+                data = raw
+    except Exception as e:
+        print(f"[WARN] Failed to load admin config: {e}")
+        data = {}
+
+    # fallback-safe integer coercion
+    def _i(x, d):
+        try:
+            return int(x)
+        except Exception:
+            return d
+
+    return {
+        "min_hours":     _i(data.get("min_hours", 1), 1),
+        "max_staff_day": _i(data.get("max_staff_day", 3), 3),
+        "expiry_months": _i(data.get("expiry_months", 3), 3),
+        "notify_days":   _i(data.get("notify_days", 14), 14),
+    }
+

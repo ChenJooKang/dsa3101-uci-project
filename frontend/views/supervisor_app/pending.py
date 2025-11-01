@@ -1,175 +1,340 @@
-# pending.py 
+# views/supervisor_app/pending.py
+from __future__ import annotations
+
+import io
+import base64
+from typing import Any, Tuple
+
 import pandas as pd
 import streamlit as st
-from datetime import datetime
 
+# ---- helpers from supervisor_app/helpers.py ----
 from helpers import (
-    api_post,
-    fmt1, fmt_date,
+    fmt_date,          # safe date -> "YYYY-MM-DD" (handles NaT)
+    fmt_ampm,          # "09:00 AM" etc. (safe for None) - optional
+    approve_request,   # POST /api/supervisor/approve/<id>
+    reject_request,    # POST /api/supervisor/reject/<id>
     fetch_attachment,
-    to_abs_url,
+    get_admin_config_value
 )
 
-NEAR_EXPIRY_DAYS = 3   # Expiry within ≤ N days
-NEAR_START_DAYS  = 3   # From date within ≤ N days
+# =========================
+# Utilities / Normalizers
+# =========================
 
+def _safe_date(x) -> str:
+    try:
+        return fmt_date(x)
+    except Exception:
+        try:
+            ts = pd.to_datetime(x, errors="coerce")
+            return "" if pd.isna(ts) else ts.strftime("%Y-%m-%d")
+        except Exception:
+            return ""
 
-def _approve(record_id: int | str, supervisor: str, remark: str = ""):
-    return api_post(f"/api/supervisor/approve/{record_id}", {
-        "supervisor_name": supervisor,
-        "reason": remark
-    })
-
-def _reject(record_id: int | str, supervisor: str, remark: str = ""):
-    return api_post(f"/api/supervisor/reject/{record_id}", {
-        "supervisor_name": supervisor,
-        "reason": remark
-    })
-
-def _days_until(ts) -> int | None:
-    """Positive=days in future, 0=today, negative=past."""
-    if pd.isna(ts):
+def _safe_num(x) -> float | None:
+    try:
+        v = pd.to_numeric(x, errors="coerce")
+        if pd.isna(v):
+            return None
+        return float(v)
+    except Exception:
         return None
-    ts = pd.to_datetime(ts, errors="coerce")
-    if pd.isna(ts):
-        return None
-    today = pd.Timestamp.today().normalize()
-    return (ts.normalize() - today).days
 
+def _hours_used(row: pd.Series) -> float | None:
+    """Used(h) for Apply requests (hours_to_clear / hours_to_clear_num)."""
+    typ = str(row.get("request_type", "")).lower()
+    if "apply" in typ:
+        v = _safe_num(row.get("hours_to_clear"))
+        return abs(v) if v is not None else None
+    return None
 
-def render(RAW: pd.DataFrame):
-    st.header("⏳ Pending Time-Off Applications")
+def _hours_earned(row: pd.Series) -> float | None:
+    """Earned(h) for Record requests (hours_earned)."""
+    typ = str(row.get("request_type", "")).lower()
+    if "record" in typ:
+        return _safe_num(row.get("hours_earned"))
+    return None
 
-    if "remarks" not in st.session_state:
-        st.session_state["remarks"] = {}
+def _display_hours(v: float | None) -> str:
+    if v is None:
+        return "—"
+    try:
+        return f"{v:.1f}".rstrip("0").rstrip(".")
+    except Exception:
+        return "—"
 
-    base = RAW.copy()
+def _ok_msg(resp: Any) -> Tuple[bool, str]:
+    """
+    Normalize return shapes from helper wrappers:
+    - (ok, message)
+    - {'ok': bool, 'message': str}
+    - {'status': 'ok'|'success'|'200', 'message': str}
+    """
+    if isinstance(resp, tuple) and len(resp) >= 2:
+        return bool(resp[0]), str(resp[1])
+    if isinstance(resp, dict):
+        if "ok" in resp:
+            return bool(resp.get("ok")), str(resp.get("message", ""))
+        if "status" in resp:
+            ok = str(resp.get("status", "")).lower() in ("ok", "success", "200")
+            return ok, str(resp.get("message", ""))
+        return True, str(resp.get("message", "Done"))
+    return True, "Done"
 
-    pending_df = base[base["status"].astype(str).str.lower().eq("pending")].copy()
+def _norm_cols(df_in: pd.DataFrame) -> pd.DataFrame:
+    """Shape incoming RAW from /api/supervisor/fullview into a stable schema."""
+    if df_in is None or df_in.empty:
+        return pd.DataFrame(columns=[
+            "id","staff_name","supervisor_name","request_type","approval_status",
+            "created_date","start_date","end_date","expiry_date",
+            "hours_earned","hours_to_clear","leave_description",
+            "start_time","end_time","attachment_name","attachment_content","attachment_path"
+        ])
 
-    pending_df["Created_ts"] = pd.to_datetime(pending_df.get("Created"), errors="coerce")
-    pending_df["From_ts"]    = pd.to_datetime(pending_df.get("From"),    errors="coerce")
-    pending_df["To_ts"]      = pd.to_datetime(pending_df.get("To"),      errors="coerce")
-    pending_df["Expiry_ts"]  = pd.to_datetime(pending_df.get("Expiry"),  errors="coerce")
+    df = df_in.copy()
 
-    sort_cols = ["Created_ts"] + (["Req ID"] if "Req ID" in pending_df.columns else [])
-    pending_df = pending_df.sort_values(sort_cols, ascending=True)
+    # map variants -> canonical names
+    colmap = {
+        "id": ["id", "Req ID", "record_id"],
+        "staff_name": ["staff_name", "Employee", "staff"],
+        "supervisor_name": ["supervisor_name", "supervisor"],
+        "request_type": ["request_type", "Type"],
+        "approval_status": ["approval_status", "status", "Approval"],
+        "created_date": ["created_date", "Created", "created"],
+        "start_date": ["start_date", "From", "from_date", "date_to_clear", "date"],
+        "end_date": ["end_date", "To", "to_date"],
+        "expiry_date": ["expiry_date", "Expiry"],
+        "hours_earned": ["hours_earned", "Earned (h)", "hours_credit", "earned"],
+        "hours_to_clear": ["hours_to_clear_num", "hours_to_clear", "Used (h)", "used"],
+        "leave_description": ["leave_description", "Reason", "reason"],
+        "start_time": ["start_time"],
+        "end_time": ["end_time"],
+        "attachment_name": ["attachment_name", "att_name"],
+        "attachment_content": ["attachment_content", "att_content_b64", "attachment_b64"],
+        "attachment_path": ["attachment_path", "att_path", "attachment_url"],
+    }
 
-    if pending_df.empty:
-        st.success("No pending applications.")
+    for tgt, cand in colmap.items():
+        if tgt in df.columns:
+            continue
+        for c in cand:
+            if c in df.columns:
+                df[tgt] = df[c]
+                break
+        if tgt not in df.columns:
+            df[tgt] = pd.NA
+
+    # dtypes
+    for c in ["created_date","start_date","end_date","expiry_date"]:
+        df[c] = pd.to_datetime(df[c], errors="coerce")
+    df["hours_earned"] = pd.to_numeric(df["hours_earned"], errors="coerce")
+    df["hours_to_clear"] = pd.to_numeric(df["hours_to_clear"], errors="coerce")
+
+    # stringy columns
+    for c in ["request_type","approval_status","leave_description","staff_name","supervisor_name"]:
+        df[c] = df[c].astype("string")
+
+    # sort by created_date DESC (stable, readable)
+    if "created_date" in df.columns:
+        df = df.sort_values("created_date", ascending=False, kind="mergesort")
+
+    return df
+def render(RAW: pd.DataFrame, TEAM=None):
+    """Supervisor → Pending Approvals."""
+    st.header("⏳ Pending Approvals")
+    
+    settings = get_admin_config_value()
+    min_hours = float(settings.get("min_hours", 1))
+    max_staff_day = int(settings.get("max_staff_day", 3))
+    expiry_months = int(settings.get("expiry_months", 3))
+
+    st.caption(f"🛠️ Approval rules: Minimum {min_hours}h | Max {max_staff_day} staff/day | Expiry {expiry_months} months")
+
+    df = _norm_cols(RAW)
+    if df.empty:
+        st.info("No pending requests.")
         return
 
-    pending_df["days_to_expiry"] = pending_df["Expiry_ts"].apply(_days_until)
-    pending_df["days_to_start"]  = pending_df["From_ts"].apply(_days_until)
+    # Keep only 'pending'
+    status_lower = df["approval_status"].fillna("").astype(str).str.lower()
+    df = df[status_lower.eq("pending")]
 
-    near_expiry_mask = pending_df["days_to_expiry"].notna() & (pending_df["days_to_expiry"] <= NEAR_EXPIRY_DAYS)
-    near_expiry_cnt = int(near_expiry_mask.sum())
+    if df.empty:
+        st.success("🎉 No pending requests.")
+        return
 
-    near_start_mask = pending_df["days_to_start"].notna() & (pending_df["days_to_start"] <= NEAR_START_DAYS)
-    near_start_cnt = int(near_start_mask.sum())
-    badges = []
-    if near_expiry_cnt:
-        badges.append(f"⚠️ {near_expiry_cnt} nearing expiry (≤ {NEAR_EXPIRY_DAYS}d)")
-    if near_start_cnt:
-        badges.append(f"⏰ {near_start_cnt} starting soon (≤ {NEAR_START_DAYS}d)")
-    if badges:
-        st.caption(" | ".join(badges))
-        
-    if not RAW.empty and "Created" in RAW.columns:
-        aged_mask = RAW["status"].astype(str).str.lower().eq("pending") & (
-            pd.to_datetime(RAW["Created"], errors="coerce").dt.date
-            <= (pd.Timestamp.today().date() - pd.Timedelta(days=3))
-        )
-        aged_count = int(aged_mask.sum())
-        if aged_count:
-            st.warning(f"{aged_count} pending request(s) are > 3 days old.")
+    # Hide cards immediately after action
+    if "sv_dismissed" not in st.session_state:
+        st.session_state["sv_dismissed"] = set()
+    dismissed = st.session_state["sv_dismissed"]
+    if "id" in df.columns:
+        df = df[~df["id"].isin(dismissed)]
 
-    for _, row in pending_df.iterrows():
+    if df.empty:
+        st.success("🎉 No pending requests.")
+        return
+
+    n_total = len(df)
+    st.caption(f"{n_total} request(s) awaiting your decision.")
+
+    # Split into Apply vs Record
+    typ_lower = df["request_type"].fillna("").astype(str).str.lower()
+    df_apply  = df[typ_lower.str.contains("apply",  na=False)]
+    df_record = df[typ_lower.str.contains("record", na=False)]
+
+    def _card(r: pd.Series, idx: int):
+        rid      = r.get("id")
+        title    = f"{r.get('staff_name') or '—'} — {str(r.get('request_type') or '—').capitalize()}"
+        reason   = r.get("leave_description") or "—"
+        start_d  = _safe_date(r.get("start_date"))
+        end_d    = _safe_date(r.get("end_date"))
+        created  = _safe_date(r.get("created_date"))
+        expiry   = _safe_date(r.get("expiry_date"))
+        used_h   = _hours_used(r)
+        earned_h = _hours_earned(r)
+
         with st.container(border=True):
-            c1, c2, c3 = st.columns([3, 1, 1])
+            cL, cU, cE = st.columns([0.65, 0.17, 0.18])
 
-            rid = row.get("Req ID")
-            staff_name = row.get("Employee", "")
-            desc = row.get("Leave Description") or row.get("Type") or "Time Off"
-
-            dte = row.get("days_to_expiry")
-            dts = row.get("days_to_start")
-            status_notes = []
-
-            # Only warn if it's still in the future (>=0)
-            if dte is not None and 0 <= dte <= NEAR_EXPIRY_DAYS:
-                status_notes.append(f"⚠️ Expiry in {dte} day(s)")
-
-            if dts is not None and 0 <= dts <= NEAR_START_DAYS:
-                status_notes.append(f"⏰ Starts in {dts} day(s)")
-
-
-            near_line = " · ".join(status_notes) if status_notes else ""
-            if near_line:
-                st.warning(near_line)
-
-            with c1:
-                st.markdown(f"**{staff_name} — {desc}**")
-
-                reason = row.get("Leave Description") or row.get("leave_description")
-                if reason:
-                    st.caption(f"📝 Reason: {reason}")
-
+            with cL:
+                st.markdown(f"**{title}**", help=(f"Record #{rid}" if pd.notna(rid) else None))
+                st.caption(f"🕒 **Reason:** {reason}")
                 st.caption(
-                    f"Type: {row.get('Type','')} | From {fmt_date(row.get('From'))} to {fmt_date(row.get('To'))} | "
-                    f"Created: {fmt_date(row.get('Created'))} | Expiry: {fmt_date(row.get('Expiry'))}"
+                    "Type: "
+                    f"{str(r.get('request_type') or '—')}  |  "
+                    f"From: {start_d or '—'} to {end_d or '—'}  |  "
+                    f"Created: {created or '—'}  |  "
+                    f"Expiry: {expiry or '—'}"
                 )
 
-                if near_line:
-                    st.warning(near_line)
+            with cU:
+                st.write("**Used (h)**")
+                st.metric(label="", value=_display_hours(used_h))
 
-                att_url = None
-                for k in ["attachment_url", "attachment", "file_url", "file_path", "document_url"]:
-                    if k in row and row.get(k):
-                        att_url = to_abs_url(row.get(k))
-                        break
+            with cE:
+                st.write("**Earned (h)**")
+                st.metric(label="", value=_display_hours(earned_h))
 
-                if att_url:
-                    dl_l, dl_r = st.columns([4, 1])
-                    with dl_l:
-                        st.caption(f"📎 Attachment: {att_url}")
-                        st.link_button("Open attachment", att_url, use_container_width=True, key=f"open_{rid}")
-                    with dl_r:
-                        try:
-                            data, fname, mime = fetch_attachment(att_url)
-                            st.download_button("Download", data=data, file_name=fname, mime=mime, key=f"dl_{rid}")
-                        except Exception:
-                            st.caption("⚠️ Unable to fetch attachment")
-                else:
-                    st.caption("📎 No attachment")
+            st.markdown("---")
 
-                default_txt = st.session_state["remarks"].get(rid, "")
-                txt = st.text_area("Remarks (optional)", value=default_txt, key=f"remark_{rid}", placeholder="Add context…")
-                st.session_state["remarks"][rid] = txt
+            # -------- Attachment block (modal-like viewer) --------
+            st.markdown("#### 📎 Attachment")
+            att_name = r.get("attachment_name")
+            att_b64  = r.get("attachment_content")
+            att_path = r.get("attachment_path")
 
-            req_type = (row.get("Type") or "").lower()
-            if "apply" in req_type:
-                with c2: st.metric("Used (h)", fmt1(row.get("Used (h)")))
-                with c3: st.metric("Earned (h)", "—")
-            elif "record" in req_type:
-                with c2: st.metric("Used (h)", "—")
-                with c3: st.metric("Earned (h)", fmt1(row.get("Earned (h)")))
+            # materialize bytes if present in either b64 or URL/path
+            raw_bytes = None
+            mime = None
+            fname = (att_name or "attachment").strip() or "attachment"
+
+            if isinstance(att_b64, str) and att_b64.strip():
+                try:
+                    raw_bytes = base64.b64decode(att_b64, validate=True)
+                except Exception:
+                    pass
+
+            if raw_bytes is None and isinstance(att_path, str) and att_path.strip():
+                try:
+                    raw_bytes, fetched_name, fetched_mime = fetch_attachment(att_path)
+                    if fetched_name: fname = fetched_name
+                    mime = fetched_mime
+                except Exception as e:
+                    st.caption(f"Could not fetch attachment: {e}")
+
+            # infer mime from filename if needed
+            if mime is None and "." in fname:
+                ext = fname.rsplit(".", 1)[-1].lower()
+                mime = {
+                    "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
+                    "gif": "image/gif", "pdf": "application/pdf",
+                    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                }.get(ext, "application/octet-stream")
+
+            if raw_bytes:
+                # “open” viewer (use st.expander for broad compatibility; swap to st.dialog if your Streamlit version supports it)
+                with st.expander(f"Attachment — {fname}", expanded=False):
+                    # top row: icon + filename + doc type + Download
+                    c1, c2 = st.columns([0.7, 0.3])
+                    with c1:
+                        st.markdown(f"**{fname}**")
+                        doc_label = "PDF Document" if (mime and "pdf" in mime) else ("Image" if (mime and mime.startswith("image/")) else "Document")
+                        st.caption(doc_label)
+                    with c2:
+                        st.download_button(
+                            "⬇️ Download",
+                            data=io.BytesIO(raw_bytes),
+                            file_name=fname,
+                            mime=mime or "application/octet-stream",
+                            use_container_width=True,
+                            key=f"dl_{rid if rid is not None else i}",
+                        )
+
+                    # preview region
+                    st.markdown(
+                        "<div style='border:1px solid #e5e7eb;border-radius:12px;height:360px;"
+                        "display:flex;align-items:center;justify-content:center;background:#fafafa;'>",
+                        unsafe_allow_html=True,
+                    )
+                    if mime and mime.startswith("image/"):
+                        st.image(raw_bytes, use_container_width=True)
+                    elif mime and "pdf" in mime:
+                        # keep simple placeholder like your screenshot; embedding PDFs inline is hit-or-miss
+                        st.caption("Document preview would appear here")
+                    else:
+                        st.caption("Preview not available for this file type")
+                    st.markdown("</div>", unsafe_allow_html=True)
             else:
-                with c2: st.metric("Used (h)", fmt1(row.get("Used (h)")))
-                with c3: st.metric("Earned (h)", fmt1(row.get("Earned (h)")))
+                st.caption("No attachment")
 
-            btnL, btnR, _ = st.columns([2, 2, 6])
-            sup = st.session_state.get("username") or ""
-            with btnL:
-                if st.button("✅ Approve", key=f"approve_{rid}"):
-                    res = _approve(rid, sup, st.session_state["remarks"].get(rid, ""))
-                    if res is not None:
-                        st.toast(f"Approved request {rid}")
-                        st.rerun()
-            with btnR:
-                if st.button("❌ Reject", key=f"reject_{rid}"):
-                    res = _reject(rid, sup, st.session_state["remarks"].get(rid, ""))
-                    if res is not None:
-                        st.toast(f"Rejected request {rid}")
-                        st.rerun()
+            if used_h and used_h < min_hours:
+                st.warning(f"⚠️ Below minimum allowed hours ({min_hours}h). Approval not recommended.")
+            # ---------- Remarks + Actions ----------
+            st.markdown("#### Remarks (optional)")
+            rkey = f"sv_remark_{rid if pd.notna(rid) else idx}"
+            remark = st.text_area(
+                "Add context…",
+                key=rkey,
+                height=84,
+                label_visibility="collapsed",
+                placeholder="Add a note for the staff…",
+            )
 
+            cA, cR = st.columns([0.2, 0.2])
+            sup_name = st.session_state.get("username") or st.session_state.get("user") or ""
+
+            if cA.button("✅ Approve", key=f"approve_{rkey}"):
+                resp = approve_request(rid, supervisor_name=sup_name, reason=remark)
+                ok, msg = _ok_msg(resp)
+                if ok:
+                    st.session_state["sv_dismissed"].add(rid)
+                    st.success(msg or "Approved.")
+                    st.rerun()
+                else:
+                    st.error(msg or "Approve failed.")
+
+            if cR.button("❌ Reject", key=f"reject_{rkey}"):
+                resp = reject_request(rid, supervisor_name=sup_name, reason=remark)
+                ok, msg = _ok_msg(resp)
+                if ok:
+                    st.session_state["sv_dismissed"].add(rid)
+                    st.success(msg or "Rejected.")
+                    st.rerun()
+                else:
+                    st.error(msg or "Reject failed.")
+
+    # -------- Accordions --------
+    with st.expander(f"🍾 Apply for Time Off ({len(df_apply)})", expanded=True):
+        if df_apply.empty:
+            st.caption("No pending applications.")
+        else:
+            for i, (_, row) in enumerate(df_apply.iterrows()):
+                _card(row, i)
+
+    with st.expander(f"🛠️ Record Time Off ({len(df_record)})", expanded=True):
+        if df_record.empty:
+            st.caption("No pending records.")
+        else:
+            for i, (_, row) in enumerate(df_record.iterrows()):
+                _card(row, i + 10_000)  # ensure unique keys across groups
