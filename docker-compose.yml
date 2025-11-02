@@ -45,19 +45,30 @@ services:
       MYSQL_ROOT_PASSWORD: password
       MYSQL_DATABASE: uci
   frontend:
-    build: ./frontend
-    container_name: uci-frontend
+    # build: ./frontend
+    # container_name: uci-frontend
+    # ports:
+    #   - "8501:8501"
+    # environment:
+    #   UCI_API_BASE: "http://backend:8000"
+    #   BACKEND_URL: "http://backend:8000"
+    # depends_on:
+    #   # backend:
+    #   #   condition: service_healthy
+    #   - backend
+    # # networks:
+    # #   - my_network
+    build:
+      context: .                 # <— project root
+      dockerfile: frontend/Dockerfile
     ports:
       - "8501:8501"
     environment:
       UCI_API_BASE: "http://backend:8000"
       BACKEND_URL: "http://backend:8000"
     depends_on:
-      # backend:
-      #   condition: service_healthy
-      - backend
-    # networks:
-    #   - my_network
+      backend:
+        condition: service_started
 
 # networks:
 #   my_network:
