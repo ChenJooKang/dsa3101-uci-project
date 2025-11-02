@@ -124,7 +124,8 @@ from functools import wraps
 
 # CSV fallback
 # DATA = "../data/processed/cleaned_time_off_data.csv"
-# df = pd.read_csv(DATA)
+DATA = "./cleaned_time_off_data.csv"
+df = pd.read_csv(DATA)
 
 # MySQL Database Configuration
 DB_CONFIG = {
