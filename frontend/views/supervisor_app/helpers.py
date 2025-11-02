@@ -1,4 +1,4 @@
-# helpers.py
+#views/supervisor_app/helpers.py
 from __future__ import annotations
 import streamlit as st
 import requests
@@ -17,15 +17,14 @@ import math
 import base64
 import streamlit.components.v1 as components
 
-# =========================================
-# Session init
-# =========================================
 def _ss(k, v):
+     """Initialize or retrieve a session_state variable with a default value."""
     if k not in st.session_state:
         st.session_state[k] = v
     return st.session_state[k]
 
 def ensure_state():
+    """Ensure essential Streamlit session variables (e.g. backend URL, login state, calendar mode) are initialized."""
     _ss("uci_api_base", os.getenv("UCI_API_BASE", "http://localhost:8000")) 
     _ss("http_session", None)
     _ss("logged_in", False)
@@ -39,6 +38,7 @@ def ensure_state():
 ensure_state()
 
 def _http() -> requests.Session:
+    """Return a persistent HTTP session for backend API requests, reusing headers and cookies."""
     if st.session_state.http_session is None:
         s = requests.Session()
         s.headers.update({"Accept": "application/json"})
@@ -55,11 +55,11 @@ def _peek(resp: requests.Response, n=160) -> str:
         return ""
 
 def bump_data_version():
+    """Increment an internal session version counter to trigger data refreshes across views."""
     st.session_state["data_version"] += 1
-# =========================================
-# API helpers 
-# =========================================
+
 def api_get(path: str, params: dict | None = None):
+    """Perform a GET request to the backend API with optional parameters."""
     base = st.session_state.uci_api_base.rstrip("/")
     try:
         r = _http().get(f"{base}{path}", params=params or {}, timeout=12, allow_redirects=False)
@@ -80,15 +80,11 @@ def api_get(path: str, params: dict | None = None):
         return None
 
 def api_post(path: str, data: dict | None = None, **kwargs):
-    """
-    Generic POST to backend.
-    Accepts both positional dict payload and arbitrary kwargs (e.g. json=...).
-    """
+     """Perform a POST request to the backend API with a JSON body payload."""
     s = _http()
     backend = st.session_state.get("uci_api_base", "http://localhost:8000").rstrip("/")
     url = f"{backend}{path}"
 
-    # allow 'data' to be automatically sent as JSON
     payload = kwargs.pop("json", data)
     try:
         resp = s.post(url, json=payload, timeout=10, **kwargs)
@@ -104,7 +100,6 @@ def api_post(path: str, data: dict | None = None, **kwargs):
     msg = j.get("message") or j.get("error") or resp.reason
     return ok, msg
 
-# --- add/keep at top of helpers.py ---
 def _valid_base(url: str) -> bool:
     try:
         u = (url or "").strip()
@@ -138,6 +133,7 @@ def resolve_role_from_backend() -> str | None:
     return None
 
 def api_login(username: str, password: str):
+    """Send a login request to the backend authentication endpoint."""
     base = st.session_state.uci_api_base.rstrip("/")
     try:
         r = _http().post(
@@ -149,7 +145,6 @@ def api_login(username: str, password: str):
         if r.status_code not in (200, 302):
             return False, f"Login failed (HTTP {r.status_code}). {_peek(r)}"
 
-        # Probe backend whoami to fetch role
         who = _http().get(f"{base}/api/auth/whoami", timeout=8, allow_redirects=False)
         if who.status_code == 200:
             info = who.json()
@@ -165,8 +160,7 @@ def api_login(username: str, password: str):
 
 def api_logout():
     """
-    Best-effort backend logout + local session cleanup.
-    Keeps uci_api_base and embedded flag. Re-seeds minimal keys so the UI won't break.
+    Clear user authentication details from Streamlit session state.
     """
     base = (st.session_state.get("uci_api_base") or "http://localhost:8000").rstrip("/")
     embedded_flag = st.session_state.get("embedded", False)
@@ -181,7 +175,6 @@ def api_logout():
     except Exception:
         pass
 
-    # 3) Clear and re-seed minimal keys
     st.session_state.clear()
     st.session_state.uci_api_base = base
     st.session_state.http_session = None
@@ -189,7 +182,6 @@ def api_logout():
     st.session_state.username = None
     st.session_state.role = None
     st.session_state.embedded = embedded_flag
-    # optional: keep some UI defaults your app expects
     st.session_state.main_view = "📊 Dashboard"
     st.session_state.remarks = {}
     st.session_state.cal_mode = "Month"
@@ -199,37 +191,49 @@ def logout_and_rerun():
     st.success("✅ You have logged out.")
     st.rerun()
 
+def fetch_fullview_df() -> pd.DataFrame:
+    """
+    Fetch supervisor full view data (all staff requests) and return as a DataFrame.
+    Gracefully handles missing/invalid responses.
+    """
+    try:
+        data = api_get("/api/supervisor/fullview")
+        if not data:
+            return pd.DataFrame()
+        if isinstance(data, dict) and "records" in data:
+            rows = data["records"]
+        else:
+            rows = data if isinstance(data, list) else []
+        return pd.DataFrame(rows)
+    except Exception as e:
+        st.error(f"Failed to fetch fullview: {e}")
+        return pd.DataFrame()
+
 def get_fullview(cache_bust: str | None = None):
     """
     Fetch supervisor fullview. Accepts an optional cache-busting param,
     but falls back to the plain call if the backend chokes on query params.
-    Also unwraps {"data": [...]} shapes.
     """
-    ver = st.session_state.get("data_version", 0)  # ensures cache-bust on mutations
-    params = {"_": cache_bust or ver}              # include version in the URL
-
+    ver = st.session_state.get("data_version", 0)  
+    params = {"_": cache_bust or ver}
+    
     def _unwrap(payload):
         if isinstance(payload, dict) and "data" in payload and isinstance(payload["data"], list):
             return payload["data"]
         return payload
 
-    # 1) Try with cache-buster (always accept lists, even empty)
     payload = _unwrap(api_get("/api/supervisor/fullview", params=params))
     if isinstance(payload, list):
         return payload
 
-    # 2) Fallback: try without params
     payload2 = _unwrap(api_get("/api/supervisor/fullview"))
     if isinstance(payload2, list):
         return payload2
-
-    # Always return a list so callers never crash
     return []
 
 def get_action_timeline(params: dict | None = None):
     """Fetch /api/supervisor/history and return a list of rows."""
     p = dict(params or {})
-    # resolve supervisor from session if not provided
     sup = (p.get("supervisor")
            or st.session_state.get("supervisor_name")
            or st.session_state.get("username"))
@@ -238,12 +242,12 @@ def get_action_timeline(params: dict | None = None):
 
     p["supervisor"] = sup
     data = api_get("/api/supervisor/history", params=p)
-    # backend returns {"rows":[...]} — unwrap it
     if isinstance(data, dict) and "rows" in data:
         return data["rows"]
     return data or []
 
 def get_supervisor_team_balances_me(include_breakdown: bool = False, q: str = "") -> dict:
+    """Fetch summarized time-off balances for all staff under the logged-in supervisor."""
     params = {}
     if include_breakdown:
         params["include_breakdown"] = "true"
@@ -260,6 +264,9 @@ def get_supervisor_staff_records(staff_name: str):
     return api_get(f"/api/supervisor/staff/{staff_name}/records")
 
 def api_patch(path: str, json_body: dict | None = None):
+    """
+    Perform a PATCH request to the backend REST API to partially update an existing resource.    
+    """
     base = st.session_state.uci_api_base.rstrip("/")
     try:
         r = _http().patch(f"{base}{path}", json=json_body or {}, timeout=12, allow_redirects=False)
@@ -287,7 +294,7 @@ def get_staff_balance_full(staff_name: str) -> Optional[Dict]:
     try:
         data = api_get(f"/api/staff/{staff_name}/balance")
         if isinstance(data, dict):
-            return data
+            return dataa
         elif isinstance(data, (list, tuple)) and data:
             return data[0]
     except Exception as e:
@@ -295,6 +302,7 @@ def get_staff_balance_full(staff_name: str) -> Optional[Dict]:
     return None
 
 def get_supervisor_self_team_balances(include_breakdown: bool = False, q: str = "") -> dict:
+    """Retrieve both the supervisor's and their team's time-off balance summaries."""
     params = {}
     if include_breakdown:
         params["include_breakdown"] = "true"
@@ -306,11 +314,8 @@ def get_supervisor_self_team_balances(include_breakdown: bool = False, q: str = 
         print(f"[WARN] /api/supervisor/self/team/balances failed: {e}")
         return {"items": []}
 
-
-# =========================================
-# Normalization
-# =========================================
 def normalize_records(rows) -> pd.DataFrame:
+     """Normalize backend time-off records into a consistent DataFrame structure."""
     if not isinstance(rows, list) or not rows:
         return pd.DataFrame(columns=[
             "Req ID","Employee","Supervisor","Type","status","Created","From","To","Expiry",
@@ -319,7 +324,6 @@ def normalize_records(rows) -> pd.DataFrame:
 
     df = pd.DataFrame(rows).copy()
 
-    # unify attachment column to `attachment_url`
     att_aliases = ["attachment_url", "attachment", "attachment_path", "file_url", "file_path", "document_url"]
     att_src = next((a for a in att_aliases if a in df.columns), None)
     if att_src:
@@ -341,7 +345,6 @@ def normalize_records(rows) -> pd.DataFrame:
     }
     df = df.rename(columns=rename)
 
-    # coerce types
     for c in ["Created","From","To","Expiry"]:
         if c in df.columns:
             df[c] = pd.to_datetime(df[c], errors="coerce")
@@ -349,7 +352,6 @@ def normalize_records(rows) -> pd.DataFrame:
         if c in df.columns:
             df[c] = pd.to_numeric(df[c], errors="coerce")
 
-    # ensure columns exist
     for c in ["Req ID","Employee","Supervisor","Type","status","Created","From","To","Expiry",
               "Earned (h)","Used (h)","Leave Description","attachment_url"]:
         if c not in df.columns:
@@ -357,23 +359,20 @@ def normalize_records(rows) -> pd.DataFrame:
 
     return df
 
-# =========================================
-# Helpers
-# =========================================
 def status_color(status: str) -> str:
     """Return a consistent color code for each status."""
     if not status:
-        return "#6c757d"  # grey fallback
+        return "#6c757d"  
     s = status.lower()
     if "pending" in s:
-        return "#f0ad4e"  # amber/orange
+        return "#f0ad4e"
     if "approved" in s or "accepted" in s:
-        return "#5cb85c"  # green
+        return "#5cb85c" 
     if "rejected" in s or "denied" in s:
-        return "#d9534f"  # red
+        return "#d9534f" 
     if "expired" in s:
-        return "#999999"  # greyed out
-    return "#0275d8"      # blue default
+        return "#999999"  
+    return "#0275d8"     
 
 
 def status_icon(status: str) -> str:
@@ -393,11 +392,13 @@ def status_icon(status: str) -> str:
 
 STAFF_NUM_RE = re.compile(r".*?(\d+)$")
 def _staff_num(name: str) -> int:
+    """Extract numeric staff ID from a name string (e.g., 'Staff 12' → 12)."""
     if not name: return 10**9
     m = STAFF_NUM_RE.match(str(name).strip())
     return int(m.group(1)) if m else 10**9
 
 def compute_personal_balance_from_raw(raw_df: pd.DataFrame, person: str) -> dict:
+    """Compute total earned, used, and remaining hours for a specific staff member."""
     if raw_df is None or raw_df.empty or not person:
         return {"earned": 0.0, "used": 0.0, "available": 0.0, "util": 0.0}
     df = raw_df.copy()
@@ -418,23 +419,19 @@ def compute_personal_balance_from_raw(raw_df: pd.DataFrame, person: str) -> dict
     return {"earned": earned, "used": used, "available": avail, "util": util}
 
 def fmt1(val):
-    """One-line formatter used in KPI metrics: numbers, dates, and fallbacks."""
-    # blanks
+    """Format numeric values to a fixed number of decimal places."""
     if val is None:
         return "—"
     if isinstance(val, float) and math.isnan(val):
         return "—"
 
-    # datelike
     if isinstance(val, (pd.Timestamp, dt.datetime, dt.date)):
         ts = pd.to_datetime(val, errors="coerce")
         return ts.strftime("%-d %b %Y") if not pd.isna(ts) else "—"
 
-    # numbers
     if isinstance(val, (int, float)):
         return f"{val:,.1f}"
 
-    # fallback
     return str(val)
 
 def fmt_pct(v):
@@ -447,6 +444,7 @@ def fmt_pct(v):
         return "—"
 
 def fmt_date(dt):
+     """Convert a date or datetime into a readable string (YYYY-MM-DD)."""
     try:
         if pd.isna(dt): return "—"
         return (dt.date() if hasattr(dt, "date") else dt).isoformat()
@@ -465,6 +463,7 @@ def fmt_ampm(dt: datetime | str) -> str:
     return dt.strftime("%I:%M %p").lstrip("0")
 
 def df_filter_ui(df: pd.DataFrame, key_prefix: str = "") -> pd.DataFrame:
+     """Render Streamlit filter widgets for a DataFrame and return the filtered subset."""
     with st.container():
         top = st.columns([2,1,1,1,1,1])
         q = top[0].text_input("Search", key=f"{key_prefix}_q", placeholder="Search any text…").strip()
@@ -486,8 +485,8 @@ def df_filter_ui(df: pd.DataFrame, key_prefix: str = "") -> pd.DataFrame:
     if f_to and "To" in out.columns:     out = out[pd.to_datetime(out["To"]).dt.date   <= f_to]
     return out
 
-# calendar helpers
 def build_events(df: pd.DataFrame) -> pd.DataFrame:
+    """Convert approved time-off records into calendar-friendly event objects."""
     if df is None or df.empty:
         return pd.DataFrame(columns=list(df.columns)+["Day"] if df is not None else ["Day"])
     d = df.copy()
@@ -502,7 +501,7 @@ def build_events(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows) if rows else pd.DataFrame(columns=list(d.columns)+["Day"])
 
 def to_abs_url(val: str | None) -> str | None:
-
+    """Convert a relative file path or attachment link to a full absolute URL."""
     if not val:
         return None
     s = str(val).strip()
@@ -538,19 +537,13 @@ def build_team_list(raw_df: pd.DataFrame) -> list[str]:
     ])
 
 
-# ---- CONFIG HELPER (frontend) ----
 def get_admin_config_value() -> dict:
-    """
-    Reads config from /api/management/config (your current backend route).
-    Accepts either a list of rows [{'setting_key':..,'setting_value':..}, ...]
-    or a dict {'min_hours': '1', ...}. Always returns ints with safe defaults.
-    """
+    """Fetch a configuration value from the global settings table by key (e.g. 'max_staff_day')."""
     data = {}
     try:
         r = api_get("/api/management/config")
         if r is not None and getattr(r, "ok", False):
             raw = r.json() or {}
-            # normalize to dict
             if isinstance(raw, list):
                 tmp = {}
                 for row in raw:
@@ -579,6 +572,7 @@ def get_admin_config_value() -> dict:
 
 
 def get_supervisor_approved(start_iso: str, end_iso: str) -> list[dict]:
+    """Fetch all approved time-off records within a given date range for supervisor view."""
     resp = api_get(f"/api/supervisor/approved?start={start_iso}&end={end_iso}")
     try:
         if resp and resp.ok:
@@ -586,10 +580,10 @@ def get_supervisor_approved(start_iso: str, end_iso: str) -> list[dict]:
             return data if isinstance(data, list) else []
     except Exception:
         pass
-    return []   # ← always a list so rendering never short-circuits
+    return []   
 
-# Supervisor actions
 def approve_request(record_id, supervisor_name, supervisor_email="", reason=""):
+    """Send an approval action for a specific time-off record to the backend."""
     payload = {
         "supervisor_name": supervisor_name,
         "supervisor_email": supervisor_email,
@@ -598,6 +592,7 @@ def approve_request(record_id, supervisor_name, supervisor_email="", reason=""):
     return api_post(f"/api/supervisor/approve/{record_id}", payload)
 
 def reject_request(record_id, supervisor_name, supervisor_email="", reason=""):
+    """Send a rejection action for a specific time-off record to the backend."""
     payload = {
         "supervisor_name": supervisor_name,
         "supervisor_email": supervisor_email,
@@ -606,61 +601,17 @@ def reject_request(record_id, supervisor_name, supervisor_email="", reason=""):
     return api_post(f"/api/supervisor/reject/{record_id}", payload)
 
 def auto_extend_requests():
+    """Automatically extend expiring records via backend API."""
     return api_post("/api/supervisor/auto_extend", {})
 
 def auto_reject_requests():
+    """Automatically reject stale or overdue pending requests via backend API."""
     return api_post("/api/supervisor/auto_reject", {})
 
-def get_fullview(cache_bust: str | None = None):
-    """
-    Fetch supervisor fullview. Accepts an optional cache-busting param,
-    but falls back to the plain call if the backend chokes on query params.
-    Also unwraps {"data": [...]} shapes.
-    """
-    params = {"_": cache_bust} if cache_bust else None
-
-    def _unwrap(payload):
-        if isinstance(payload, dict) and "data" in payload and isinstance(payload["data"], list):
-            return payload["data"]
-        return payload
-
-    # 1) Try with cache-buster (if provided)
-    payload = api_get("/api/supervisor/fullview", params=params)
-    payload = _unwrap(payload)
-    if isinstance(payload, list) and payload:
-        return payload
-
-    # 2) Fallback: try without params
-    payload2 = api_get("/api/supervisor/fullview")
-    payload2 = _unwrap(payload2)
-    if isinstance(payload2, list):
-        return payload2
-
-    # Always return a list (even if empty) so callers never crash
-    return []
-def fetch_fullview_df() -> pd.DataFrame:
-    """
-    Fetch supervisor full view data (all staff requests) and return as a DataFrame.
-    Gracefully handles missing/invalid responses.
-    """
-    try:
-        data = api_get("/api/supervisor/fullview")
-        if not data:
-            return pd.DataFrame()
-        if isinstance(data, dict) and "records" in data:
-            rows = data["records"]
-        else:
-            rows = data if isinstance(data, list) else []
-        return pd.DataFrame(rows)
-    except Exception as e:
-        st.error(f"Failed to fetch fullview: {e}")
-        return pd.DataFrame()
-
-
-# ------------- Supervisor-side notifications (frontend-only) -------------
 def _ensure_sup_notif_store():
+    """Ensure Streamlit session contains a notification cache for the supervisor."""
     ss = st.session_state
-    ss.setdefault("supervisor_notifications", {})  # {supervisor_username: [ {record_id, message, ts} ]}
+    ss.setdefault("supervisor_notifications", {}) 
 
 def add_cancel_notifications(supervisor_username: str, records: list[dict]):
     """Scan fullview rows and push notifications for cancelled requests."""
@@ -682,6 +633,7 @@ def add_cancel_notifications(supervisor_username: str, records: list[dict]):
             })
 
 def show_supervisor_notifications(supervisor_username: str):
+     """Display real-time notifications for the supervisor in the Streamlit UI."""
     _ensure_sup_notif_store()
     inbox = st.session_state["supervisor_notifications"].get(supervisor_username, [])
     if inbox:
@@ -697,10 +649,10 @@ def show_supervisor_notifications(supervisor_username: str):
 
 #Attachment
 def backend_base_url() -> str:
-    # already set by your ensure_state(); this is a safe fallback
     return st.session_state.get("uci_api_base", os.getenv("UCI_API_BASE", "http://localhost:8000"))
 
 def attachment_url(record_id: int, inline: bool = True) -> str:
+    """Return the full backend URL for viewing or downloading an attachment by record ID."""
     qs = urlencode({"inline": "1"}) if inline else ""
     base = backend_base_url().rstrip("/")
     return f"{base}/api/records/{record_id}/attachment" + (f"?{qs}" if qs else "")
@@ -725,7 +677,6 @@ def fetch_attachment_bytes(record_id: int):
     r = _http().get(url, timeout=30)
     r.raise_for_status()
 
-    # filename from Content-Disposition if present
     disp = r.headers.get("Content-Disposition", "")
     m = re.search(r'filename\*=UTF-8\'\'([^;]+)', disp)
     if m:
@@ -738,9 +689,7 @@ def fetch_attachment_bytes(record_id: int):
     return r.content, ctype, fname or "attachment"
 
 def preview_attachment_inline(record_id: int):
-    """
-    Inline preview for images/PDFs; for other types show a download button.
-    """
+    """Render an attachment inline within the Streamlit interface using the backend file URL."""
     try:
         data, ctype, fname = fetch_attachment_bytes(record_id)
     except Exception as e:

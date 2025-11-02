@@ -11,10 +11,8 @@ from helpers import (
     attachment_url, preview_attachment_inline
 )
 
-# --------------------
-# Utilities
-# --------------------
 def _safe_date(x) -> str:
+    """Format a date-like value to YYYY-MM-DD, returning empty on failure."""
     try:
         return fmt_date(x)
     except Exception:
@@ -37,6 +35,7 @@ def _safe_text(x, default="—") -> str:
     return default if _is_missing(x) else str(x).strip()
 
 def _hours_used(row: pd.Series) -> float | None:
+    """Return used hours for 'apply' requests, else None."""
     typ = str(row.get("request_type", "")).lower()
     if "apply" in typ:
         v = _safe_num(row.get("hours_to_clear"))
@@ -44,6 +43,7 @@ def _hours_used(row: pd.Series) -> float | None:
     return None
 
 def _hours_earned(row: pd.Series) -> float | None:
+    """Return earned hours for 'record' requests, else None."""
     typ = str(row.get("request_type", "")).lower()
     if "record" in typ:
         return _safe_num(row.get("hours_earned"))
@@ -58,6 +58,7 @@ def _display_hours(v: float | None) -> str:
         return "—"
 
 def _ok_msg(resp: Any) -> Tuple[bool, str]:
+    """Parse a backend response-like object into (ok, message)."""
     if isinstance(resp, tuple) and len(resp) >= 2:
         return bool(resp[0]), str(resp[1])
     if isinstance(resp, dict):
@@ -70,6 +71,7 @@ def _ok_msg(resp: Any) -> Tuple[bool, str]:
     return True, "Done"
 
 def _handle_action(do_request_fn, rid, sup_name, remark, success_label):
+    """Execute approve/reject, update UI state, and show feedback messages."""
     sup_email = st.session_state.get("email") or st.session_state.get("user_email") or ""
     ok, msg = _ok_msg(do_request_fn(
         rid,
@@ -86,20 +88,17 @@ def _handle_action(do_request_fn, rid, sup_name, remark, success_label):
     else:
         st.error(msg or f"{success_label} failed.")
 
-
 def _staff_display(row: pd.Series) -> str:
-    """Return a readable staff label, preferring attachment hint when name is numeric/missing."""
+    """Return a readable staff label"""
     name = row.get("staff_name")
     att  = (row.get("attachment_name") or "").strip()
 
     def _is_numericish(x) -> bool:
         return (isinstance(x, (int, float)) and pd.notna(x)) or (isinstance(x, str) and x.strip().isdigit())
 
-    # 1) If we have a non-numeric, non-empty string → use it
     if isinstance(name, str) and name.strip() and not _is_numericish(name):
         return name.strip()
 
-    # 2) Name is missing or numeric → try to parse from attachment (e.g., "..._Staff10_...")
     if att:
         m = re.search(r'(?i)staff[_\s#-]*([0-9]+)', att)
         if m:
@@ -108,18 +107,17 @@ def _staff_display(row: pd.Series) -> str:
             except Exception:
                 pass
 
-    # 3) Fall back to numeric name if present
     if _is_numericish(name):
         try:
             return f"Staff {int(float(name))}"
         except Exception:
             return f"Staff {str(name).strip()}"
 
-    # 4) Final fallback
     return "Staff —"
 
 
 def _norm_cols(df_in: pd.DataFrame) -> pd.DataFrame:
+    """Normalize raw rows into a consistent schema expected by Pending view."""
     if df_in is None or (isinstance(df_in, pd.DataFrame) and df_in.empty):
         return pd.DataFrame(columns=[
             "id","staff_name","staff_id","supervisor_name","request_type","approval_status",
@@ -165,15 +163,10 @@ def _norm_cols(df_in: pd.DataFrame) -> pd.DataFrame:
         df = df.sort_values("created_date", ascending=False, kind="mergesort")
     return df
 
-
-# --------------------
-# CARD RENDERER (TOP-LEVEL!)
-# --------------------
 def _card(r: pd.Series, idx: int, *, min_hours: float):
-    """Render one request card."""
+    """Render a single pending request card with details, attachment, and actions."""
     try:
         rid = r.get("id")                   
-        # --- Staff display (prefer filename hint) ---
         raw_name = r.get("staff_name")
         att_name = (r.get("attachment_name") or "").strip()
 
@@ -231,7 +224,6 @@ def _card(r: pd.Series, idx: int, *, min_hours: float):
         att_b64   = r.get("attachment_content")
         att_path  = r.get("attachment_path")
 
-        # ✅ Determine if attachment exists either locally (in payload) or remotely (via API probe)
         has_local = not _is_missing(att_name) or not _is_missing(att_b64) or not _is_missing(att_path)
 
         has_remote = False
@@ -244,21 +236,19 @@ def _card(r: pd.Series, idx: int, *, min_hours: float):
                 has_remote = (resp.status_code == 200)
             except Exception as e:
                 st.caption(f"Attachment probe failed: {e}")
-                has_remote = False  # ✅ must be indented inside the except
+                has_remote = False 
 
         available = has_local or has_remote
 
         if not available:
             st.caption("No attachment uploaded.")
         else:
-            # Always show a click-out link (works for any file type)
             if pd.notna(rid):
                 st.markdown(
                     f"[📎 {_safe_text(att_name, 'View attachment')}]({attachment_url(rid, inline=True)})",
                     unsafe_allow_html=True
                 )
 
-            # Optional: inline preview button
             pv_key = f"att_inline_{rid if pd.notna(rid) else idx}"
             if st.button("View inline", key=pv_key, use_container_width=False):
                 st.session_state["pending_preview_id"] = rid
@@ -286,15 +276,14 @@ def _card(r: pd.Series, idx: int, *, min_hours: float):
 
         if cR.button("❌ Reject", key=f"reject_{rkey}"):
             _handle_action(reject_request, rid, sup_name, remark, "Rejected")
-
     except Exception as e:
         st.error(f"❌ Error rendering card: {e}")
         import traceback; st.code(traceback.format_exc())
 
-# --------------------
-# MAIN RENDER
-# --------------------
+
 def render(RAW: pd.DataFrame, TEAM=None):
+    """Render the Pending Approvals list, split by Apply vs Record requests."""
+
     st.header("⏳ Pending Approvals")
     colR1, colR2 = st.columns([1, 9])
     with colR1:
@@ -320,7 +309,6 @@ def render(RAW: pd.DataFrame, TEAM=None):
         st.success("No pending requests.")
         return
 
-    # hide cards dismissed after an action
     dismissed = st.session_state.setdefault("sv_dismissed", set())
     if "id" in df.columns:
         df = df[~df["id"].isin(dismissed)]

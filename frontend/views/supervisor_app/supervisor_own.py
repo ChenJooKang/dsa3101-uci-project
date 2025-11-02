@@ -24,6 +24,7 @@ def _extract_list(payload):
 
 
 def render(RAW: pd.DataFrame, TEAM=None):
+     """Render the Supervisor 'My Stats' page (personal approvals and activity)."""
     st.header("👤 My Stats")
 
     user = st.session_state.get("username")
@@ -56,9 +57,7 @@ def render(RAW: pd.DataFrame, TEAM=None):
     rows = _extract_list(payload)
     mine = normalize_records(rows)
 
-    # -----------------------------
-    # KPI Metrics
-    # -----------------------------
+
     if not mine.empty:
         m = mine.copy()
         lower = m["status"].astype(str).str.lower()
@@ -81,22 +80,17 @@ def render(RAW: pd.DataFrame, TEAM=None):
     st.caption(f"Utilization: {util:.1f}%")
     st.progress(min(max(util / 100.0, 0.0), 1.0))
 
-    # -----------------------------
-    # Time-Off Records Table
-    # -----------------------------
     st.subheader("📁 Time-Off Records")
 
     if mine.empty:
         st.caption("No records found.")
         return
 
-    # Include attachment_name column if exists
     if "attachment_name" not in mine.columns:
         mine["attachment_name"] = pd.NA
 
     mine["Attachment"] = mine["attachment_name"].fillna("").replace("", "None")
 
-    # Human-readable Status
     mine["Status"] = mine["status"].astype(str).str.title().replace({
         "Approved": "✅ Approved",
         "Pending": "⏳ Pending",
@@ -105,7 +99,6 @@ def render(RAW: pd.DataFrame, TEAM=None):
         "Auto Rejected": "⚙️ Auto Rejected"
     })
 
-    # Order columns
     show_cols = [
         "Req ID", "Type", "Leave Description", "Status",
         "Created", "From", "To", "Expiry",
@@ -113,10 +106,8 @@ def render(RAW: pd.DataFrame, TEAM=None):
     ]
     show = [c for c in show_cols if c in mine.columns]
 
-    # Sort by creation date
     mine = mine.sort_values(by=["Created"], ascending=False)
 
-    # Column display configs
     column_cfg = {
         "Earned (h)": st.column_config.NumberColumn("Earned (h)", format="%.1f"),
         "Used (h)": st.column_config.NumberColumn("Used (h)", format="%.1f"),
@@ -127,7 +118,6 @@ def render(RAW: pd.DataFrame, TEAM=None):
         "Attachment": st.column_config.TextColumn("Attachment", width="small"),
     }
 
-    # Render table
     st.dataframe(
         mine[show].reset_index(drop=True),
         use_container_width=True,
