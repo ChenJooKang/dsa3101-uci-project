@@ -1,5 +1,13 @@
 # UCI TIME-OFF MANAGEMENT DASHBOARD (STREAMLIT) — CLEANED
+"""
+Management interface for the UCI Time-Off System.
 
+This module renders the administrative dashboard, including:
+- Global request overview and advanced filtering
+- Team balance and expiry monitoring
+- Time-off usage analytics and visualizations
+- Central configuration panel for system-wide settings (expiry, limits, notifications)
+"""
 from __future__ import annotations
 import os
 from datetime import datetime
@@ -21,6 +29,12 @@ except Exception:
         return st.session_state[k]
 
     def ensure_state():
+        """
+        Initialize Streamlit session state variables if they do not exist.
+
+        Sets default values for backend URL, HTTP session object, login status,
+        user role, and whether the app is being run embedded inside another UI.
+        """
         _ss("backend_url", os.getenv("UCI_API_BASE", "http://localhost:8000"))
         _ss("http_session", None)
         _ss("logged_in", False)
@@ -35,11 +49,20 @@ except Exception:
 ensure_state()
 
 def _backend_base() -> str:
+    """
+    Return the backend server base URL from Streamlit session state.
+    """
     return (st.session_state.get("backend_url") or "http://localhost:8000").rstrip("/")
 
 
 # Standalone-only sidebar bits
 def logout_and_rerun():
+    """
+    Log user out by clearing session and rerun Streamlit app.
+
+    This calls backend logout (if available) and forces a UI refresh.
+    """
+
     try:
         api_logout()
     except Exception:
@@ -59,7 +82,10 @@ def _sidebar_when_standalone():
 # Data loaders (cached)
 @st.cache_data(show_spinner=False)
 def load_overview_df(base_url: str) -> pd.DataFrame:
-    """Loads /api/management/overview and normalizes."""
+    """
+    Fetch and clean global time-off request data for admin overview.
+
+    """
     try:
         res = requests.get(f"{base_url}/api/management/overview", timeout=20)
         if res.status_code != 200:
@@ -92,7 +118,6 @@ def load_timeoff_records(base_url: str) -> pd.DataFrame:
     """
     Pull detailed time-off records if available,
     else fall back to aggregated trends.
-    Returns a DataFrame with a '_source' column in {'detailed','aggregated'}.
     """
     try:
         res = requests.get(f"{base_url}/api/management/timeoff_records", timeout=20)
@@ -141,8 +166,16 @@ def load_timeoff_records(base_url: str) -> pd.DataFrame:
 # Main renderer (used by portal & standalone)
 def render_management_view():
     """
-    Draw the full management UI (KPI + tabs).
-    No page_config here; no login here.
+    Render the Management dashboard UI.
+
+    Handles:
+    - Displaying request summaries & filters
+    - Showing staff balances & upcoming expiries
+    - Visualizing organization-wide time-off patterns
+    - Providing config controls for global time-off policy
+
+    Access:
+        Visible only to accounts with role = 'admin'
     """
     embedded = bool(st.session_state.get("embedded", False))
     try:
@@ -205,7 +238,9 @@ def render_management_view():
     ])
 
     #TAB 1: REQUESTS OVERVIEW
+
     with tabs[0]:
+
         st.subheader("🧾 All Time-Off Requests")
 
         # Filters
@@ -645,6 +680,10 @@ if not st.session_state.get("embedded", False) and not st.session_state.get("log
 
 # Standalone entrypoint
 def main():
+    """
+    Entrypoint for standalone execution.
+    Validates admin access, then renders management view.
+    """
     role = (st.session_state.get("role") or "").lower()
     if role != "admin":
         st.info("You need admin privileges to view the Management dashboard.")
@@ -653,7 +692,3 @@ def main():
 
 if __name__ == "__main__" or (not st.session_state.get("embedded", False)):
     main()
-
-
-
-
