@@ -139,21 +139,27 @@ def render(RAW: pd.DataFrame | None):
       --cal-full-bd:    #FCA5A5;
       --cal-today-ring: #6366F1; /* indigo-500 */
       --cal-card-bg:    #FFFFFF;
+      --cal-text-main:  #111827; /* gray-900 */
       --cal-text-sub:   #374151; /* gray-700 */
+      --cal-pill-bg:    #FFFFFF;
+      --cal-pill-text:  #111827;
     }
 
-    /* Prefer dark mode */
+    /* Dark theme */
     @media (prefers-color-scheme: dark){
       :root{
         --cal-empty-bg:   #0B0F17;
-        --cal-empty-bd:   #374151;  /* gray-700-ish border */
-        --cal-partial-bg: #3B2F0B;  /* amber-950-ish */
-        --cal-partial-bd: #A16207;  /* amber-600-ish */
-        --cal-full-bg:    #3F0E10;  /* red-950-ish */
-        --cal-full-bd:    #B91C1C;  /* red-600-ish */
-        --cal-today-ring: #818CF8;  /* indigo-400 for contrast */
-        --cal-card-bg:    #111827;  /* gray-900 */
-        --cal-text-sub:   #D1D5DB;  /* gray-300 */
+        --cal-empty-bd:   #374151;
+        --cal-partial-bg: #3B2F0B;
+        --cal-partial-bd: #A16207;
+        --cal-full-bg:    #3F0E10;
+        --cal-full-bd:    #B91C1C;
+        --cal-today-ring: #818CF8;
+        --cal-card-bg:    #111827;
+        --cal-text-main:  #F3F4F6; /* light gray */
+        --cal-text-sub:   #D1D5DB;
+        --cal-pill-bg:    #1F2937;
+        --cal-pill-text:  #F3F4F6;
       }
     }
     </style>
@@ -304,11 +310,13 @@ def render(RAW: pd.DataFrame | None):
             pill = "Full" if full else f"{n}/{CAP}"
             card_html = f"""
             <div style="border:1px solid {bd}; border-radius:12px; padding:10px 12px;
-                        min-height:100px; background:{bg}; {outline} position:relative;">
+                        min-height:100px; background:{bg}; {outline} position:relative; color:var(--cal-text-main);">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div style="font-weight:700">{ddate.day}</div>
+                <div style="font-weight:700;color:var(--cal-text-main)">{ddate.day}</div>
                 <div style="font-size:0.80rem;padding:2px 8px;border-radius:999px;
-                            border:1px solid {bd};background:#FFFFFF">{pill}</div>
+                            border:1px solid {bd};background:var(--cal-pill-bg);color:var(--cal-pill-text);">
+                  {pill}
+                </div>
               </div>
             </div>
             """
@@ -429,11 +437,13 @@ def render(RAW: pd.DataFrame | None):
             wd = ddate.strftime("%a")  # Mon, Tue...
             card_html = f"""
             <div style="border:1px solid {bd}; border-radius:12px; padding:10px 12px;
-                        min-height:100px; background:{bg}; {outline} position:relative;">
+                        min-height:100px; background:{bg}; {outline} position:relative; color:var(--cal-text-main);">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div style="font-weight:700">{wd} {ddate.day}</div>
+                <div style="font-weight:700;color:var(--cal-text-main)">{wd} {ddate.day}</div>
                 <div style="font-size:0.80rem;padding:2px 8px;border-radius:999px;
-                            border:1px solid {bd};background:#FFFFFF">{pill}</div>
+                            border:1px solid {bd};background:var(--cal-pill-bg);color:var(--cal-pill-text);">
+                  {pill}
+                </div>
               </div>
             </div>
             """
