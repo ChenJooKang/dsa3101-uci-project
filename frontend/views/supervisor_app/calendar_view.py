@@ -99,21 +99,21 @@ def render_event_chip(rr: pd.Series):
     attachment = _safe_to_abs(attachment) if attachment and str(attachment).lower() != "none" else None
 
     st.markdown(
-        f"""
-        <div style="
-            border:1px solid var(--cal-empty-bd);
-            border-radius:12px;
-            padding:10px 12px;
-            margin-bottom:8px;
-            background:var(--cal-card-bg);">
-            <div style="font-weight:600; margin-bottom:4px;">{emp} — {typ}</div>
-            <div style="font-size:0.92rem; color:var(--cal-text-sub);">
-                {_clean_html(_fmt_dt(frm))} → {_clean_html(_fmt_dt(to))}
+            f"""
+            <div style="
+                border:1px solid var(--cal-empty-bd);
+                border-radius:12px;
+                padding:10px 12px;
+                margin-bottom:8px;
+                background:var(--cal-card-bg);">
+                <div style="font-weight:600; margin-bottom:4px;">{emp} — {typ}</div>
+                <div style="font-size:0.92rem; color:var(--cal-text-sub);">
+                    {_clean_html(_fmt_dt(frm))} → {_clean_html(_fmt_dt(to))}
+                </div>
+                {f"<div style='margin-top:6px'><a href='{attachment}' target='_blank'>Attachment</a></div>" if attachment else ""}
             </div>
-            {"<div style='margin-top:6px'><a href=\"" + attachment + "\" target=\"_blank\">Attachment</a></div>" if attachment else ""}
-        </div>
-        """,
-        unsafe_allow_html=True,
+            """,
+            unsafe_allow_html=True,
     )
 
 
