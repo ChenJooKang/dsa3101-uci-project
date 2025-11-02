@@ -1,6 +1,5 @@
-# ==================================================
-# Supervisor Portal
-# ==================================================
+#views/supervisor_app/app.py
+#to run supervisor portal
 from __future__ import annotations
 
 import streamlit as st
@@ -11,9 +10,7 @@ from helpers import (
     api_get, api_login, api_logout, get_fullview, normalize_records, _ss, logout_and_rerun
 )
 
-# --- SAFE IMPORTS for sibling modules (no __init__.py needed) ---
 try:
-    # When imported as views.supervisor_app.app (combined portal)
     from views.supervisor_app import (
         dashboard as sv_dashboard,
         pending as sv_pending,
@@ -33,7 +30,7 @@ except Exception:
         p = os.path.join(_DIR, f"{mod_name}.py")
         spec = importlib.util.spec_from_file_location(mod_name, p)
         mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)  # type: ignore
+        spec.loader.exec_module(mod)
         return mod
 
     sv_dashboard   = _load("dashboard")
@@ -61,13 +58,11 @@ def _as_df(data) -> pd.DataFrame:
     if isinstance(data, dict):
         return pd.DataFrame([data])
     if isinstance(data, list):
-        # Prefer your project-wide normalizer if items are dict-like
         if data and isinstance(data[0], dict):
             try:
                 return normalize_records(data)
             except Exception:
                 return pd.DataFrame(data)
-        # fallback for list of scalars
         return pd.DataFrame({"value": data})
     return pd.DataFrame()
 
@@ -87,11 +82,10 @@ def _ensure_base_state():
 def _fetch_data() -> pd.DataFrame:
     """
     Fetch supervisor fullview data from backend and normalize.
-    Never return None; always a DataFrame.
     """
     try:
-        ver = str(st.session_state.get("sv_data_version", 0))  # cache-buster
-        rows = get_fullview(cache_bust=ver)  # <-- now resilient
+        ver = str(st.session_state.get("sv_data_version", 0))
+        rows = get_fullview(cache_bust=ver)  
         # Accept both [] and list[dict]
         df = normalize_records(rows)
         if df is not None:
@@ -101,13 +95,13 @@ def _fetch_data() -> pd.DataFrame:
     return pd.DataFrame()
 
 def _render_body():
+    """Render the main supervisor interface with segmented control navigation and route to selected subview."""
     RAW = _fetch_data()
     RAW = RAW.copy()
     RAW = RAW.where(pd.notna(RAW), None)
-    # right before your tab switch (or immediately after computing `nav`)
     intent = st.session_state.pop("nav_intent", None)
     if intent == "pending":
-        nav = "⏳ Pending Approvals"  # make sure this matches your actual tab label
+        nav = "⏳ Pending Approvals" 
 
     st.title("Supervisor Portal")
     nav = st.segmented_control(
@@ -137,14 +131,13 @@ def _render_body():
 
 def render_supervisor_view():
     """
-    Entrypoint for the unified portal. Do NOT call set_page_config here.
+    Entrypoint for the unified portal. 
     Skips sidebar login/logout when embedded.
     """
     _ensure_base_state()
     EMBEDDED = bool(st.session_state.get("embedded", False))
     role = (st.session_state.get("role") or "").lower()
 
-    # Only supervisors and admins can view this tab in the portal
     if role not in ("supervisor", "admin"):
         st.error("🚫 Access denied: Supervisor view requires supervisor/admin role.")
         return
@@ -155,13 +148,12 @@ def render_supervisor_view():
 
 def main():
     """
-    Standalone mode (streamlit run views/supervisor_app/app.py)
+    Standalone mode
     Provides its own page config + sidebar login/logout.
     """
     st.set_page_config(page_title="UCI — Supervisor Portal", page_icon="🗂️", layout="wide")
     _ensure_base_state()
 
-    # Sidebar: backend URL + login
     st.sidebar.subheader("🔗 Backend & Login")
 
     if "uci_api_base_input" not in st.session_state:
@@ -184,13 +176,11 @@ def main():
                 else:
                     st.sidebar.error(msg)
     else:
-        if not st.session_state.get("embedded", False):   # hide logout when embedded in portal
+        if not st.session_state.get("embedded", False):   
             st.sidebar.success(f"Logged in as {st.session_state.username}")
             if st.button("Logout", key="logout_supervisor_view"):
                 logout_and_rerun()
 
-
-    # Access control
     if not st.session_state.logged_in:
         st.warning("Please log in to access the Supervisor Portal.")
         st.stop()

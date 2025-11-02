@@ -1,12 +1,9 @@
-# ==================================================
-# Supervisor Dashboard
-# ==================================================
+# views/supervisor_app/dashboard.py
 from __future__ import annotations
 import pandas as pd
 import streamlit as st
 from helpers import fmt_pct, fmt_date, get_admin_config_value
 
-# --- Settings from Admin Config (robust to None/single-value) ---
 _cfg = get_admin_config_value() or {}
 try:
     EXPIRY_MONTHS = int(_cfg.get("expiry_months", 3))
@@ -18,6 +15,7 @@ PENDING_AGE_DAYS = 1  # change if needed
 
 # ---------- helpers ----------
 def _to_dt(s): return pd.to_datetime(s, errors="coerce")
+
 def _lower(x): return str(x).strip().lower() if x is not None else ""
 
 def _mk_list(df: pd.DataFrame) -> str:
@@ -64,17 +62,16 @@ def _pick_rid_key(rows):
 
 # ---------- main render ----------
 def render_supervisor_dashboard(RAW, TEAM=None):
+    """Render the Supervisor dashboard (KPIs, quick stats, and key charts)."""
+
     st.header("📊 Dashboard Overview")
 
-    # Normalize RAW -> rows -> DataFrame
     rows = _as_rows(RAW)
     if not rows:
         st.info("No records yet.")
         return
     df = pd.DataFrame(rows).copy()
 
-    # Canonical columns (create if missing)
-    # status / type / employee / created / expiry / earned / used
     status_col = "approval_status" if "approval_status" in df.columns else ("status" if "status" in df.columns else None)
     if status_col is None:
         df["status"] = ""
@@ -102,7 +99,6 @@ def render_supervisor_dashboard(RAW, TEAM=None):
 
     lower = df["status"].str.lower()
 
-    # ---- Pending count = unique request IDs with status "pending"
     rid_key = _pick_rid_key(rows)
     if rid_key:
         pending_ids = {
@@ -113,14 +109,11 @@ def render_supervisor_dashboard(RAW, TEAM=None):
         dismissed = st.session_state.get("sv_dismissed", set())
         pending_cnt = len(pending_ids - dismissed)
     else:
-        # fallback (row-level)
         pending_cnt = int((lower == "pending").sum())
 
-    # You can leave approved/rejected as row-level or also unique; keeping row-level is fine for totals
     approved_cnt = int((lower == "approved").sum())
     rejected_cnt = int((lower.isin(["rejected", "auto rejected"])).sum())
 
-    # utilization based on approved “record time off” vs approved “apply for time off”
     is_record = df["Type"].astype(str).str.contains("record time off", case=False, na=False)
     is_apply  = df["Type"].astype(str).str.contains("apply for time off",  case=False, na=False)
     earned = float(df[is_record & (lower == "approved")]["Earned (h)"].sum(skipna=True))
@@ -142,7 +135,7 @@ def render_supervisor_dashboard(RAW, TEAM=None):
     # ---------- Notifications ----------
     st.subheader("🔔 Notifications")
 
-    # Card 1 – current pending count (info)
+    # Current pending count 
     with st.container():
         st.markdown(
             f"""
@@ -165,18 +158,15 @@ def render_supervisor_dashboard(RAW, TEAM=None):
     if rid_key:
         df_pending = df[lower == "pending"].copy()
         if "Created" in df_pending.columns:
-            # choose earliest Created timestamp per request
             grp = df_pending.groupby(rid_key, as_index=False, dropna=False)["Created"].min().rename(columns={"Created":"_first_created"})
             dfp = df_pending.merge(grp, on=rid_key, how="left")
             aged_pending = dfp[(dfp["_first_created"].notna()) & (dfp["_first_created"] <= (now - pd.Timedelta(days=PENDING_AGE_DAYS)))]
 
-            # one row per request id (earliest)
             aged_ids = aged_pending.drop_duplicates(subset=[rid_key])[[rid_key, "Employee", "Type", "Expiry"]].copy()
             aged_ids = aged_ids.rename(columns={rid_key: "Req ID"})
         else:
             aged_ids = pd.DataFrame(columns=["Req ID", "Employee", "Type", "Expiry"])
     else:
-        # fallback: row-level (may overcount)
         aged_ids = df[
             (lower == "pending") &
             (df["Created"].notna()) &
@@ -184,7 +174,6 @@ def render_supervisor_dashboard(RAW, TEAM=None):
         ][["Employee","Type","Expiry"]].copy()
         aged_ids.insert(0, "Req ID", "—")
 
-    # Card 2 – aged pending (warning)
     if not aged_ids.empty:
         st.markdown(
             f"""

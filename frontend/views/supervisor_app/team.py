@@ -1,4 +1,4 @@
-# team.py
+#views/supervisor_app/team.py
 import streamlit as st
 import pandas as pd
 from helpers import get_supervisor_self_team_balances 
@@ -9,6 +9,7 @@ def _staff_num(name: str) -> int:
     return int(m.group(1)) if m else 10**9
 
 def render(RAW):
+    """Render the Team Overview view showing all supervised staff, their leave balances, and recent activities."""
     st.header("👥 Team Overview")
 
     df = RAW.copy()

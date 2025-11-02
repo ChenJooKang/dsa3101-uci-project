@@ -1,14 +1,15 @@
-# combined.py — Unified portal for Staff / Supervisor / Management
-
+#frontend/combined.py — Unified portal for Staff / Supervisor / Management
+"""
+This file initializes and routes the Time-Off Management System frontend.
+It handles user authentication, session state management, and dynamically loads
+role-specific interfaces (Staff, Supervisor, Management) based on login credentials.
+"""
 import os
 import sys
 import importlib
 from pathlib import Path
 import streamlit as st
 
-# ------------------------------------------------------------
-# Import path setup (works without __init__.py)
-# ------------------------------------------------------------
 BASE = Path(__file__).resolve().parent                  # .../frontend
 VIEWS = BASE / "views"
 sys.path[:0] = [
@@ -19,9 +20,6 @@ sys.path[:0] = [
     str(VIEWS / "management"),
 ]
 
-# ------------------------------------------------------------
-# Shared helpers
-# ------------------------------------------------------------
 from helpers import ensure_state, api_login, resolve_role_from_backend, api_logout
 from helpers import COLOR_PALETTE, status_color, today, parse_date, add_months
 from helpers import days_until, legend, status_icon, fmt_ampm, fmt1, fmt_date, fetch_fullview_df, build_team_list, fmt_pct
@@ -29,11 +27,9 @@ from helpers import days_until, legend, status_icon, fmt_ampm, fmt1, fmt_date, f
 ensure_state()
 st.set_page_config(page_title="UCI Time-Off — Unified Portal", page_icon="🗂️", layout="wide")
 
-# ------------------------------------------------------------
-# Utilities
-# ------------------------------------------------------------
+
 def _import(name: str):
-    """Import (or reload) a module by dotted name; return None on failure."""
+    """Dynamically import modules, used to load individual view files (e.g., dashboard, calendar, pending) without breaking Streamlit's hot-reload mechanism."""
     try:
         if name in sys.modules:
             return importlib.reload(sys.modules[name])
@@ -68,7 +64,7 @@ def _prepare_role_state():
 def _portal_logout():
     """Single source of truth: log out from portal."""
     try:
-        api_logout()  # best-effort backend logout + local cleanup
+        api_logout()  
     except Exception:
         pass
     st.session_state.clear()
@@ -76,9 +72,6 @@ def _portal_logout():
     st.success("Signed out.")
     st.rerun()
 
-# ------------------------------------------------------------
-# Header + Sidebar Login
-# ------------------------------------------------------------
 def header():
     left, _, right = st.columns([5, 1, 4])
     with left:
@@ -89,7 +82,7 @@ def login_panel():
     st.sidebar.subheader("Connect to Backend")
     st.sidebar.text_input(
         "UCI API BASE",
-        key="uci_api_base_sidebar",                               # unique key
+        key="uci_api_base_sidebar",                              
         value=st.session_state.uci_api_base,
         help="e.g., http://localhost:8000",
     )
@@ -126,7 +119,7 @@ def login_panel():
             f"Logged in as **{st.session_state.get('username') or 'user'}** "
             f"(role: {st.session_state.get('role') or 'unknown'})"
         )
-        # Only ONE logout in the whole app — the portal’s
+
         if st.sidebar.button("Logout", key="portal_logout_btn"):
             _portal_logout()
 
@@ -134,8 +127,11 @@ def login_panel():
 # Tabs
 # ------------------------------------------------------------
 def render_tabs():
+    """Render the main navigation tabs for the Streamlit frontend.
+    Handles role-based routing (Staff, Supervisor, Management) and loads the correct view function for each role.
+    """
     ensure_state()
-    _prepare_role_state()  # mark embedded + seed flags
+    _prepare_role_state()  
     role = (st.session_state.get("role") or "").lower()
 
     # Decide which tabs to show
@@ -153,7 +149,7 @@ def render_tabs():
 
     tabs = st.tabs(tab_names)
 
-    # --- Staff tab (index depends on role) ---
+    # --- Staff tab ---
     if "👤 Staff" in tab_names:
         with tabs[tab_names.index("👤 Staff")]:
             st.caption("Loading Staff…")
@@ -161,7 +157,6 @@ def render_tabs():
             fn, name = _find_callable(mod, ["render_staff_view", "render", "show_main", "main"])
             if fn:
                 try:
-                    # Hint to staff view: if not actual staff, please be read-only
                     st.session_state["staff_view_readonly"] = (role != "staff")
                     fn()
                     st.caption("Staff rendered.")
@@ -208,7 +203,7 @@ def render_tabs():
 # ------------------------------------------------------------
 def main():
     ensure_state()
-    if "data_version" not in st.session_state:   # safe guard if helpers wasn’t changed
+    if "data_version" not in st.session_state:  
         st.session_state["data_version"] = 0
 
     header()
