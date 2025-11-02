@@ -16,6 +16,12 @@ from forms import extra_work_form, time_off_form
 from helpers import legend, status_icon, fmt_ampm, status_color
 
 def _init_session_defaults():
+    """
+    Initialize default values in Streamlit session state.
+
+    This function ensures that essential session state variables are set
+    before use.
+    """
     if "cal_rev" not in st.session_state:
         st.session_state.cal_rev = 0
     if "selected_date" not in st.session_state:
@@ -24,6 +30,7 @@ def _init_session_defaults():
         st.session_state.selected_action = "— Pick an action —"
 
 def _to_local_date(iso: str):
+    """Convert ISO date string to local date object."""
     if not isinstance(iso, str) or not iso.strip():
         return None
     try:
@@ -36,6 +43,8 @@ def _to_local_date(iso: str):
             return None
 
 def show_calendar_tab(_unused_staff_id: int = 0):
+    """Render the Calendar tab for staff users."""
+
     staff_label = _me_name()
     st.title(f"Calendar 📅 — {staff_label}")
     
@@ -211,6 +220,8 @@ def show_calendar_tab(_unused_staff_id: int = 0):
     
 @st.fragment
 def show_actions_fragment(_unused_staff_id: int, selected_date):
+    """Render the actions section for the selected date."""
+    
     st.subheader("✏️ Actions")
     action = st.selectbox(
         "Choose an action for this date",

@@ -14,6 +14,8 @@ from views.staff_app.dashboard import show_dashboard_tab
 # Main dashboard (after login)
 # ------------------------------
 def show_main():
+    """Render the main staff portal with tabs."""
+    
     # --- Require authentication ---
     if not st.session_state.get("authenticated"):
         st.session_state["route"] = "login"

@@ -81,6 +81,7 @@ def _build_expiry_table(recs, days=90):
 
 
 def show_dashboard_tab(staff_id: int):
+    """Render the Staff Dashboard tab."""
     # Poll every 10 seconds
     import time
     from streamlit_autorefresh import st_autorefresh

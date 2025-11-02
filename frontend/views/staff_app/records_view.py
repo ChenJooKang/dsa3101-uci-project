@@ -7,6 +7,8 @@ from .data import API_BASE, _me_name, get_balance, cancel_pending_request  # Add
 from .helpers import DATE_FMT, format_time_12hr
 
 def _fetch_records() -> list[dict]:
+    """Fetch all records for the logged-in staff from backend API."""
+
     me = _me_name()
     r = requests.get(f"{API_BASE}/api/staff/{_q(me)}/records", timeout=15)
     r.raise_for_status()
@@ -148,6 +150,8 @@ def _records_to_rows(raw: list[dict], fifo_breakdown: list[dict]) -> pd.DataFram
 
 
 def show_records_tab(STAFF_ID: int):
+    """Render the Staff Records tab."""
+    
     st.title("All Past Records 📋")
 
     try:

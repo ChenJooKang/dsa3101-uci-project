@@ -37,6 +37,8 @@ def status_icon(status: str) -> str:
     return STATUS_MAP.get(status_key, STATUS_MAP["Pending"])["icon"]
 
 def legend(compact: bool = False):
+    """Render a legend for status colors and icons."""
+
     st.markdown("**Legend**")
     for name, d in STATUS_MAP.items():
         st.markdown(f"{d['icon']} **{name}**", unsafe_allow_html=True)
@@ -49,23 +51,35 @@ def legend(compact: bool = False):
 DATE_FMT = "%Y-%m-%d"
 
 def today():
+    """Return today's date."""
+
     return datetime.today().date()
 
 def parse_date(s: str):
+    """Parse a date string in YYYY-MM-DD format to a date object."""
+
     return datetime.strptime(s, DATE_FMT).date()
 
 def add_months(d: date, months=3) -> date:
+    """Add months to a date object and return the new date."""
+
     return (datetime.combine(d, dtime()) + relativedelta(months=months)).date()
 
 def days_until(d: date) -> int:
+    """Return number of days from today until date d."""
+
     return (d - today()).days
 
 def within_working_hours(start_t: dtime, end_t: dtime, start_hour=8, end_hour=18):
+    """Check if given start and end times are within working hours."""
+
     start_ok = (start_t.hour*60 + start_t.minute) >= start_hour*60
     end_ok   = (end_t.hour*60   + end_t.minute)   <= end_hour*60
     return start_ok and end_ok and (datetime.combine(today(), end_t) > datetime.combine(today(), start_t))
 
 def fmt_ampm(hhmm: str) -> str:
+    """Format HH:MM string to 12-hour AM/PM format."""
+
     if not hhmm:
         return ""
     try:
@@ -115,9 +129,13 @@ def set_notice(scope: str, kind: str, msg: str):
     st.toast(f"{icon} {msg}", icon=icon)
 
 def clear_notice(scope: str):
+    """Clear any existing notice - no action needed with toasts."""
+
     pass  # Not needed with toasts
 
 def show_notice(scope: str, *, in_form: bool = False):
+    """Display the notice - no action needed with toasts."""
+    
     pass  # Not needed with toasts - messages show immediately
 
 

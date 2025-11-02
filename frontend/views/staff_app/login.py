@@ -19,6 +19,8 @@ except Exception:
 
 # --------------------- Helpers ---------------------
 def _normalize_staff_name(s: str) -> str:
+    """Normalize staff name input to standard format 'Staff XX'."""
+
     s = (s or "").strip()
     if not s:
         return "Staff 31"
@@ -34,6 +36,7 @@ def _normalize_staff_name(s: str) -> str:
 
 def fetch_valid_staff_names() -> list[str]:
     """Fetch staff names from backend API (no direct DB)."""
+
     try:
         data = api_get("/api/staff/names")  # ensure backend route exists
         if isinstance(data, list) and data:
@@ -43,6 +46,8 @@ def fetch_valid_staff_names() -> list[str]:
     return []
 
 def hide_sidebar():
+    """Hide the Streamlit sidebar (used in standalone login page)."""
+
     st.markdown(
         "<style>section[data-testid='stSidebar']{display:none;}</style>",
         unsafe_allow_html=True
@@ -50,6 +55,8 @@ def hide_sidebar():
 
 # --------------------- Login (standalone only) ---------------------
 def login_page():
+    """Render the login page for staff users."""
+
     hide_sidebar()
     st.title("🔐 UCI Time-Off Login")
     st.caption("Login using your Staff ID (e.g., 'Staff 5' or just '5').")
@@ -97,6 +104,8 @@ def render_staff_view():
 
 # --------------------- Standalone router ---------------------
 def main():
+    """Main entry point for standalone staff view (with login)."""
+    
     # Show logout ONLY when NOT embedded (portal already shows one)
     if not EMBEDDED:
         with st.sidebar:
