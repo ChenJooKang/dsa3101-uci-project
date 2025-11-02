@@ -73,7 +73,7 @@ def _handle_action(do_request_fn, rid, sup_name, remark, success_label):
     ok, msg = _ok_msg(do_request_fn(
         rid,
         supervisor_name=sup_name,
-        supervisor_email=sup_email,   # ✅ add this line
+        supervisor_email=sup_email, 
         reason=remark
     ))
     if ok:
@@ -265,7 +265,7 @@ def render(RAW: pd.DataFrame, TEAM=None):
     status_lower = df["approval_status"].fillna("").astype(str).str.lower()
     df = df[status_lower.eq("pending")]
     if df.empty:
-        st.success("🎉 No pending requests.")
+        st.success("No pending requests.")
         return
 
     # hide cards dismissed after an action
@@ -273,21 +273,21 @@ def render(RAW: pd.DataFrame, TEAM=None):
     if "id" in df.columns:
         df = df[~df["id"].isin(dismissed)]
     if df.empty:
-        st.success("🎉 No pending requests.")
+        st.success("No pending requests.")
         return
 
     typ_lower = df["request_type"].fillna("").astype(str).str.lower()
     df_apply  = df[typ_lower.str.contains("apply",  na=False)]
     df_record = df[typ_lower.str.contains("record", na=False)]
 
-    with st.expander(f"🍾 Apply for Time Off ({len(df_apply)})", expanded=True):
+    with st.expander(f" Apply for Time Off ({len(df_apply)})", expanded=True):
         if df_apply.empty:
             st.caption("No pending applications.")
         else:
             for i, (_, row) in enumerate(df_apply.iterrows()):
                 _card(row, i, min_hours=min_hours)
 
-    with st.expander(f"🛠️ Record Time Off ({len(df_record)})", expanded=True):
+    with st.expander(f" Record Extra Work ({len(df_record)})", expanded=True):
         if df_record.empty:
             st.caption("No pending records.")
         else:
