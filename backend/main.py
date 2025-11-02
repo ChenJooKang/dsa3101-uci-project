@@ -1176,17 +1176,21 @@ def get_staff_timeoff(staff_id):
 #########################################
 
 def _jsonify_rows(rows):
+    """
+    Convert a list of database row objects into JSON-serializable dictionaries.
+    Converts any `date` or `datetime` fields into ISO 8601 string format.
+    """
     out = []
     for r in rows:
         d = dict(r)
-        # make dates serializable
         for k, v in d.items():
             if isinstance(v, (date, datetime)):
                 d[k] = v.isoformat()
         out.append(d)
     return out
 
-def _daterange(d0: date, d1: date): 
+def _daterange(d0: date, d1: date):
+    """Generate all dates between two given dates (inclusive)."""
     cur = d0
     while cur <= d1:
         yield cur
@@ -1206,7 +1210,6 @@ def _get_max_capacity(conn=None) -> int:
 
     try:
         cur = conn.cursor(dictionary=True)
-        # Prefer existing table/logic you already use. Fallback to 3 if not found.
         cur.execute("SELECT setting_value FROM global_settings WHERE setting_key = 'max_staff_day'")
         row = cur.fetchone()
         try:
@@ -1252,7 +1255,6 @@ def approve_request(record_id):
     try:
         cur = conn.cursor(dictionary=True)
 
-        # Lock the target row to serialize competing approvals
         cur.execute("""
             SELECT id, staff_name, request_type, approval_status, start_date, end_date
             FROM time_off_records
@@ -1266,12 +1268,10 @@ def approve_request(record_id):
         if str(rec["approval_status"]).lower() == "approved":
             return jsonify({"message": "Already approved"}), 200
 
-        # Capacity check ONLY for Apply-for-time-off requests with valid dates
         if str(rec.get("request_type") or "").lower().startswith("apply"):
             cap = _get_max_capacity(conn)
             blocked = []
             for d in _each_date_inclusive(rec.get("start_date"), rec.get("end_date")):
-                # count already-approved overlapping applications on that day
                 cur.execute("""
                     SELECT COUNT(*) AS n
                     FROM time_off_records
@@ -1300,7 +1300,7 @@ def approve_request(record_id):
         """, (record_id,))
         conn.commit()
 
-        # Log action (action_timestamp has DEFAULT CURRENT_TIMESTAMP)
+        # Log action 
         try:
             log_supervisor_action(
                 record_id=record_id,
@@ -1310,7 +1310,6 @@ def approve_request(record_id):
                 reason=reason
             )
         except Exception as e:
-            # non-fatal
             app.logger.warning(f"log_supervisor_action failed for {record_id}: {e}")
 
         return jsonify({"message": f"Record {record_id} approved successfully"}), 200
@@ -1490,16 +1489,13 @@ def api_supervisor_approved_from_log():
     Approved time-offs for supervisor calendar, derived from supervisor_action_history.
     - Uses the *latest* action per record_id; includes only those whose latest is 'Approved'
     - Joins time_off_records to get start_date/end_date/request_type, etc.
-    - Optional ?start=YYYY-MM-DD & ?end=YYYY-MM-DD to limit to a window
-    Response: list[dict] with keys: record_id, staff_name, supervisor_name, request_type,
-              start_date, end_date, created_date, is_self (bool)
     """
     sup = session.get("username")
     if not sup:
         return jsonify({"error": "Not authenticated"}), 401
 
     def _parse(d):
-        try:  # accept 'YYYY-MM-DD'
+        try: 
             return datetime.fromisoformat(d).date()
         except Exception:
             return None
@@ -1514,9 +1510,6 @@ def api_supervisor_approved_from_log():
     try:
         cur = conn.cursor(dictionary=True)
 
-        # NOTE: adjust column names if your history table uses different ones.
-        # We assume supervisor_action_history has: id (PK, monotonic), record_id, supervisor_name, staff_name,
-        # action_type, action_reason, old_expiry_date, new_expiry_date, created_at (optional).
         sql = """
             /* latest action per record_id */
             WITH latest AS (
@@ -1546,7 +1539,6 @@ def api_supervisor_approved_from_log():
 
         params = []
 
-        # optional date-window overlap (using tor.start_date/end_date)
         if start_q and end_q:
             sql += """
               AND (
@@ -1557,7 +1549,6 @@ def api_supervisor_approved_from_log():
             """
             params += [start_q, end_q, start_q, end_q, start_q, end_q]
 
-        # If you only want the *logged-in supervisor's* approvals, uncomment:
         sql += " AND LOWER(sah.supervisor_name) = LOWER(%s)"
         params += [sup]
 
@@ -1567,7 +1558,6 @@ def api_supervisor_approved_from_log():
         rows = cur.fetchall() or []
         cur.close(); conn.close()
 
-        # tag is_self and ensure ISO date strings
         out = []
         for r in rows:
             rr = dict(r)
@@ -1589,7 +1579,10 @@ def api_supervisor_approved_from_log():
         return jsonify({"error": str(e)}), 500
 
 def _guess_mime_from_magic(data: bytes) -> str | None:
-    # Minimal magic-number sniffing as fallback
+    """Infer MIME type from the first few bytes of a file.
+    Checks the file signature to identify common types such as PDF, PNG, JPEG, and GIF.
+    Returns a MIME type string (e.g., "image/png") if detected, otherwise None.
+    """
     if len(data) >= 4:
         h4 = data[:4]
         if h4.startswith(b"%PDF"):
@@ -1600,13 +1593,18 @@ def _guess_mime_from_magic(data: bytes) -> str | None:
             return "image/jpeg"
         if h4[:3] == b"GIF":
             return "image/gif"
-        if h4 == b"PK\x03\x04":  # zip container (docx/xlsx/pptx, etc.)
-            # keep octet-stream; browsers don't render these inline anyway
+        if h4 == b"PK\x03\x04":  
             return "application/octet-stream"
     return None
 
 @app.route("/api/records/<int:record_id>/attachment", methods=["GET", "HEAD"])
 def api_get_attachment(record_id: int):
+    """Serve an attachment file associated with a given record ID.
+    - Supports both GET (to download/view) and HEAD (to probe availability).
+    - Fetches the file from the `time_off_records` table (columns: attachment_name, attachment_content).
+    - Automatically infers MIME type using filename or magic bytes.
+    - Returns the file as a Streamed HTTP response with appropriate headers.
+    """
     conn = get_db_connection()
     if not conn:
         return jsonify({"error": "Database connection failed"}), 500
@@ -1624,7 +1622,6 @@ def api_get_attachment(record_id: int):
         print(f"[ATTACH] record_id={record_id} found={bool(row)} has_blob={bool(row and row.get('attachment_content'))}")
 
         if request.method == "HEAD":
-            # return 200 only if an attachment exists
             return ("", 200 if row and row.get("attachment_content") else 404)
 
         if not row or not row.get("attachment_content"):
@@ -1633,35 +1630,29 @@ def api_get_attachment(record_id: int):
         name = (row.get("attachment_name") or "attachment").strip() or "attachment"
         blob = row["attachment_content"]
 
-        # --- Normalize to bytes without double-decoding ---
         if isinstance(blob, (bytes, bytearray)):
             data = bytes(blob)
         else:
-            # Might be base64 stored as TEXT/longtext
             try:
                 data = base64.b64decode(blob, validate=True)
             except Exception:
-                # Fallback: treat as utf-8 text bytes (last resort)
                 data = str(blob).encode("utf-8")
 
-        # --- Pick a mimetype: filename -> magic -> default ---
         mime = mimetypes.guess_type(name)[0]
         if not mime:
             mime = _guess_mime_from_magic(data) or "application/octet-stream"
 
-        # --- Inline vs download ---
         as_attachment = request.args.get("inline") not in ("1", "true", "yes")
 
-        # Flask 2 vs 3 compatibility for cache disabling
         kwargs = dict(
             mimetype=mime,
             download_name=name,
             as_attachment=as_attachment,
         )
         try:
-            return send_file(BytesIO(data), max_age=0, **kwargs)   # Flask ≥3
+            return send_file(BytesIO(data), max_age=0, **kwargs)  
         except TypeError:
-            return send_file(BytesIO(data), cache_timeout=0, **kwargs)  # Flask <3
+            return send_file(BytesIO(data), cache_timeout=0, **kwargs) 
 
     except Exception as e:
         try:
@@ -1675,14 +1666,8 @@ def api_get_attachment(record_id: int):
 def supervisor_history():
     """
     Build supervisor History from time_off_records (non-Pending),
-    with Actioned At / Status / Remarks taken from the LATEST action
-    in supervisor_action_history for each record (via scalar subqueries).
-
-    Required:
-      supervisor : name or email (matched case-insensitively against supervisor_name OR supervisor_email)
-
-    Optional:
-      type, employee, status, from, to, q  (same semantics as before)
+    with Actioned At / Status / Remarks taken from the latest action
+    in supervisor_action_history for each record.
     """
     sup = (request.args.get("supervisor") or "").strip()
     if not sup:
@@ -1702,7 +1687,6 @@ def supervisor_history():
     try:
         cur = conn.cursor(dictionary=True)
 
-        # Scalar subqueries for latest action on this record (no JOIN needed)
         latest_ts = """
             (SELECT sah.action_timestamp
              FROM supervisor_action_history sah
@@ -1750,7 +1734,6 @@ def supervisor_history():
         """
         params = [sup, sup]
 
-        # Filters
         if status_f:
             sql += f" AND COALESCE({latest_type}, tor.approval_status) = %s"
             params.append(status_f)
@@ -1776,7 +1759,6 @@ def supervisor_history():
         rows = cur.fetchall()
         cur.close(); conn.close()
 
-        # Map to frontend headers
         out = [{
             "Req ID": r["req_id"],
             "Employee": r["employee"],
@@ -1786,7 +1768,7 @@ def supervisor_history():
             "To": r["to_dt"],
             "Expiry": r["expiry"],
             "Created": r["created"],
-            "Actioned At": r["actioned_at"],            # true action time (latest)
+            "Actioned At": r["actioned_at"],        
             "Status": r["status"],
             "Supervisor Remarks": r["supervisor_remarks"] or "None",
             "Attachment": r["attachment"] or "None",
@@ -1923,7 +1905,6 @@ def get_admin_expiry_months(default_value: int = 3) -> int:
     3) Fallback to ENV EXPIRY_MONTHS
     4) Default=3
     """
-    # 1) DB
     try:
         conn = get_db_connection()
         if conn:
@@ -1941,31 +1922,29 @@ def get_admin_expiry_months(default_value: int = 3) -> int:
     except Exception:
         pass
 
-    # 2) config file
     try:
         cfg = _load_config_file()
         if "expiry_months" in cfg:
             return max(0, int(cfg["expiry_months"]))
     except Exception:
         pass
-
-    # 3) ENV
     try:
         return max(0, int(os.getenv("EXPIRY_MONTHS", default_value)))
     except Exception:
         return default_value
 
 def _add_months(d: date | datetime | None, months: int) -> date | None:
+    """Add a given number of months to a date or datetime object."""
     if not d: return None
     if isinstance(d, datetime):
         d = d.date()
     if relativedelta:
         return d + relativedelta(months=months)
-    # naive fallback
     return d + timedelta(days=30 * months)
 
 @app.route("/api/supervisor/self/team/balances", methods=["GET"])
 def api_supervisor_self_team_balances():
+    """Return balance summaries for all staff under the currently logged-in supervisor."""
     sup = (_normalize_user_from_session().get("username")
            or _normalize_user_from_session().get("email"))
     if not sup:

@@ -30,7 +30,8 @@ def _ss(k, v):
     return st.session_state[k]
 
 def ensure_state():
-     """Ensure essential Streamlit session variables (e.g. backend URL, login state, calendar mode) are initialized."""
+    """Ensure essential Streamlit session variables (e.g. backend URL, login state, calendar mode) are initialized."""
+    
     _ss("uci_api_base", os.getenv("UCI_API_BASE", "http://localhost:8000"))
     _ss("http_session", None)
     _ss("logged_in", False)
@@ -84,39 +85,28 @@ def _base() -> str:
 def api_get(path: str, params: dict | None = None):
     """Perform a GET request to the backend API with optional parameters."""
     base = st.session_state.uci_api_base.rstrip("/")
-    url = f"{base}{path}"
     try:
-        r = _http().get(url, params=params or {}, timeout=12, allow_redirects=False)
-
-        if not (200 <= r.status_code < 300):
-            body = (r.text or "").strip()
-            ctype = (r.headers.get("Content-Type","") or "").lower()
-            try:
-                payload = r.json() if "json" in ctype and body else {"raw": body[:1000]}
-            except Exception:
-                payload = {"raw": body[:1000]}
-            st.error(f"API GET {path} failed: {r.status_code} {r.reason}")
-            st.write(payload)  
+        r = _http().get(f"{base}{path}", params=params or {}, timeout=12, allow_redirects=False)
+        if r.status_code in (301,302,303,307,308):
+            st.error(f"GET {path} redirected — not authenticated.")
             return None
-
+        r.raise_for_status()
+        if "application/json" not in (r.headers.get("Content-Type","").lower()):
+            st.error(f"GET {path} returned non-JSON ({r.headers.get('Content-Type')}). First bytes:\n{_peek(r)}")
+            return None
         t = (r.text or "").strip()
-        if not t:
-            return {}
-        if "json" in (r.headers.get("Content-Type","") or "").lower():
-            return r.json()
-        try:
-            return r.json()
-        except Exception:
-            st.warning(f"GET {path} returned non-JSON content-type; showing raw text.")
-            st.code(t)
-            return None
-
+        return {} if not t else r.json()
     except requests.RequestException as e:
-        st.error(f"API GET {path} network error: {e}")
+        st.error(f"API GET {path} failed: {e}")
+        return None
+    except ValueError as e:
+        st.error(f"API GET {path} JSON parse failed: {e}\n{_peek(r)}")
         return None
 
 def api_post(path: str, data: dict | None = None, **kwargs):
-     """Perform a POST request to the backend API with a JSON body payload."""
+    """Perform a POST request to the backend API with a JSON body payload.
+    Returns a tuple (ok: bool, message: str).
+    """
     s = _http()
     backend = st.session_state.get("uci_api_base", "http://localhost:8000").rstrip("/")
     url = f"{backend}{path}"
@@ -387,12 +377,16 @@ def resolve_role_from_backend() -> str | None:
     return None
 
 def api_login(username: str, password: str):
-     """Send a login request to the backend authentication endpoint."""
-    base = (st.session_state.get("uci_api_base") or "").rstrip("/")
+    """Send a login request to the backend authentication endpoint.
+    Attempts multiple known login endpoints and updates session state if successful.
+    Returns (ok: bool, message: str).
+    """
+    base = (st.session_state.get("uci_api_base") or "http://localhost:8000").rstrip("/")
     if not base:
         return False, "Backend URL is empty."
 
     tried = []
+
     json_candidates = ["/api/auth/login", "/auth/login", "/api/login"]
     for ep in json_candidates:
         url = f"{base}{ep}"
@@ -433,9 +427,11 @@ def api_login(username: str, password: str):
                     st.session_state.username = username
                     st.session_state.role = role
                     return True, f"Login successful as {role.title()} (via {ep})."
+
                 try:
                     if _is_json(r):
-                        role = _extract_role(r.json())
+                        data = r.json()
+                        role = data.get("role") or resolve_role_from_backend()
                         if role:
                             st.session_state.logged_in = True
                             st.session_state.username = username
@@ -446,7 +442,10 @@ def api_login(username: str, password: str):
         except Exception:
             pass
 
-    return False, "Login failed. Tried:\n- " + "\n- ".join(tried) + "\nCheck your backend URL and that either /api/auth/login or /login exists."
+    return False, (
+        "Login failed. Tried:\n- " + "\n- ".join(tried)
+        + "\nCheck your backend URL and ensure /api/auth/login or /login exists."
+    )
 
 def api_logout():
     """
@@ -604,27 +603,48 @@ def compute_personal_balance_from_raw(raw_df: pd.DataFrame, person: str) -> dict
     return {"earned": earned, "used": used, "available": avail, "util": util}
 
 def df_filter_ui(df: pd.DataFrame, key_prefix: str = "") -> pd.DataFrame:
-     """Render Streamlit filter widgets for a DataFrame and return the filtered subset."""
+    """Render Streamlit filter widgets for a DataFrame and return the filtered subset."""
     with st.container():
-        top = st.columns([2,1,1,1,1,1])
+        top = st.columns([2, 1, 1, 1, 1, 1])
         q = top[0].text_input("Search", key=f"{key_prefix}_q", placeholder="Search any text…").strip()
-        f_status = top[1].multiselect("Status", sorted(df.get("status", pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_s")
-        f_type   = top[2].multiselect("Type",   sorted(df.get("Type",   pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_t")
-        f_emp    = top[3].multiselect("Employee", sorted(df.get("Employee", pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_e")
-        f_from   = top[4].date_input("From ≥", value=None, key=f"{key_prefix}_from")
-        f_to     = top[5].date_input("To ≤", value=None, key=f"{key_prefix}_to")
+        f_status = top[1].multiselect(
+            "Status",
+            sorted(df.get("status", pd.Series([], dtype=str)).dropna().astype(str).unique()),
+            key=f"{key_prefix}_s"
+        )
+        f_type = top[2].multiselect(
+            "Type",
+            sorted(df.get("Type", pd.Series([], dtype=str)).dropna().astype(str).unique()),
+            key=f"{key_prefix}_t"
+        )
+        f_emp = top[3].multiselect(
+            "Employee",
+            sorted(df.get("Employee", pd.Series([], dtype=str)).dropna().astype(str).unique()),
+            key=f"{key_prefix}_e"
+        )
+        f_from = top[4].date_input("From ≥", value=None, key=f"{key_prefix}_from")
+        f_to = top[5].date_input("To ≤", value=None, key=f"{key_prefix}_to")
+
     out = df.copy()
     if q:
         mask = pd.Series(False, index=out.index)
         for c in out.columns:
             mask |= out[c].astype(str).str.contains(q, case=False, na=False)
         out = out[mask]
-    if "status" in out.columns and len(f_status): out = out[out["status"].astype(str).isin(f_status)]
-    if "Type" in out.columns and len(f_type):   out = out[out["Type"].astype(str).isin(f_type)]
-    if "Employee" in out.columns and len(f_emp):    out = out[out["Employee"].astype(str).isin(f_emp)]
-    if f_from and "From" in out.columns: out = out[pd.to_datetime(out["From"]).dt.date >= f_from]
-    if f_to and "To" in out.columns:     out = out[pd.to_datetime(out["To"]).dt.date   <= f_to]
+
+    if "status" in out.columns and len(f_status):
+        out = out[out["status"].astype(str).isin(f_status)]
+    if "Type" in out.columns and len(f_type):
+        out = out[out["Type"].astype(str).isin(f_type)]
+    if "Employee" in out.columns and len(f_emp):
+        out = out[out["Employee"].astype(str).isin(f_emp)]
+    if f_from and "From" in out.columns:
+        out = out[pd.to_datetime(out["From"]).dt.date >= f_from]
+    if f_to and "To" in out.columns:
+        out = out[pd.to_datetime(out["To"]).dt.date <= f_to]
+
     return out
+
 
 COLOR_PALETTE = {
     "approved": "#4CAF50",    
@@ -808,7 +828,7 @@ def backend_base_url() -> str:
     return st.session_state.get("uci_api_base", os.getenv("UCI_API_BASE", "http://localhost:8000"))
 
 def attachment_url(record_id: int, inline: bool = True) -> str:
-     """Return the full backend URL for viewing or downloading an attachment by record ID."""
+    """Return the full backend URL for viewing or downloading an attachment by record ID."""
     qs = urlencode({"inline": "1"}) if inline else ""
     base = backend_base_url().rstrip("/")
     return f"{base}/api/records/{record_id}/attachment" + (f"?{qs}" if qs else "")

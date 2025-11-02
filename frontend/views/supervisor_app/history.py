@@ -118,7 +118,7 @@ def render(_RAW):
     filt = filt.assign(_ts=sort_ts).sort_values(by=["_ts","Req ID"], ascending=[False, True]).drop(columns=["_ts"])
 
     filt["Attachment"] = filt["Attachment"].apply(
-        lambda x: x.split("/")[-1] if isinstance(x, str) and x.strip() else ""
+        lambda x: x.strip() if isinstance(x, str) else ""
     )
 
     st.dataframe(
