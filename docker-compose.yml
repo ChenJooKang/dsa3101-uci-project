@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile_flask
     ports:
-      - "5000:5000"
+      - "8000:8000"
       #Wait for db service to start first before flask
     depends_on:
       - db
