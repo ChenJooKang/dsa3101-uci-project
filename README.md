@@ -76,3 +76,39 @@ The data cleaning process standardised and transformed the file into two structu
 
 The full implementation can be found in `backend/data_cleaning.ipynb`.
 
+## Frontend
+
+The frontend is built with Streamlit, providing an interactive web interface for staff, supervisors, and management to manage and review time-off requests.
+
+### How to Run the Frontend
+
+1. Set up and activate a virtual environment
+
+2. Open terminal and navigate to the frontend directory
+```
+cd frontend
+```
+3. Create and activate a virtual environment
+```
+python3 -m venv .venv
+source .venv/bin/activate      # For macOS / Linux
+(For Windows: use .venv\Scripts\activate instead)
+```
+4. Install dependencies
+Make sure the required Python libraries are installed
+```
+pip install -r requirements.txt
+```
+5. Ensure the backend is running. The frontend connects to the backend API (default: http://localhost:8000)
+Make sure the Flask backend and MySQL database are both running before launching Streamlit.
+
+6. Run the Streamlit application
+```
+streamlit run combined.py
+```
+
+7. Access the application.
+The app will automatically open in your default browser. If not, manually go to http://localhost:8501
+
+8. Stop the server
+To stop the app, press Ctrl + C in the terminal
