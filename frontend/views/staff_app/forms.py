@@ -50,7 +50,6 @@ def _twelve_hour_picker(label, default_h=9, default_m=0, default_period="AM", ke
     st.session_state[f"{key_prefix}_time"] = t  
     return t
 
-# ---- for AUTO CAP version ----
 def _twelve_hour_end_picker_capped(
     label: str,
     start_dt: datetime,
@@ -71,7 +70,7 @@ def _twelve_hour_end_picker_capped(
     Returns a 24h dtime.
     """
 
-    # Bounds
+
     if remaining_h <= 0:
         # Nothing selectable—render disabled-looking boxes
         c1, c2, c3 = st.columns([0.4, 0.4, 0.2])
@@ -97,7 +96,7 @@ def _twelve_hour_end_picker_capped(
         if period == "PM" and h12 == 12: h24 = 12
         return datetime.combine(start_dt.date(), dtime(h24, m))
 
-    # Which periods are even possible in the allowed range?
+
     period_options = []
     if _to_dt(11, 59, "AM") >= min_end_dt and _to_dt(12, 0, "AM") <= max_end_dt:  # any AM window overlap
         period_options.append("AM")
@@ -162,139 +161,12 @@ def _twelve_hour_end_picker_capped(
     return _to_dt(hour, minute, period).time()
 
 
-# ---- FORMS ----
-# Replace hardcoded list with get_supervisors() from data.py after backend connection.
-
-# def extra_work_form(staff_id: int, selected_date=None):
-#     from datetime import datetime
-
-#     st.markdown("### Record Extra Work")
-
-#     # Time pickers OUTSIDE the form so the message updates live
-#     start_t = _twelve_hour_picker("Start time", default_h=18, default_m=0, default_period="PM", key_prefix="ew_start")
-#     end_t   = _twelve_hour_picker("End time",   default_h=20, default_m=0, default_period="PM", key_prefix="ew_end")
-
-#     valid = within_working_hours(start_t, end_t, start_hour=0, end_hour=24)
-#     duration = (end_t.hour + end_t.minute/60) - (start_t.hour + start_t.minute/60)
-
-#     if valid:
-#         st.info(f"🕓 You are recording **{round(duration, 2)} h** of extra work.")
-#     else:
-#         st.warning("Please ensure **End > Start**.")
-
-#     with st.form("extra_work_form", clear_on_submit=False):
-#         desc = st.text_area("Duty / description", key="desc_rec")
-#         sup_list = get_staff_supervisors()
-#         labels = [
-#             (f"{s['supervisor_name']} ({s['supervisor_email']})" if s.get("supervisor_email") else s["supervisor_name"])
-#             for s in sup_list
-#         ] or ["— No supervisors found —"]
-#         choice = st.selectbox("Supervisor", labels, key="sup_rec")
-#         selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
-        
-#         submitted = st.form_submit_button("Submit Extra Work Record", disabled=not valid, type="primary")
-
-#     if submitted:
-#         if not valid:
-#             st.toast("❌ End time must be later than Start time.", icon="❌")
-#             return
-        
-#         payload = {
-#             "hours_earned": round(duration, 2),
-#             "date_earned": selected_date.strftime(DATE_FMT),
-#             "leave_description": desc,
-#             "supervisor_name": selected_sup.get("supervisor_name", ""),
-#             "supervisor_email": selected_sup.get("supervisor_email", ""),
-#             "start_time": start_t.strftime("%H:%M:00"),
-#             "end_time": end_t.strftime("%H:%M:00"),
-#         }
-
-#         res = create_extra_work(payload)
-#         if res.get("ok") is False:
-#             msg = res.get("message") or res.get("error") or "Failed to record."
-#             st.toast(f"{msg}", icon="❌")
-#         else:
-#             st.toast(f"{res.get('message', 'Submitted successfully!')}", icon="✅")
-#             st.session_state.cal_rev += 1
-        
-#         st.rerun()
-
-# def extra_work_form(staff_id: int, selected_date=None):
-#     from datetime import datetime
-#     import base64
-#     import streamlit as st
-
-#     st.markdown("### Record Extra Work")
-
-#     # Time pickers OUTSIDE the form so the message updates live
-#     start_t = _twelve_hour_picker("Start time", default_h=18, default_m=0, default_period="PM", key_prefix="ew_start")
-#     end_t   = _twelve_hour_picker("End time",   default_h=20, default_m=0, default_period="PM", key_prefix="ew_end")
-
-#     valid = within_working_hours(start_t, end_t, start_hour=0, end_hour=24)
-#     duration = (end_t.hour + end_t.minute/60) - (start_t.hour + start_t.minute/60)
-
-#     if valid:
-#         st.info(f"🕓 You are recording **{round(duration, 2)} h** of extra work.")
-#     else:
-#         st.warning("Please ensure **End > Start**.")
-
-#     with st.form("extra_work_form", clear_on_submit=False):
-#         desc = st.text_area("Duty / description", key="desc_rec")
-
-#         # File uploader for attachments
-#         uploaded_file = st.file_uploader(
-#             "Attach supporting document (optional)",
-#             type=["pdf", "png", "jpg", "jpeg", "docx"],
-#             key="attachment"
-#         )
-#         file_content_b64 = None
-#         file_name = None
-#         if uploaded_file is not None:
-#             file_content_b64 = base64.b64encode(uploaded_file.read()).decode("utf-8")
-#             file_name = uploaded_file.name
-
-#         # Supervisor selection
-#         sup_list = get_staff_supervisors()
-#         labels = [
-#             (f"{s['supervisor_name']} ({s['supervisor_email']})" if s.get("supervisor_email") else s["supervisor_name"])
-#             for s in sup_list
-#         ] or ["— No supervisors found —"]
-#         choice = st.selectbox("Supervisor", labels, key="sup_rec")
-#         selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
-
-#         submitted = st.form_submit_button("Submit Extra Work Record", disabled=not valid, type="primary")
-
-#     if submitted:
-#         if not valid:
-#             st.toast("❌ End time must be later than Start time.", icon="❌")
-#             return
-
-#         # Build payload
-#         payload = {
-#             "hours_earned": round(duration, 2),
-#             "date_earned": selected_date.strftime(DATE_FMT),
-#             "leave_description": desc,
-#             "supervisor_name": selected_sup.get("supervisor_name", ""),
-#             "supervisor_email": selected_sup.get("supervisor_email", ""),
-#             "start_time": start_t.strftime("%H:%M:00"),
-#             "end_time": end_t.strftime("%H:%M:00"),
-#             "attachment_name": file_name,
-#             "attachment_content": file_content_b64,
-#         }
-
-#         # Send to backend
-#         res = create_extra_work(payload)
-#         if res.get("ok") is False:
-#             msg = res.get("message") or res.get("error") or "Failed to record."
-#             st.toast(f"{msg}", icon="❌")
-#         else:
-#             st.toast(f"{res.get('message', 'Submitted successfully!')}", icon="✅")
-#             st.session_state.cal_rev += 1
-
-#         st.rerun()
-
 
 def extra_work_form(staff_id: int, selected_date=None):
+
+    """This extra work form allows staff to log extra hours worked outside normal time.
+    """
+
     st.markdown("### Record Extra Work")
     # Display message if exists
     # if "flash_msg" in st.session_state:
@@ -307,8 +179,6 @@ def extra_work_form(staff_id: int, selected_date=None):
         msg = st.session_state.pop("flash_msg")  # remove after showing once
         icon = "✅" if msg["type"] == "success" else "❌"
         st.toast(msg["text"], icon=icon)
-    
-
 
 
     # Time pickers
@@ -336,15 +206,6 @@ def extra_work_form(staff_id: int, selected_date=None):
             file_name = uploaded_file.name
             file_bytes = uploaded_file.read()
             file_content_b64 = base64.b64encode(file_bytes).decode("utf-8")
-
-        # Supervisor selection
-        # sup_list = get_staff_supervisors()
-        # labels = [
-        #     f"{s['supervisor_name']} ({s['supervisor_email']})" if s.get("supervisor_email") else s["supervisor_name"]
-        #     for s in sup_list
-        # ] or ["— No supervisors found —"]
-        # choice = st.selectbox("Supervisor", labels, key="sup_rec")
-        # selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
 
         # Supervisor selection
         sup_list = get_staff_supervisors()
@@ -390,35 +251,11 @@ def extra_work_form(staff_id: int, selected_date=None):
             "attachment_name": file_name,
             "attachment_content": file_content_b64,
         }
-
-        print("DEBUG — Payload keys:", payload.keys())
-        print("DEBUG — attachment_name =", payload.get("attachment_name"))
-        print("DEBUG — attachment_content length =", len(payload.get("attachment_content") or ""))
+# debug purposes
+        # print("DEBUG — Payload keys:", payload.keys())
+        # print("DEBUG — attachment_name =", payload.get("attachment_name"))
+        # print("DEBUG — attachment_content length =", len(payload.get("attachment_content") or ""))
         
-#         url = f"http://localhost:8000/api/staff/{staff_id}/extra_work"
-#         res = requests.post(url, json=payload)
-#         return res.json()
-
-#         # Send to backend
-#         res = create_extra_work(payload)
-#   # make sure this sends JSON to Flask
-#         # if res.get("ok") is False:
-#         #     msg = res.get("message") or res.get("error") or "Failed to record."
-#         #     st.error(f"{msg}", icon="❌")
-#         # else:
-#         #     st.toast(f"{res.get('message', 'Submitted successfully!')}", icon="✅")
-#         #     st.session_state.cal_rev += 1
-
-#         # st.rerun()
-#         if res.get("ok") is False:
-#             msg = res.get("message") or res.get("error") or "Failed to record."
-#             st.session_state["flash_msg"] = {"type": "error", "text": msg}
-#         else:
-#             st.session_state["flash_msg"] = {"type": "success", "text": res.get("message", "Submitted successfully!")}
-#             st.session_state.cal_rev += 1
-
-#         st.rerun()
-        # Send to backend API
         url = f"http://localhost:8000/api/staff/{staff_id}/extra_work"
         try:
             res = requests.post(url, json=payload, timeout=10).json()
@@ -430,14 +267,28 @@ def extra_work_form(staff_id: int, selected_date=None):
             msg = res.get("message") or res.get("error") or "Failed to record."
             st.session_state["flash_msg"] = {"type": "error", "text": msg}
         else:
-            st.session_state["flash_msg"] = {"type": "success", "text": res.get("message", "Submitted successfully!")}
-            st.session_state.cal_rev += 1
+            #API call succeeded — create local records too
+            try:
+                create_extra_work(payload)
+            except Exception as e:
+                st.session_state["flash_msg"] = {
+                    "type": "warning",
+                    "text": f"Record created via API, but local creation failed: {e}"
+                }
+            else:
+                st.session_state["flash_msg"] = {
+                    "type": "success",
+                    "text": res.get("message", "Submitted successfully!")
+                }
+                st.session_state.cal_rev += 1
 
         st.rerun()
 
 
-
 def time_off_form(staff_id: int, selected_date=None):
+    """This time off form allows staff to log for time-off requests.
+    """
+
     from datetime import datetime, timedelta, time as dtime
 
     st.markdown("### 🌴 Apply for Time Off")
@@ -522,16 +373,6 @@ def time_off_form(staff_id: int, selected_date=None):
 
     # Supervisor selection + reason INSIDE form
     with st.form("timeoff_form", clear_on_submit=False):
-
-
-        # sup_list = get_staff_supervisors()
-        # labels = [
-        #     (f"{s['supervisor_name']} ({s['supervisor_email']})"
-        #      if s.get('supervisor_email') else s['supervisor_name'])
-        #     for s in sup_list
-        # ] or ["— No supervisors found —"]
-        # choice = st.selectbox("Supervisor", labels, key="sup_app")
-        # selected_sup = sup_list[labels.index(choice)] if sup_list else {"supervisor_name": "", "supervisor_email": ""}
 
         # Supervisor selection
         sup_list = get_staff_supervisors()
