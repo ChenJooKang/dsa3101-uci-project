@@ -5,6 +5,7 @@ from typing import Any, Tuple
 import pandas as pd
 import streamlit as st
 import requests
+import re
 from helpers import (
     fmt_date, fmt_ampm, approve_request, reject_request, get_admin_config_value, bump_data_version,
     attachment_url, preview_attachment_inline
@@ -73,7 +74,7 @@ def _handle_action(do_request_fn, rid, sup_name, remark, success_label):
     ok, msg = _ok_msg(do_request_fn(
         rid,
         supervisor_name=sup_name,
-        supervisor_email=sup_email,   # ✅ add this line
+        supervisor_email=sup_email, 
         reason=remark
     ))
     if ok:
@@ -85,10 +86,43 @@ def _handle_action(do_request_fn, rid, sup_name, remark, success_label):
     else:
         st.error(msg or f"{success_label} failed.")
 
+
+def _staff_display(row: pd.Series) -> str:
+    """Return a readable staff label, preferring attachment hint when name is numeric/missing."""
+    name = row.get("staff_name")
+    att  = (row.get("attachment_name") or "").strip()
+
+    def _is_numericish(x) -> bool:
+        return (isinstance(x, (int, float)) and pd.notna(x)) or (isinstance(x, str) and x.strip().isdigit())
+
+    # 1) If we have a non-numeric, non-empty string → use it
+    if isinstance(name, str) and name.strip() and not _is_numericish(name):
+        return name.strip()
+
+    # 2) Name is missing or numeric → try to parse from attachment (e.g., "..._Staff10_...")
+    if att:
+        m = re.search(r'(?i)staff[_\s#-]*([0-9]+)', att)
+        if m:
+            try:
+                return f"Staff {int(m.group(1))}"
+            except Exception:
+                pass
+
+    # 3) Fall back to numeric name if present
+    if _is_numericish(name):
+        try:
+            return f"Staff {int(float(name))}"
+        except Exception:
+            return f"Staff {str(name).strip()}"
+
+    # 4) Final fallback
+    return "Staff —"
+
+
 def _norm_cols(df_in: pd.DataFrame) -> pd.DataFrame:
     if df_in is None or (isinstance(df_in, pd.DataFrame) and df_in.empty):
         return pd.DataFrame(columns=[
-            "id","staff_name","supervisor_name","request_type","approval_status",
+            "id","staff_name","staff_id","supervisor_name","request_type","approval_status",
             "created_date","start_date","end_date","expiry_date",
             "hours_earned","hours_to_clear","leave_description",
             "start_time","end_time","attachment_name","attachment_content","attachment_path"
@@ -97,6 +131,7 @@ def _norm_cols(df_in: pd.DataFrame) -> pd.DataFrame:
     colmap = {
         "id": ["id","Req ID","record_id"],
         "staff_name": ["staff_name","Employee","staff"],
+        
         "supervisor_name": ["supervisor_name","supervisor"],
         "request_type": ["request_type","Type"],
         "approval_status": ["approval_status","status","Approval"],
@@ -138,7 +173,24 @@ def _card(r: pd.Series, idx: int, *, min_hours: float):
     """Render one request card."""
     try:
         rid = r.get("id")                   
-        title = f"{r.get('staff_name') or '—'} — {str(r.get('request_type') or '—').capitalize()}"
+        # --- Staff display (prefer filename hint) ---
+        raw_name = r.get("staff_name")
+        att_name = (r.get("attachment_name") or "").strip()
+
+        m = re.search(r'(?i)staff[_\s#-]*([0-9]+)', att_name)  # Staff10, staff_10, Staff-10
+        if m:
+            staff_display = f"Staff {int(m.group(1))}"
+        elif isinstance(raw_name, str) and raw_name.strip() and not raw_name.strip().isdigit():
+            staff_display = raw_name.strip()
+        elif raw_name is not None:
+            try:
+                staff_display = f"Staff {int(float(raw_name))}"
+            except Exception:
+                staff_display = f"Staff {str(raw_name).strip()}"
+        else:
+            staff_display = "Staff —"
+
+        title = f"{staff_display} — {str(r.get('request_type') or '—').capitalize()}"
         reason = _safe_text(r.get("leave_description"), "—")
         start_d = _safe_date(r.get("start_date"))
         end_d = _safe_date(r.get("end_date"))
@@ -214,7 +266,7 @@ def _card(r: pd.Series, idx: int, *, min_hours: float):
             if st.session_state.get("pending_preview_id") == rid and pd.notna(rid):
                 with st.expander(f"Attachment preview: {_safe_text(att_name, f'record_{rid}_attachment')}", expanded=True):
                     try:
-                        preview_attachment_inlines(rid)
+                        preview_attachment_inline(rid)
                     except Exception as e:
                         st.error(f"Inline preview failed: {e}")
 
@@ -265,7 +317,7 @@ def render(RAW: pd.DataFrame, TEAM=None):
     status_lower = df["approval_status"].fillna("").astype(str).str.lower()
     df = df[status_lower.eq("pending")]
     if df.empty:
-        st.success("🎉 No pending requests.")
+        st.success("No pending requests.")
         return
 
     # hide cards dismissed after an action
@@ -273,21 +325,21 @@ def render(RAW: pd.DataFrame, TEAM=None):
     if "id" in df.columns:
         df = df[~df["id"].isin(dismissed)]
     if df.empty:
-        st.success("🎉 No pending requests.")
+        st.success("No pending requests.")
         return
 
     typ_lower = df["request_type"].fillna("").astype(str).str.lower()
     df_apply  = df[typ_lower.str.contains("apply",  na=False)]
     df_record = df[typ_lower.str.contains("record", na=False)]
 
-    with st.expander(f"🍾 Apply for Time Off ({len(df_apply)})", expanded=True):
+    with st.expander(f" Apply for Time Off ({len(df_apply)})", expanded=True):
         if df_apply.empty:
             st.caption("No pending applications.")
         else:
             for i, (_, row) in enumerate(df_apply.iterrows()):
                 _card(row, i, min_hours=min_hours)
 
-    with st.expander(f"🛠️ Record Time Off ({len(df_record)})", expanded=True):
+    with st.expander(f" Record Extra Work ({len(df_record)})", expanded=True):
         if df_record.empty:
             st.caption("No pending records.")
         else:

@@ -145,9 +145,17 @@ def render_supervisor_dashboard(RAW, TEAM=None):
     # Card 1 – current pending count (info)
     with st.container():
         st.markdown(
-            f"""<div style="background:#e8f1ff;border-radius:8px;padding:14px 16px;">
-            📄 You currently have <b>{pending_cnt} pending requests</b> to review.
-            </div>""",
+            f"""
+            <div style="
+                background: linear-gradient(90deg, #c2f0c2, #a0e7a0);
+                border-radius: 10px;
+                padding: 16px;
+                color: #1b4332;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            ">
+                📄 You currently have <b>{pending_cnt} pending requests</b> to review.
+            </div>
+            """,
             unsafe_allow_html=True
         )
 
@@ -179,9 +187,19 @@ def render_supervisor_dashboard(RAW, TEAM=None):
     # Card 2 – aged pending (warning)
     if not aged_ids.empty:
         st.markdown(
-            f"""<div style="background:#fffbe6;border:1px solid #f5e3a3;border-radius:8px;padding:14px 16px;margin-top:12px;">
-            ⏳ <b>{len(aged_ids)}</b> request(s) pending for over <b>{PENDING_AGE_DAYS} days</b>.
-            </div>""",
+            f"""
+            <div style="
+                background:#fff4e6;       /* Light orange/yellow background */
+                border:1px solid #ffc107; /* Border color */
+                border-radius:8px;
+                padding:14px 16px;
+                margin-top:12px;
+                color:#663c00;            /* Text color */
+                font-weight:500;
+            ">
+                ⏳ <b>{len(aged_ids)}</b> request(s) pending for over <b>{PENDING_AGE_DAYS} days</b>.
+            </div>
+            """,
             unsafe_allow_html=True
         )
         st.markdown(_mk_list(aged_ids))
