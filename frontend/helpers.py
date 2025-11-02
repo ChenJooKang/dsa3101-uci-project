@@ -580,28 +580,6 @@ def normalize_records(rows) -> pd.DataFrame:
 
     return df
 
-def compute_personal_balance_from_raw(raw_df: pd.DataFrame, person: str) -> dict:
-    """Compute total earned, used, and remaining hours for a specific staff member."""
-    if raw_df is None or raw_df.empty or not person:
-        return {"earned": 0.0, "used": 0.0, "available": 0.0, "util": 0.0}
-    df = raw_df.copy()
-    df["Employee"] = df.get("Employee", df.get("staff_name"))
-    df["Type"] = df.get("Type", df.get("request_type"))
-    df["status"] = df.get("status", df.get("approval_status"))
-    df["Earned (h)"] = pd.to_numeric(df.get("Earned (h)", df.get("hours_earned")), errors="coerce")
-    df["Used (h)"] = pd.to_numeric(df.get("Used (h)", df.get("hours_to_clear")), errors="coerce")
-    mine = df[df["Employee"].astype(str).str.lower() == str(person).lower()]
-    if mine.empty:
-        return {"earned": 0.0, "used": 0.0, "available": 0.0, "util": 0.0}
-    lower = mine["status"].astype(str).str.lower()
-    is_record = mine["Type"].astype(str).str.contains("record time off", case=False, na=False)
-    is_apply  = mine["Type"].astype(str).str.contains("apply for time off", case=False, na=False)
-    earned = float(mine[is_record & (lower == "approved")]["Earned (h)"].fillna(0).sum())
-    used   = float(mine[is_apply  & (lower == "approved")]["Used (h)"].fillna(0).sum())
-    avail  = max(0.0, earned - used)
-    util   = (used / earned * 100.0) if earned > 0 else 0.0
-    return {"earned": earned, "used": used, "available": avail, "util": util}
-
 def df_filter_ui(df: pd.DataFrame, key_prefix: str = "") -> pd.DataFrame:
     """Render Streamlit filter widgets for a DataFrame and return the filtered subset."""
     with st.container():

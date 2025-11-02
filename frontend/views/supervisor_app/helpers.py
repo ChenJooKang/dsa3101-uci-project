@@ -18,7 +18,7 @@ import base64
 import streamlit.components.v1 as components
 
 def _ss(k, v):
-     """Initialize or retrieve a session_state variable with a default value."""
+    """Initialize a Streamlit session_state key only if it does not exist."""
     if k not in st.session_state:
         st.session_state[k] = v
     return st.session_state[k]
@@ -80,7 +80,7 @@ def api_get(path: str, params: dict | None = None):
         return None
 
 def api_post(path: str, data: dict | None = None, **kwargs):
-     """Perform a POST request to the backend API with a JSON body payload."""
+    """Perform a POST request to the backend API with a JSON body payload."""
     s = _http()
     backend = st.session_state.get("uci_api_base", "http://localhost:8000").rstrip("/")
     url = f"{backend}{path}"
@@ -315,49 +315,97 @@ def get_supervisor_self_team_balances(include_breakdown: bool = False, q: str = 
         return {"items": []}
 
 def normalize_records(rows) -> pd.DataFrame:
-     """Normalize backend time-off records into a consistent DataFrame structure."""
+    """
+    Normalize a variety of payload shapes into a tidy DataFrame with canonical columns
+    used across the Supervisor views.
+
+    Accepted input:
+      - list[dict], dict with list under keys ("records","data","items","rows","result"),
+        a single dict (treated as one row), or a DataFrame.
+
+    Returns a DataFrame with (best-effort) columns:
+      ["Req ID","Employee","Supervisor","Type","status","Created","From","To","Expiry",
+       "Earned (h)","Used (h)","leave_description","attachment_name","attachment_content",
+       "attachment_path","start_time","end_time","supervisor_email","responder_email"]
+    """
+    # -- unwrap rows into a list[dict]
+    def _unwrap(obj):
+        if obj is None:
+            return []
+        if isinstance(obj, pd.DataFrame):
+            return obj.to_dict(orient="records")
+        if isinstance(obj, list):
+            return obj
+        if isinstance(obj, dict):
+            for k in ("records", "data", "items", "rows", "result"):
+                v = obj.get(k)
+                if isinstance(v, list):
+                    return v
+            # single-row dict
+            return [obj]
+        return []
+
+    rows = _unwrap(rows)
+
+    # if after unwrap it’s still not a list or empty, return empty DF
     if not isinstance(rows, list) or not rows:
         return pd.DataFrame(columns=[
             "Req ID","Employee","Supervisor","Type","status","Created","From","To","Expiry",
-            "Earned (h)","Used (h)","Leave Description","attachment_url"
+            "Earned (h)","Used (h)","leave_description","attachment_name","attachment_content",
+            "attachment_path","start_time","end_time","supervisor_email","responder_email"
         ])
 
     df = pd.DataFrame(rows).copy()
 
-    att_aliases = ["attachment_url", "attachment", "attachment_path", "file_url", "file_path", "document_url"]
-    att_src = next((a for a in att_aliases if a in df.columns), None)
-    if att_src:
-        df["attachment_url"] = df[att_src]
-
-    rename = {
-        "id":"Req ID",
-        "staff_name":"Employee",
-        "supervisor_name":"Supervisor",
-        "request_type":"Type",
-        "approval_status":"status",
-        "created_date":"Created",
-        "start_date":"From",
-        "end_date":"To",
-        "expiry_date":"Expiry",
-        "hours_earned":"Earned (h)",
-        "hours_to_clear":"Used (h)",
-        "hours_to_clear_num":"Used (h)",
+    # map possible source names to our canonical names
+    colmap = {
+        "Req ID": ["id","record_id","req_id"],
+        "Employee": ["staff_name","employee","name","user"],
+        "Supervisor": ["supervisor_name","supervisor"],
+        "Type": ["request_type","type"],
+        "status": ["approval_status","status","approval"],
+        "Created": ["created","created_at","created_date","submitted_at"],
+        "From": ["from","start","start_date","date_from"],
+        "To": ["to","end","end_date","date_to"],
+        "Expiry": ["expiry","expiry_date","expires_at"],
+        "Earned (h)": ["hours_earned","earned_hours","earned"],
+        "Used (h)": ["hours_to_clear_num","hours_to_clear","used_hours","used"],
+        "leave_description": ["leave_description","reason","note","remarks"],
+        "attachment_name": ["attachment_name","att_name"],
+        "attachment_content": ["attachment_content","att_content_b64","attachment_b64"],
+        "attachment_path": ["attachment_path","att_path","attachment_url"],
+        "start_time": ["start_time"],
+        "end_time": ["end_time"],
+        "supervisor_email": ["supervisor_email"],
+        "responder_email": ["responder_email"],
     }
-    df = df.rename(columns=rename)
 
-    for c in ["Created","From","To","Expiry"]:
+    # create canonical columns
+    for tgt, cands in colmap.items():
+        if tgt in df.columns:
+            continue
+        for c in cands:
+            if c in df.columns:
+                df[tgt] = df[c]
+                break
+        if tgt not in df.columns:
+            df[tgt] = pd.NA
+
+    # coerce types
+    for c in ("Created","From","To","Expiry"):
         if c in df.columns:
             df[c] = pd.to_datetime(df[c], errors="coerce")
-    for c in ["Earned (h)","Used (h)"]:
+
+    for c in ("Earned (h)","Used (h)"):
         if c in df.columns:
             df[c] = pd.to_numeric(df[c], errors="coerce")
 
-    for c in ["Req ID","Employee","Supervisor","Type","status","Created","From","To","Expiry",
-              "Earned (h)","Used (h)","Leave Description","attachment_url"]:
-        if c not in df.columns:
-            df[c] = None
+    # prefer recent first when Created exists
+    if "Created" in df.columns:
+        df = df.sort_values("Created", ascending=False, kind="mergesort")
 
     return df
+
 
 def status_color(status: str) -> str:
     """Return a consistent color code for each status."""
@@ -397,27 +445,6 @@ def _staff_num(name: str) -> int:
     m = STAFF_NUM_RE.match(str(name).strip())
     return int(m.group(1)) if m else 10**9
 
-def compute_personal_balance_from_raw(raw_df: pd.DataFrame, person: str) -> dict:
-    """Compute total earned, used, and remaining hours for a specific staff member."""
-    if raw_df is None or raw_df.empty or not person:
-        return {"earned": 0.0, "used": 0.0, "available": 0.0, "util": 0.0}
-    df = raw_df.copy()
-    df["Employee"] = df.get("Employee", df.get("staff_name"))
-    df["Type"] = df.get("Type", df.get("request_type"))
-    df["status"] = df.get("status", df.get("approval_status"))
-    df["Earned (h)"] = pd.to_numeric(df.get("Earned (h)", df.get("hours_earned")), errors="coerce")
-    df["Used (h)"] = pd.to_numeric(df.get("Used (h)", df.get("hours_to_clear")), errors="coerce")
-    mine = df[df["Employee"].astype(str).str.lower() == str(person).lower()]
-    if mine.empty: return {"earned": 0.0, "used": 0.0, "available": 0.0, "util": 0.0}
-    lower = mine["status"].astype(str).str.lower()
-    is_record = mine["Type"].astype(str).str.contains("record time off", case=False, na=False)
-    is_apply  = mine["Type"].astype(str).str.contains("apply for time off", case=False, na=False)
-    earned = float(mine[is_record & (lower == "approved")]["Earned (h)"].fillna(0).sum())
-    used   = float(mine[is_apply  & (lower == "approved")]["Used (h)"].fillna(0).sum())
-    avail  = max(0.0, earned - used)
-    util   = (used / earned * 100.0) if earned > 0 else 0.0
-    return {"earned": earned, "used": used, "available": avail, "util": util}
-
 def fmt1(val):
     """Format numeric values to a fixed number of decimal places."""
     if val is None:
@@ -445,10 +472,10 @@ def fmt_pct(v):
 
 def fmt_date(dt):
      """Convert a date or datetime into a readable string (YYYY-MM-DD)."""
-    try:
+     try:
         if pd.isna(dt): return "—"
         return (dt.date() if hasattr(dt, "date") else dt).isoformat()
-    except Exception:
+     except Exception:
         return "—"
 
 def fmt_ampm(dt: datetime | str) -> str:
@@ -464,7 +491,7 @@ def fmt_ampm(dt: datetime | str) -> str:
 
 def df_filter_ui(df: pd.DataFrame, key_prefix: str = "") -> pd.DataFrame:
      """Render Streamlit filter widgets for a DataFrame and return the filtered subset."""
-    with st.container():
+     with st.container():
         top = st.columns([2,1,1,1,1,1])
         q = top[0].text_input("Search", key=f"{key_prefix}_q", placeholder="Search any text…").strip()
         f_status = top[1].multiselect("Status", sorted(df.get("status", pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_s")
@@ -472,18 +499,18 @@ def df_filter_ui(df: pd.DataFrame, key_prefix: str = "") -> pd.DataFrame:
         f_emp    = top[3].multiselect("Employee", sorted(df.get("Employee", pd.Series([],dtype=str)).dropna().astype(str).unique()), key=f"{key_prefix}_e")
         f_from   = top[4].date_input("From ≥", value=None, key=f"{key_prefix}_from")
         f_to     = top[5].date_input("To ≤", value=None, key=f"{key_prefix}_to")
-    out = df.copy()
-    if q:
+     out = df.copy()
+     if q:
         mask = pd.Series(False, index=out.index)
         for c in out.columns:
             mask |= out[c].astype(str).str.contains(q, case=False, na=False)
         out = out[mask]
-    if "status" in out.columns and len(f_status): out = out[out["status"].astype(str).isin(f_status)]
-    if "Type" in out.columns and len(f_type):   out = out[out["Type"].astype(str).isin(f_type)]
-    if "Employee" in out.columns and len(f_emp):    out = out[out["Employee"].astype(str).isin(f_emp)]
-    if f_from and "From" in out.columns: out = out[pd.to_datetime(out["From"]).dt.date >= f_from]
-    if f_to and "To" in out.columns:     out = out[pd.to_datetime(out["To"]).dt.date   <= f_to]
-    return out
+     if "status" in out.columns and len(f_status): out = out[out["status"].astype(str).isin(f_status)]
+     if "Type" in out.columns and len(f_type):   out = out[out["Type"].astype(str).isin(f_type)]
+     if "Employee" in out.columns and len(f_emp):    out = out[out["Employee"].astype(str).isin(f_emp)]
+     if f_from and "From" in out.columns: out = out[pd.to_datetime(out["From"]).dt.date >= f_from]
+     if f_to and "To" in out.columns:     out = out[pd.to_datetime(out["To"]).dt.date   <= f_to]
+     return out
 
 def build_events(df: pd.DataFrame) -> pd.DataFrame:
     """Convert approved time-off records into calendar-friendly event objects."""
@@ -634,9 +661,9 @@ def add_cancel_notifications(supervisor_username: str, records: list[dict]):
 
 def show_supervisor_notifications(supervisor_username: str):
      """Display real-time notifications for the supervisor in the Streamlit UI."""
-    _ensure_sup_notif_store()
-    inbox = st.session_state["supervisor_notifications"].get(supervisor_username, [])
-    if inbox:
+     _ensure_sup_notif_store()
+     inbox = st.session_state["supervisor_notifications"].get(supervisor_username, [])
+     if inbox:
         st.info(f"🔔 {len(inbox)} cancellation notice(s)")
         with st.expander("View notifications"):
             for n in inbox:
@@ -644,7 +671,7 @@ def show_supervisor_notifications(supervisor_username: str):
         if st.button("Clear notifications"):
             st.session_state["supervisor_notifications"][supervisor_username] = []
             st.rerun()
-    else:
+     else:
         st.caption("No new cancellation notifications.")
 
 #Attachment
