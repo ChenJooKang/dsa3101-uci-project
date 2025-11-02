@@ -1,0 +1,44 @@
+#Name the file: docker-compose.yml
+services:
+  flask_app:
+    build:
+      context: .
+      dockerfile: Dockerfile_flask
+    ports:
+      - "5000:5000"
+      #Wait for db service to start first before flask
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: password
+      DB_DATABASE: uci
+      DB-PORT: 3306
+
+  #Instead of using Dockerfile, better to just define db img here
+  db:
+    image: mysql:8.0
+    container_name: uci-db
+    ports:
+      - "5003:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      # - mysql_data:/var/lib/mysql
+      #Loading the sql script into that special folder causes it to be executed upon first setup of container
+      - ./mysql-init/import_cleaned_data.sql:/docker-entrypoint-initdb.d/init.sql
+      #Load CSVs to container
+      - ./mysql-init/exports:/var/lib/mysql-files/exports
+      - ../data/processed:/var/lib/mysql-files
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: uci
+
+#Create a volume known by docker
+volumes:
+  db_data:

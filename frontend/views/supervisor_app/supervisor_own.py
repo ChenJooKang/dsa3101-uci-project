@@ -24,9 +24,9 @@ def _extract_list(payload):
 
 
 def render(RAW: pd.DataFrame, TEAM=None):
-     """Render the Supervisor 'My Stats' page (personal approvals and activity)."""
-    st.header("👤 My Stats")
+    """Render the Supervisor 'My Stats' page (personal approvals and activity)."""
 
+    st.header("👤 My Stats")
     user = st.session_state.get("username")
     if not user:
         st.warning("You are not logged in.")
