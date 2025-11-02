@@ -8,21 +8,20 @@ import numpy as np
 import requests
 import streamlit as st
 
-# ----------------------------
+
 # Helpers & Session bootstrap
-# ----------------------------
 try:
-    # Prefer shared helpers from your project
+   
     from helpers import ensure_state, api_logout
 except Exception:
-    # Fallback minimal ensure_state if helpers not importable
+ 
     def _ss(k, v):
         if k not in st.session_state:
             st.session_state[k] = v
         return st.session_state[k]
 
     def ensure_state():
-        _ss("backend_url", os.getenv("BACKEND_URL", "http://localhost:8000"))
+        _ss("backend_url", os.getenv("UCI_API_BASE", "http://localhost:8000"))
         _ss("http_session", None)
         _ss("logged_in", False)
         _ss("username", None)
@@ -30,7 +29,6 @@ except Exception:
         _ss("embedded", False)
 
     def api_logout():
-        # best effort; real logout lives in backend + helpers
         for k in ("user_id", "username", "role", "logged_in", "authenticated"):
             st.session_state.pop(k, None)
 
@@ -39,9 +37,8 @@ ensure_state()
 def _backend_base() -> str:
     return (st.session_state.get("backend_url") or "http://localhost:8000").rstrip("/")
 
-# ----------------------------
+
 # Standalone-only sidebar bits
-# ----------------------------
 def logout_and_rerun():
     try:
         api_logout()
@@ -58,9 +55,8 @@ def _sidebar_when_standalone():
             if st.button("Logout", key="mgmt_logout"):
                 logout_and_rerun()
 
-# ----------------------------
+
 # Data loaders (cached)
-# ----------------------------
 @st.cache_data(show_spinner=False)
 def load_overview_df(base_url: str) -> pd.DataFrame:
     """Loads /api/management/overview and normalizes."""
@@ -98,7 +94,6 @@ def load_timeoff_records(base_url: str) -> pd.DataFrame:
     else fall back to aggregated trends.
     Returns a DataFrame with a '_source' column in {'detailed','aggregated'}.
     """
-    # 1) Detailed endpoint
     try:
         res = requests.get(f"{base_url}/api/management/timeoff_records", timeout=20)
     except Exception:
@@ -108,11 +103,9 @@ def load_timeoff_records(base_url: str) -> pd.DataFrame:
         df_full = pd.DataFrame(res.json())
 
         if not df_full.empty:
-            # parse dates
             for col in ("start_date", "end_date", "expiry_date"):
                 if col in df_full.columns:
                     df_full[col] = pd.to_datetime(df_full[col], errors="coerce")
-            # numerics
             df_full["hours_to_clear_num"] = pd.to_numeric(
                 df_full["hours_to_clear_num"] if "hours_to_clear_num" in df_full.columns
                 else pd.Series(0, index=df_full.index),
@@ -126,7 +119,6 @@ def load_timeoff_records(base_url: str) -> pd.DataFrame:
             df_full["_source"] = "detailed"
             return df_full
 
-    # 2) Aggregated trends
     try:
         res2 = requests.get(f"{base_url}/api/management/timeoff_trends", timeout=20)
         if res2.status_code == 200:
@@ -145,33 +137,26 @@ def load_timeoff_records(base_url: str) -> pd.DataFrame:
 
     return pd.DataFrame()
 
-# ----------------------------
+
 # Main renderer (used by portal & standalone)
-# ----------------------------
 def render_management_view():
     """
     Draw the full management UI (KPI + tabs).
     No page_config here; no login here.
     """
-    # Ensure embedded flag is respected when imported by combined portal
     embedded = bool(st.session_state.get("embedded", False))
-
-    # Import Altair safely (py3.14 TypedDict quirk guard)
     try:
         import typing, typing_extensions
         if hasattr(typing_extensions, "TypedDict"):
-            typing.TypedDict = typing_extensions.TypedDict  # shim
+            typing.TypedDict = typing_extensions.TypedDict  
     except Exception:
         pass
     import altair as alt
 
     base_url = _backend_base()
-       # Only configure page and logout if standalone
-
     if not embedded:
         st.set_page_config(page_title="UCI Time-Off Management Dashboard", layout="wide")
 
-        # Sidebar logout button
         with st.sidebar:
             st.markdown("### ⚙️ Session")
             if st.button("Logout"):
@@ -184,10 +169,8 @@ def render_management_view():
     st.title("👔 UCI Time-Off Management Dashboard")
     st.write("Monitor, approve, and analyze time-off usage across all staff teams.")
 
-    # ---------- KPI SUMMARY ----------
     df_overview = load_overview_df(base_url)
 
-    # Try backend statistics first
     try:
         r_stats = requests.get(f"{base_url}/api/management/statistics", timeout=20)
         if r_stats.status_code == 200:
@@ -199,7 +182,6 @@ def render_management_view():
         else:
             raise RuntimeError("stats fallback")
     except Exception:
-        # Fallback from df_overview
         status = df_overview.get("approval_status", pd.Series(dtype=str)).astype(str)
         total_approved = int((status == "Approved").sum())
         total_pending  = int((status == "Pending").sum())
@@ -215,7 +197,6 @@ def render_management_view():
     c3.metric("❌ Rejected", total_rejected)
     c4.metric("📈 Avg Utilisation Rate", f"{avg_utilisation:.1f}%")
 
-    # ---------- TABS ----------
     tabs = st.tabs([
         "🧾 Requests Overview",
         "📅 Team Balance",
@@ -223,7 +204,7 @@ def render_management_view():
         "⚙️ Admin Configuration",
     ])
 
-    # ===== TAB 1: REQUESTS OVERVIEW =====
+    #TAB 1: REQUESTS OVERVIEW
     with tabs[0]:
         st.subheader("🧾 All Time-Off Requests")
 
@@ -255,7 +236,6 @@ def render_management_view():
                 )
             keyword = st.text_input("Search by Leave Description or Remarks", key="mgmt_filter_keyword")
 
-        # Apply filters
         filtered = df_overview.copy()
         if supervisor != "All" and "supervisor_name" in filtered.columns:
             filtered = filtered[filtered["supervisor_name"] == supervisor]
@@ -297,7 +277,7 @@ def render_management_view():
         else:
             st.warning("No requests match the selected filters.")
 
-    # ===== TAB 2: TEAM BALANCE =====
+    #TAB 2: TEAM BALANCE
     with tabs[1]:
         st.subheader("💰 Staff Balances and Expiry Summary (Detailed per earning batch)")
 
@@ -344,21 +324,17 @@ def render_management_view():
                 if "hours_remaining" in per_lot.columns:
                     per_lot["hours_remaining"] = pd.to_numeric(per_lot["hours_remaining"], errors="coerce").fillna(0)
 
-                # ✅ FILTER
                 today = pd.Timestamp.today().date()
-
-                # ✅ Ensure expiry_date is date, not Timestamp
                 if "expiry_date" in per_lot.columns:
                     per_lot["expiry_date"] = pd.to_datetime(per_lot["expiry_date"], errors="coerce").dt.date
 
-                # ✅ Active vs Historical filter
                 if view_param == "active":
                     per_lot = per_lot[
                         (per_lot.get("hours_remaining", 0) > 0)
                         & (per_lot["expiry_date"].notna())
-                        & (per_lot["expiry_date"] >= today)   # ✅ date vs date
+                        & (per_lot["expiry_date"] >= today)   
                     ]
-                else:  # historical
+                else:  
                     per_lot = per_lot[
                         (per_lot["expiry_date"].notna())
                         & (
@@ -367,16 +343,13 @@ def render_management_view():
                         )
                  ]
 
-                # ✅ Convert date to string ONLY before display (prevents Arrow crash)
                 if "expiry_date" in per_lot.columns:
                     per_lot["expiry_date"] = per_lot["expiry_date"].astype(str)
 
-                # ✅ Sort for readability
                 if "expiry_date" in per_lot.columns:
                     per_lot = per_lot.sort_values("expiry_date", ascending=(view_param == "active"))
 
 
-                # ✅ COLUMNS TO SHOW
                 desired = ["staff_name", "hours_earned", "hours_used", "hours_remaining", "expiry_date", "days_to_expiry"]
                 per_lot = per_lot[[c for c in desired if c in per_lot.columns]]
 
@@ -400,7 +373,7 @@ def render_management_view():
 
 
 
-    # ===== TAB 3: MANAGEMENT ANALYTICS =====
+    #TAB 3: MANAGEMENT ANALYTICS
     with tabs[2]:
         st.subheader("📊 Management Dashboard — Utilisation & Trends")
         trends = load_timeoff_records(base_url)
@@ -408,15 +381,14 @@ def render_management_view():
             st.warning("No time-off record data available from backend.")
             st.stop()
 
-        # Detailed vs aggregated heatmap
         st.markdown("### 🌞 Time-Off Heatmap (by Week & Day)")
         if trends.get("_source").eq("aggregated").any():
             heatmap = (
                 alt.Chart(trends)
                 .mark_rect()
                 .encode(
-                    x=alt.X("week_of_month:O", title="Week of Month"),
-                    y=alt.Y("day_of_week:O", title="Day of Week"),
+                    x=alt.X("week_of_month:O", title="Week of Month",  axis=alt.Axis(labelAngle=0)),
+                    y=alt.Y("day_of_week:O", title="Day of Week", sort=["Monday","Tuesday","Wednesday","Thursday","Friday"]),
                     color=alt.Color("total_hours_taken:Q", title="Total Hours Taken", scale=alt.Scale(scheme="oranges")),
                     tooltip=[
                         alt.Tooltip("week_of_month:O", title="Week"),
@@ -429,7 +401,6 @@ def render_management_view():
             st.altair_chart(heatmap, use_container_width=True)
             st.caption("Aggregated view — total hours taken per weekday/week.")
         else:
-            # Build heatmap from detailed spans
             if not {"start_date","end_date"}.issubset(trends.columns):
                 st.info("No valid records with start/end dates found.")
             else:
@@ -441,7 +412,7 @@ def render_management_view():
                 expanded_rows = []
                 for _, r in detailed.iterrows():
                     for d in pd.date_range(r["start_date"], r["end_date"]):
-                        if d.weekday() >= 5:  # skip weekend
+                        if d.weekday() >= 5: 
                             continue
                         expanded_rows.append({
                             "staff_name": r.get("staff_name", "Unknown"),
@@ -476,7 +447,6 @@ def render_management_view():
                     st.altair_chart(heatmap, use_container_width=True)
                     st.caption("Each cell shows total hours of approved leave taken during that weekday/week.")
 
-        # Density by month
         st.markdown("### 🗓️ Time-Off Density by Month")
         try:
             res = requests.get(f"{base_url}/api/management/timeoff_density", timeout=30)
@@ -512,8 +482,7 @@ def render_management_view():
         except Exception as e:
             st.error(f"Error fetching time-off density data: {e}")
 
-        # Expiry timeline
-        st.markdown("### ⏳ Expiry and At-Risk Hours Timeline")
+        st.markdown("###  Expiry and At-Risk Hours Timeline")
         try:
             res = requests.get(f"{base_url}/api/management/expiry_timeline", timeout=30)
             if res.status_code == 200:
@@ -546,9 +515,9 @@ def render_management_view():
         except Exception as e:
             st.error(f"Error fetching expiry timeline data: {e}")
 
-    # ===== TAB 4: ADMIN CONFIG =====
+    #TAB 4: ADMIN CONFIG
     with tabs[3]:
-        st.subheader("⚙️ Company Configuration Settings")
+        st.subheader("Company Configuration Settings")
         st.write("Customize company-wide and BU-specific time-off policies.")
 
         with st.spinner("Loading existing settings..."):
@@ -599,7 +568,7 @@ def render_management_view():
 
         st.markdown("---")
 
-        st.markdown("### 🧩 Business Unit (BU)–Specific Rules & Configurations")
+        st.markdown("### Business Unit (BU)–Specific Rules & Configurations")
         st.caption("Each Business Unit can define its own time-off rules below (mock for now).")
 
         bu_list = ["Headquarters", "Operations", "Finance", "Engineering", "Marketing"]
@@ -673,9 +642,8 @@ if not st.session_state.get("embedded", False) and not st.session_state.get("log
             st.error(f"Backend connection failed: {e}")
     st.stop()
     
-# ----------------------------
+
 # Standalone entrypoint
-# ----------------------------
 def main():
     role = (st.session_state.get("role") or "").lower()
     if role != "admin":
@@ -683,7 +651,6 @@ def main():
         return
     render_management_view()
 
-# If run directly OR imported but not embedded, allow running as a page
 if __name__ == "__main__" or (not st.session_state.get("embedded", False)):
     main()
 
