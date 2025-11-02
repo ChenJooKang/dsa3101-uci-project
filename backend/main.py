@@ -3831,8 +3831,10 @@ def get_lot_breakdown():
       - Active & Non-Expired   → view=active
       - Historical (Expired)   → view=historical
 
-    Expiry date is computed dynamically using the Admin config value 'expiry_months'
-    from the global_settings table.
+    Uses time_off_records table.
+    Dynamically computes:
+      - expiry_date = date_earned + expiry_months (from global_settings)
+      - hours_used = cumulative_balance - balance_after_claim
     """
 
     view = request.args.get("view", "active").lower()
@@ -3840,47 +3842,54 @@ def get_lot_breakdown():
     cursor = conn.cursor(dictionary=True)
 
     try:
-        # Dynamically fetch expiry configuration from global_settings
+        
         expiry_months = get_admin_config_value("expiry_months")
 
-        # Safety check: if the admin config doesn’t exist, stop with error
         if expiry_months is None:
             return jsonify({
                 "error": "Missing configuration: expiry_months not found in global_settings."
             }), 500
 
-        # Fetch relevant base data
         cursor.execute("""
             SELECT 
                 staff_name,
-                hours_used,
-                remaining_hours AS hours_remaining,
+                cumulative_balance,
+                balance_after_claim,
                 hours_earned,
                 date_earned
-            FROM earned_claim_status;
+            FROM time_off_records
+            WHERE request_type = 'Record time off'
+              AND date_earned IS NOT NULL;
         """)
         all_records = cursor.fetchall()
 
-        results = []
         today = datetime.today().date()
+        results = []
 
+        
         for r in all_records:
-            # Ensure proper date_earned parsing
+            # Normalize date_earned
             date_earned = r["date_earned"]
             if isinstance(date_earned, datetime):
                 date_earned = date_earned.date()
 
-            # Compute expiry date dynamically using admin-configured months
+            # Compute expiry
             expiry_date = date_earned + relativedelta(months=expiry_months)
             days_to_expire = (expiry_date - today).days
             expiry_status = "Expired" if expiry_date < today else "Active"
 
+            # Compute usage
+            cumulative_balance = float(r["cumulative_balance"] or 0)
+            balance_after_claim = float(r["balance_after_claim"] or 0)
+            hours_used = cumulative_balance - balance_after_claim
+            hours_remaining = balance_after_claim  
+
             record = {
                 "staff_name": r["staff_name"],
-                "hours_used": float(r["hours_used"]) if r["hours_used"] else 0,
-                "hours_remaining": float(r["hours_remaining"]) if r["hours_remaining"] else 0,
-                "hours_earned": float(r["hours_earned"]) if r["hours_earned"] else 0,
-                "expiry_date": expiry_date.isoformat(),
+                "hours_used": round(hours_used, 2),
+                "hours_remaining": round(hours_remaining, 2),
+                "hours_earned": round(float(r["hours_earned"] or 0), 2),
+                "expiry_date": expiry_date.strftime("%Y-%m-%d"),
                 "expiry_status": expiry_status,
                 "days_to_expire": max(days_to_expire, 0)
             }
@@ -3891,7 +3900,6 @@ def get_lot_breakdown():
             elif view == "historical" and expiry_status == "Expired":
                 results.append(record)
 
-        # Sort by expiry date
         results.sort(
             key=lambda x: x["expiry_date"],
             reverse=(view == "historical")
@@ -3906,7 +3914,6 @@ def get_lot_breakdown():
     finally:
         cursor.close()
         conn.close()
-
 
 @app.route("/api/management/overview", methods=["GET"])
 def get_management_overview():
