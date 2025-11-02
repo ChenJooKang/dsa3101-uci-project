@@ -106,13 +106,13 @@ def render_event_chip(rr: pd.Series):
     st.markdown(
         f"""
         <div style="
-            border:1px solid #e5e7eb;
+            border:1px solid var(--cal-empty-bd);
             border-radius:12px;
             padding:10px 12px;
             margin-bottom:8px;
-            background:#fff;">
+            background:var(--cal-card-bg);">
             <div style="font-weight:600; margin-bottom:4px;">{emp} — {typ}</div>
-            <div style="font-size:0.92rem; color:#374151;">
+            <div style="font-size:0.92rem; color:var(--cal-text-sub);">
                 {_clean_html(_fmt_dt(frm))} → {_clean_html(_fmt_dt(to))}
             </div>
             {"<div style='margin-top:6px'><a href=\"" + attachment + "\" target=\"_blank\">Attachment</a></div>" if attachment else ""}
@@ -122,10 +122,42 @@ def render_event_chip(rr: pd.Series):
     )
 
 
-
 #MAIN
 def render(RAW: pd.DataFrame | None):
     st.header("📅 Calendar")
+    
+    # --- Light/Dark theme variables for calendar colors ---
+    st.markdown("""
+    <style>
+    :root{
+      /* Light defaults */
+      --cal-empty-bg:   #FFFFFF;
+      --cal-empty-bd:   #E5E7EB;
+      --cal-partial-bg: #FEF9C3; /* light yellow */
+      --cal-partial-bd: #FDE68A;
+      --cal-full-bg:    #FEE2E2; /* light red */
+      --cal-full-bd:    #FCA5A5;
+      --cal-today-ring: #6366F1; /* indigo-500 */
+      --cal-card-bg:    #FFFFFF;
+      --cal-text-sub:   #374151; /* gray-700 */
+    }
+
+    /* Prefer dark mode */
+    @media (prefers-color-scheme: dark){
+      :root{
+        --cal-empty-bg:   #0B0F17;
+        --cal-empty-bd:   #374151;  /* gray-700-ish border */
+        --cal-partial-bg: #3B2F0B;  /* amber-950-ish */
+        --cal-partial-bd: #A16207;  /* amber-600-ish */
+        --cal-full-bg:    #3F0E10;  /* red-950-ish */
+        --cal-full-bd:    #B91C1C;  /* red-600-ish */
+        --cal-today-ring: #818CF8;  /* indigo-400 for contrast */
+        --cal-card-bg:    #111827;  /* gray-900 */
+        --cal-text-sub:   #D1D5DB;  /* gray-300 */
+      }
+    }
+    </style>
+    """, unsafe_allow_html=True)
 
     # ---- Month / Year controls ----
     with st.container():
@@ -285,11 +317,12 @@ def render(RAW: pd.DataFrame | None):
 
         st.markdown("""
         <div style="display:flex;gap:12px;justify-content:flex-end;font-size:0.85rem">
-          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#F9FAFB;border:1px solid #E5E7EB;vertical-align:middle;margin-right:6px"></span>Empty</span>
-          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#EEF2FF;border:1px solid #C7D2FE;vertical-align:middle;margin-right:6px"></span>Partial</span>
-          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#FEE2E2;border:1px solid #FCA5A5;vertical-align:middle;margin-right:6px"></span>Full</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--cal-empty-bg);border:1px solid var(--cal-empty-bd);vertical-align:middle;margin-right:6px"></span>Empty</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--cal-partial-bg);border:1px solid var(--cal-partial-bd);vertical-align:middle;margin-right:6px"></span>Partial</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--cal-full-bg);border:1px solid var(--cal-full-bd);vertical-align:middle;margin-right:6px"></span>Full</span>
         </div>
         """, unsafe_allow_html=True)
+
 
         # --- Weekday headers (Mon..Sun) ---
         weekday_cols = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
@@ -323,14 +356,14 @@ def render(RAW: pd.DataFrame | None):
 
                     # color states
                     if n == 0:
-                        bg, bd = "#F9FAFB", "#E5E7EB"     # empty
+                        bg, bd = "var(--cal-empty-bg)", "var(--cal-empty-bd)"
                     elif full:
-                        bg, bd = "#FEE2E2", "#FCA5A5"     # full (soft red)
+                        bg, bd = "var(--cal-full-bg)",  "var(--cal-full-bd)"
                     else:
-                        bg, bd = "#EEF2FF", "#C7D2FE"     # partial (soft indigo)
+                        bg, bd = "var(--cal-partial-bg)", "var(--cal-partial-bd)"
 
                     # highlight today
-                    outline = "box-shadow:0 0 0 2px #6366F1 inset;" if ddate == today_d else ""
+                    outline = "box-shadow:0 0 0 2px var(--cal-today-ring) inset;" if ddate == today_d else ""
 
                     # initials preview (unique, order-preserving)
                     if not ev_all.empty:
@@ -374,22 +407,23 @@ def render(RAW: pd.DataFrame | None):
         )
         st.markdown("""
         <div style="display:flex;gap:12px;justify-content:flex-end;font-size:0.85rem">
-          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#F9FAFB;border:1px solid #E5E7EB;vertical-align:middle;margin-right:6px"></span>Empty</span>
-          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#EEF2FF;border:1px solid #C7D2FE;vertical-align:middle;margin-right:6px"></span>Partial</span>
-          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#FEE2E2;border:1px solid #FCA5A5;vertical-align:middle;margin-right:6px"></span>Full</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--cal-empty-bg);border:1px solid var(--cal-empty-bd);vertical-align:middle;margin-right:6px"></span>Empty</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--cal-partial-bg);border:1px solid var(--cal-partial-bd);vertical-align:middle;margin-right:6px"></span>Partial</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--cal-full-bg);border:1px solid var(--cal-full-bd);vertical-align:middle;margin-right:6px"></span>Full</span>
         </div>
         """, unsafe_allow_html=True)
+
 
         # small helper to render a week-day card (no initials)
         def _render_week_day_card(ddate, n, CAP):
             full = (n >= CAP)
             if n == 0:
-                bg, bd = "#F9FAFB", "#E5E7EB"     # empty
+                bg, bd = "var(--cal-empty-bg)", "var(--cal-empty-bd)"
             elif full:
-                bg, bd = "#FEE2E2", "#FCA5A5"     # full
+                bg, bd = "var(--cal-full-bg)",  "var(--cal-full-bd)"
             else:
-                bg, bd = "#EEF2FF", "#C7D2FE"     # partial
-            outline = "box-shadow:0 0 0 2px #6366F1 inset;" if ddate == date.today() else ""
+                bg, bd = "var(--cal-partial-bg)", "var(--cal-partial-bd)"
+            outline = "box-shadow:0 0 0 2px var(--cal-today-ring) inset;" if ddate == date.today() else ""
             pill = "Full" if full else f"{n}/{CAP}"
 
             wd = ddate.strftime("%a")  # Mon, Tue...
