@@ -6,7 +6,6 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/flask/ .
-COPY backend/mysql-init/exports/cleaned_time_off_data.csv .
 
 EXPOSE 8000
 CMD ["python", "-u", "-m", "flask", "-A", "main", "run", "--host=0.0.0.0", "--port=8000"]
