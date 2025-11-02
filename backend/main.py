@@ -9,7 +9,7 @@ from werkzeug.security import check_password_hash
 import base64
 import mimetypes
 from io import BytesIO
-
+from decimal import Decimal
 
 app = Flask(__name__)
 app.secret_key = 'password123'
@@ -1657,7 +1657,6 @@ def get_staff_timeoff(staff_id):
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-<<<<<<< HEAD
 # ------ supervisor endpoints ------
 def _jsonify_rows(rows):
     out = []
@@ -1685,8 +1684,6 @@ def _daterange(d0: date, d1: date): #NEW
     while cur <= d1:
         yield cur
         cur += timedelta(days=1)
-=======
->>>>>>> 6b8aefaf37d2257a4ef59c7ae447ccb3f78db502
 
 '''
 @app.route("/api/supervisor/approve/<int:record_id>", methods=["POST"])
@@ -1707,7 +1704,6 @@ try:
     cursor.execute("SELECT staff_name, approval_status FROM time_off_records WHERE id = %s", (record_id,))
     record = cursor.fetchone()
 
-<<<<<<< HEAD
     if not record:
         return jsonify({"error": "Record not found"}), 404
     if record["approval_status"] == "Approved":
@@ -1741,12 +1737,11 @@ try:
             "days_blocked": days_blocked,
             "capacity": cap
         }), 409
-=======
+
         if not record:
             return jsonify({"error": "Record not found"}), 404
         if record["approval_status"] == "Approved":
             return jsonify({"message": "Already approved"}), 200
->>>>>>> 6b8aefaf37d2257a4ef59c7ae447ccb3f78db502
 
     # update approval status
     cursor.execute("""
@@ -2082,7 +2077,6 @@ def auto_extend_expiring_records():
         connection.close()
         return jsonify({"error": str(e)}), 500
     
-<<<<<<< HEAD
 ##@app.route("/api/supervisor/fullview", methods=["GET"])
 ##def api_supervisor_fullview():
 ##    """
@@ -2377,8 +2371,6 @@ def reject_request(record_id: int):
         finally:
             conn.close()
 
-=======
->>>>>>> 6b8aefaf37d2257a4ef59c7ae447ccb3f78db502
 @app.route("/api/supervisor/fullview", methods=["GET"])
 def api_supervisor_fullview():
     """
@@ -2430,7 +2422,6 @@ def api_supervisor_fullview():
                 expiry_date,
                 hours_earned,
                 hours_to_clear_num,
-                -- derived hours for UI
                 CASE WHEN COALESCE(is_application, 0) = 1
                      THEN ABS(COALESCE(hours_to_clear_num, 0))
                      ELSE NULL
@@ -2453,22 +2444,26 @@ def api_supervisor_fullview():
         rows = cur.fetchall()
         cur.close(); conn.close()
 
-        # Normalize types for safe JSON
-        def _coerce(r):
-            for k in ("created_date","start_date","end_date","expiry_date"):
-                if k in r and r[k] is not None and hasattr(r[k], "isoformat"):
-                    r[k] = r[k].isoformat()
-            for k in ("hours_earned","hours_to_clear_num","used_hours","earned_hours"):
-                if k in r and r[k] is not None:
-                    r[k] = float(r[k])
-            r["has_attachment"] = bool(r.get("has_attachment", 0))
-            return r
+        def _coerce(row):
+            for k, v in row.items():
+                if isinstance(v, (datetime, date)):
+                    row[k] = v.isoformat()
+                elif isinstance(v, time):
+                    row[k] = v.strftime("%H:%M:%S")
+                elif isinstance(v, timedelta):
+                    row[k] = int(v.total_seconds()) 
+                elif isinstance(v, Decimal):
+                    row[k] = float(v)
+            row["has_attachment"] = bool(row.get("has_attachment", 0))
+            return row
 
-        return jsonify([_coerce(dict(x)) for x in rows])
+        safe_rows = [_coerce(dict(x)) for x in rows]
+        return jsonify(safe_rows), 200
 
     except Exception as e:
         try:
-            if conn and conn.is_connected(): conn.close()
+            if conn and conn.is_connected():
+                conn.close()
         except Exception:
             pass
         return jsonify({"error": str(e)}), 500
