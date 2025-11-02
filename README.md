@@ -1,5 +1,19 @@
 # dsa3101-2510-uci-04
 
+## To run the full application
+
+1. Clone the repository
+```
+git clone https://github.com/vincentgoh0902/dsa3101-2510-uci-04.git
+cd dsa3101-2510-uci-04
+```
+
+2. Build and start all services
+```
+docker compose up --build -d
+```
+
+
 ## Backend
 - For now, it looks like we just need MySQL for backend, so we will just write one Dockerfile for that
 - If it turns out we need to use both MySQL and python together, docker compose file (see the docker file with long name) will set up both the MySQL and python containers and then connect them
