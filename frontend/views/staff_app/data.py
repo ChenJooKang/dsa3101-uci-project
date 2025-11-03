@@ -9,8 +9,7 @@ from helpers import (
     today, parse_date, add_months, days_until, STATUS_MAP
 )
 from helpers import (
-    api_get, api_post, to_abs_url, normalize_records,
-    compute_personal_balance_from_raw
+    api_get, api_post, to_abs_url, normalize_records
 )
 
 API_BASE = os.getenv("UCI_API_BASE", "http://localhost:8000")

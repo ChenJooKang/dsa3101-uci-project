@@ -48,13 +48,6 @@ except Exception:
 
 ensure_state()
 
-def _backend_base() -> str:
-    """
-    Return the backend server base URL from Streamlit session state.
-    """
-    return (st.session_state.get("backend_url") or "http://localhost:8000").rstrip("/")
-
-
 # Standalone-only sidebar bits
 def logout_and_rerun():
     """
@@ -186,7 +179,7 @@ def render_management_view():
         pass
     import altair as alt
 
-    base_url = _backend_base()
+    base_url = os.getenv("BACKEND_URL", "http://localhost:8000")
     if not embedded:
         st.set_page_config(page_title="UCI Time-Off Management Dashboard", layout="wide")
 

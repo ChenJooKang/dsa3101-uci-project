@@ -865,3 +865,7 @@ def preview_attachment_inline(record_id: int):
     else:
         st.info(f"Preview not supported for {ctype}.")
         st.download_button(f"Download {fname}", data, file_name=fname, mime=ctype)
+
+
+
+
