@@ -962,7 +962,7 @@ def create_timeoff(staff_id):
         balance_after_claim = -hours_to_clear_num
 
         # Daily capacity check
-        MAX_DAILY_TIME_OFF = 2  
+        MAX_DAILY_TIME_OFF = get_admin_config_value('max_staff_day')  #changed
 
         if start_date:
             cursor = connection.cursor(dictionary=True)
@@ -1016,7 +1016,7 @@ def create_timeoff(staff_id):
         """
 
         values = (
-            dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),  # title
+            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),  # title
             "Apply for time off",  # request_type
             data.get("hours_to_clear"),  # hours_to_clear
             staff_id,  # staff_name
