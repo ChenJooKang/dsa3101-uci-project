@@ -124,8 +124,15 @@ from functools import wraps
 
 # CSV fallback
 # DATA = "../data/processed/cleaned_time_off_data.csv"
-DATA = "./cleaned_time_off_data.csv"
-df = pd.read_csv(DATA)
+DATA = './cleaned_time_off_data.csv'
+
+if os.path.exists(DATA):
+    print("📄 Loading local CSV data...")
+    df = pd.read_csv(DATA)
+else:
+    print("⚠️ No CSV file found — skipping local load.")
+    df = pd.DataFrame()
+
 
 # MySQL Database Configuration
 DB_CONFIG = {
