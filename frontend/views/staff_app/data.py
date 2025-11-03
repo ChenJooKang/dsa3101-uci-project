@@ -12,7 +12,7 @@ from helpers import (
     api_get, api_post, to_abs_url, normalize_records
 )
 
-API_BASE = os.getenv("UCI_API_BASE", "http://localhost:8000")
+API_BASE = os.getenv("UCI_API_BASE", "http://backend:8000")
 
 def _me_name() -> str:
     """Retrieve the current staff member's name from session state."""

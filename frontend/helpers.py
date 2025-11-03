@@ -32,7 +32,7 @@ def _ss(k, v):
 def ensure_state():
     """Ensure essential Streamlit session variables (e.g. backend URL, login state, calendar mode) are initialized."""
     
-    _ss("uci_api_base", os.getenv("UCI_API_BASE", "http://localhost:8000"))
+    _ss("uci_api_base", os.getenv("UCI_API_BASE", "http://backend:8000"))
     _ss("http_session", None)
     _ss("logged_in", False)
     _ss("username", None)
@@ -80,7 +80,7 @@ def _peek(resp: requests.Response, n=160) -> str:
         return ""
 
 def _base() -> str:
-    return (st.session_state.get("uci_api_base") or "http://localhost:8000").rstrip("/")
+    return (st.session_state.get("uci_api_base") or "http://backend:8000").rstrip("/")
 
 def api_get(path: str, params: dict | None = None):
     """Perform a GET request to the backend API with optional parameters."""
@@ -108,7 +108,7 @@ def api_post(path: str, data: dict | None = None, **kwargs):
     Returns a tuple (ok: bool, message: str).
     """
     s = _http()
-    backend = st.session_state.get("uci_api_base", "http://localhost:8000").rstrip("/")
+    backend = st.session_state.get("uci_api_base", "http://backend:8000").rstrip("/")
     url = f"{backend}{path}"
 
     payload = kwargs.pop("json", data)
@@ -381,7 +381,7 @@ def api_login(username: str, password: str):
     Attempts multiple known login endpoints and updates session state if successful.
     Returns (ok: bool, message: str).
     """
-    base = (st.session_state.get("uci_api_base") or "http://localhost:8000").rstrip("/")
+    base = (st.session_state.get("uci_api_base") or "http://backend:8000").rstrip("/")
     if not base:
         return False, "Backend URL is empty."
 
@@ -803,7 +803,7 @@ def to_abs_url(val: str | None) -> str | None:
 
 #Attachment
 def backend_base_url() -> str:
-    return st.session_state.get("uci_api_base", os.getenv("UCI_API_BASE", "http://localhost:8000"))
+    return st.session_state.get("uci_api_base", os.getenv("UCI_API_BASE", "http://backend:8000"))
 
 def attachment_url(record_id: int, inline: bool = True) -> str:
     """Return the full backend URL for viewing or downloading an attachment by record ID."""
