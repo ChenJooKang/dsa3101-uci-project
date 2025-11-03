@@ -256,7 +256,9 @@ def extra_work_form(staff_id: int, selected_date=None):
         # print("DEBUG — attachment_name =", payload.get("attachment_name"))
         # print("DEBUG — attachment_content length =", len(payload.get("attachment_content") or ""))
         
-        url = f"http://localhost:8000/api/staff/{staff_id}/extra_work"
+        base = st.session_state.get("uci_api_base", "http://backend:8000")
+        url = f"{base}/api/staff/{staff_id}/extra_work"
+
         try:
             res = requests.post(url, json=payload, timeout=10).json()
         except Exception as e:
