@@ -97,7 +97,7 @@ def render_event_chip(rr: pd.Series):
 
     attachment = rr.get("attachment_url") or rr.get("attachment") or rr.get("attachment_link")
     attachment = _safe_to_abs(attachment) if attachment and str(attachment).lower() != "none" else None
-    
+
     st.markdown(
             f"""
             <div style="
@@ -112,12 +112,9 @@ def render_event_chip(rr: pd.Series):
                 </div>
                 {f"<div style='margin-top:6px'><a href='{attachment}' target='_blank'>Attachment</a></div>" if attachment else ""}
             </div>
-            {f"<div style='margin-top:6px'><a href='{attachment}' target='_blank'>Attachment</a></div>" if attachment else ""}
-        </div>
-        """,
-        unsafe_allow_html=True,
+            """,
+            unsafe_allow_html=True,
     )
-
 
 
 def render(RAW: pd.DataFrame | None):
@@ -563,4 +560,3 @@ def render(RAW: pd.DataFrame | None):
 
                 if all_day.empty and timed.empty:
                     st.info("No events on this day.")
-
